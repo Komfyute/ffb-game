@@ -5,8 +5,14 @@ extends RigidBody3D
 @export_category("Powertrain")
 ## Maximum total torque delivered to all driven wheels after the transmission, in N*m.
 @export_range(0.0, 20000.0, 10.0) var max_drive_torque: float = 2400.0
-## Total service-brake torque distributed over all wheels, in N*m.
+## Total service-brake torque of all four brakes at full pedal, in N*m.
 @export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 6000.0
+## Share of the brake torque on the front axle.
+@export_range(0.0, 1.0, 0.01) var brake_front_bias: float = 0.65
+## Anti-lock brakes: when a wheel slips past abs_slip_ratio under braking, its
+## brake torque is held to what the tyre can take, so it keeps rolling.
+@export var abs_enabled: bool = true
+@export_range(0.01, 0.5, 0.01) var abs_slip_ratio: float = 0.12
 
 ## Engine torque curve. X = normalized RPM (0 = 0 RPM, 1 = redline), Y = crankshaft torque in N*m.
 @export var engine_torque_curve: Curve = preload("res://resources/engine_torque.tres")
@@ -38,6 +44,26 @@ extends RigidBody3D
 @export_range(0.1, 50.0, 0.1) var converter_coupling_stiffness: float = 8.0
 @export_range(0.0, 1000.0, 10.0) var converter_max_torque: float = 350.0
 
+@export_category("Drivetrain")
+## Each axle whose two wheels have is_drive set gets a differential; with two
+## driven axles a centre differential splits the torque between them.
+@export var front_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
+@export var rear_differential: Drivetrain.DiffType = Drivetrain.DiffType.CLUTCH_LSD
+@export var center_differential: Drivetrain.DiffType = Drivetrain.DiffType.VISCOUS
+## Fraction of the drive torque the centre differential sends to the front axle.
+@export_range(0.0, 1.0, 0.01) var center_front_split: float = 0.5
+## Viscous coupling torque per rad/s of speed difference (centre / axles).
+@export_range(0.0, 500.0, 1.0) var center_viscous_coefficient: float = 30.0
+@export_range(0.0, 500.0, 1.0) var lsd_viscous_coefficient: float = 20.0
+## Clutch LSD: locking torque = preload + ratio * torque into the differential.
+@export_range(0.0, 1000.0, 1.0) var lsd_preload_torque: float = 50.0
+@export_range(0.0, 2.0, 0.01) var lsd_power_ratio: float = 0.3
+@export_range(0.0, 2.0, 0.01) var lsd_coast_ratio: float = 0.15
+## Gearbox output shaft and propeller shaft inertia, at output speed (kg*m^2).
+@export_range(0.001, 1.0, 0.001) var output_shaft_inertia: float = 0.05
+## Differential carrier and ring gear inertia, at carrier speed (kg*m^2).
+@export_range(0.001, 1.0, 0.001) var differential_inertia: float = 0.1
+
 @export_category("Simulation")
 ## Tire, wheel and drivetrain substeps per physics tick. 4 substeps at the
 ## project's 120 Hz physics rate integrate the tires at 480 Hz (8 gives
@@ -67,6 +93,8 @@ extends RigidBody3D
 var _wheels: Array[Wheel] = []
 # [left, right] wheel pairs, front axle first.
 var _axles: Array = []
+var _drivetrain: Drivetrain
+var _brake_torques := PackedFloat64Array()
 var _wheel_base_yaw: Dictionary = {}
 var _steering_angle: float = 0.0
 
@@ -95,6 +123,8 @@ func _ready() -> void:
 	if _wheels.is_empty():
 		push_warning("Car has no direct-child Wheel nodes.")
 	_axles = _find_axles()
+	_drivetrain = Drivetrain.new(self, _axles)
+	_brake_torques.resize(_wheels.size())
 	if engine_torque_curve == null:
 		push_warning("Assign an engine torque Curve to Car.engine_torque_curve.")
 	if forward_gear_ratios.is_empty():
@@ -148,9 +178,9 @@ func _physics_process(delta: float) -> void:
 	var force_sum := Vector3.ZERO
 	var torque_sum := Vector3.ZERO
 
+	_update_brake_torques(brake_input)
 	for i in count:
-		var total_drive_torque: float = _update_engine_and_transmission(throttle_input, h)
-		_distribute_wheel_torques(total_drive_torque, brake_input)
+		var output_torque: float = _update_engine_and_transmission(throttle_input, h)
 
 		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
 		var torque := Vector3.ZERO
@@ -158,6 +188,7 @@ func _physics_process(delta: float) -> void:
 			force += wheel.substep(h, v, w, com, gravity)
 			torque += wheel.torque_about_com
 		_update_anti_roll_bars()
+		_drivetrain.step(h, output_torque, _brake_torques)
 
 		v += (force * inverse_mass + gravity) * h
 		w += inverse_inertia * torque * h
@@ -200,18 +231,10 @@ func _update_engine_and_transmission(throttle_input: float, delta: float) -> flo
 	var total_ratio: float = selected_gear_ratio * maxf(final_drive_ratio, 0.01)
 	var efficiency: float = clampf(drivetrain_efficiency, 0.0, 1.0)
 
-	# Convert average driven-wheel speed to gearbox turbine/input-shaft speed.
-	var driven_wheel_count: int = 0
-	var driven_wheel_speed_sum: float = 0.0
-	for wheel in _wheels:
-		if wheel.is_drive:
-			driven_wheel_count += 1
-			driven_wheel_speed_sum += wheel.get_angular_speed()
-
-	var turbine_angular_speed: float = 0.0
-	if driven_wheel_count > 0:
-		var average_wheel_speed: float = driven_wheel_speed_sum / float(driven_wheel_count)
-		turbine_angular_speed = average_wheel_speed * float(_gear) * total_ratio
+	# Gearbox input (turbine) speed from the gearbox output shaft.
+	var turbine_angular_speed: float = (
+		_drivetrain.get_output_speed() * float(_gear) * selected_gear_ratio
+	)
 
 	var safe_redline: float = maxf(engine_redline_rpm, engine_idle_rpm + 1.0)
 	engine_rpm = _engine_angular_speed * 60.0 / TAU
@@ -254,7 +277,7 @@ func _update_engine_and_transmission(throttle_input: float, delta: float) -> flo
 	)
 
 	var transmitted_crankshaft_torque: float = 0.0
-	if not shifting and driven_wheel_count > 0 and total_ratio > 0.001:
+	if not shifting and total_ratio > 0.001:
 		var wheel_torque_limit: float = maxf(max_drive_torque, 0.0) / (
 			total_ratio * maxf(efficiency, 0.001)
 		)
@@ -289,7 +312,8 @@ func _update_engine_and_transmission(throttle_input: float, delta: float) -> flo
 	engine_rpm = _engine_angular_speed * 60.0 / TAU
 
 	# Gearbox multiplies crankshaft torque; reverse changes only the output sign.
-	return transmitted_crankshaft_torque * total_ratio * efficiency * float(_gear)
+	# The final drive ratio is applied by the differentials.
+	return transmitted_crankshaft_torque * selected_gear_ratio * efficiency * float(_gear)
 
 
 func _update_automatic_transmission(delta: float) -> bool:
@@ -365,24 +389,13 @@ func _update_steering(input_axis: float, forward_speed: float, delta: float) -> 
 			wheel.rotation.y = base_yaw
 
 
-func _distribute_wheel_torques(total_drive_torque: float, brake_input: float) -> void:
-	var driven_wheel_count: int = 0
-	for wheel in _wheels:
-		if wheel.is_drive:
-			driven_wheel_count += 1
-
-	var torque_per_driven_wheel: float = 0.0
-	if driven_wheel_count > 0:
-		torque_per_driven_wheel = total_drive_torque / float(driven_wheel_count)
-
-	var brake_per_wheel: float = 0.0
-	if not _wheels.is_empty():
-		brake_per_wheel = (
-			max_brake_torque
-			* clampf(brake_input, 0.0, 1.0)
-			/ float(_wheels.size())
-		)
-
-	for wheel in _wheels:
-		wheel.drive_torque = torque_per_driven_wheel if wheel.is_drive else 0.0
-		wheel.brake_torque = brake_per_wheel
+func _update_brake_torques(brake_input: float) -> void:
+	var pedal: float = clampf(brake_input, 0.0, 1.0) * max_brake_torque
+	for i in _wheels.size():
+		var front: bool = not _axles.is_empty() and _axles[0].has(_wheels[i])
+		var share: float = brake_front_bias if front else 1.0 - brake_front_bias
+		var torque: float = pedal * share * 0.5
+		var wheel: Wheel = _wheels[i]
+		if abs_enabled and wheel.current_slip_ratio < -abs_slip_ratio:
+			torque = minf(torque, absf(wheel.current_longitudinal_force) * wheel.radius)
+		_brake_torques[i] = torque

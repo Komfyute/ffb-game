@@ -1,21 +1,36 @@
 class_name Drivetrain
 extends RefCounted
-## Rotating parts behind the gearbox: output shaft, differential carriers,
-## wheels and brakes. Every substep the parts are coupled by velocity
-## constraints solved with sequential impulses (projected Gauss-Seidel):
+## Rotating parts from the crankshaft to the wheels: engine, torque converter
+## turbine, gearbox output shaft, differential carriers, wheels and brakes.
+## Every substep the parts are coupled by velocity constraints solved with
+## sequential impulses (projected Gauss-Seidel):
 ## - gear meshes and open differentials are rigid linear constraints,
-## - brakes and clutch-type limited-slip differentials are rigid but can only
-##   pass a limited torque, so they slip above it,
+## - gear clutches, the lock-up clutch, brakes and clutch-type limited-slip
+##   differentials are rigid but pass a limited torque, so they slip above it,
 ## - viscous couplings are soft constraints (torque = c * speed difference).
+## The torque converter is a fluid coupling and acts as a pair of torques.
 
 enum DiffType { OPEN, LOCKED, CLUTCH_LSD, VISCOUS }
 
 const ITERATIONS := 8
 const GROUND := 0
 const OUTPUT := 1
+const ENGINE := 2
+const TURBINE := 3
 
 ## Torque the gearbox output passed to the differentials in the last substep.
 var output_torque: float = 0.0
+## Converter speed ratio, turbine / engine (1 = coupled).
+var converter_speed_ratio: float = 0.0
+
+var _converter_capacity: float
+var _stall_torque_ratio: float
+var _coupling_point: float
+var _overrun_capacity: float
+var _gear_efficiency: float
+var _gear_row: int
+var _lockup_row: int
+var _loss_row: int
 
 var _wheels: Array[Wheel] = []
 var _wheel_body := PackedInt32Array()
@@ -55,6 +70,27 @@ var _input_row: int = -1
 func _init(car: Node, axles: Array) -> void:
 	_add_body(0.0)  # GROUND, never moves
 	_add_body(car.output_shaft_inertia)  # OUTPUT
+	_add_body(car.engine_inertia)  # ENGINE: crankshaft, flywheel, converter impeller
+	_add_body(car.turbine_inertia)  # TURBINE: turbine and gearbox input
+	_speed[ENGINE] = car.engine_idle_rpm * TAU / 60.0
+
+	# Converter capacity from its stall speed: at stall the impeller absorbs
+	# the engine's full-throttle torque, T = C * w^2.
+	var stall_omega: float = car.converter_stall_rpm * TAU / 60.0
+	var stall_torque: float = 100.0
+	if car.engine_torque_curve != null:
+		stall_torque = car.engine_torque_curve.sample(car.converter_stall_rpm / car.engine_redline_rpm)
+	_converter_capacity = stall_torque / (stall_omega * stall_omega)
+	_stall_torque_ratio = car.converter_stall_torque_ratio
+	_coupling_point = clampf(car.converter_coupling_point, 0.5, 0.98)
+	_overrun_capacity = car.converter_overrun_capacity
+	_gear_efficiency = clampf(car.drivetrain_efficiency, 0.5, 1.0)
+	_gear_row = _add_row(TURBINE, OUTPUT, GROUND, 1.0, 0.0, 0.0)
+	_limit[_gear_row] = 0.0
+	_lockup_row = _add_row(ENGINE, TURBINE, GROUND, 1.0, -1.0, 0.0)
+	_limit[_lockup_row] = 0.0
+	_loss_row = _add_row(TURBINE, GROUND, GROUND, 1.0, 0.0, 0.0)
+	_limit[_loss_row] = 0.0
 
 	var driven_carriers: Array[int] = []
 	var driven_axles: Array[int] = []
@@ -112,13 +148,50 @@ func _init(car: Node, axles: Array) -> void:
 		_limit[_brake_rows[wheel_index]] = 0.0
 
 
-## Advances the drivetrain by h seconds. output_drive_torque acts on the
-## gearbox output shaft; brake_torques[i] is the brake capacity of wheel i.
-func step(h: float, output_drive_torque: float, brake_torques: PackedFloat64Array) -> void:
+## Selects a gearbox ratio (negative for reverse, 0 for neutral) and the
+## torque capacity of its clutch. Ramping the capacity up after a ratio
+## change lets the clutch slip until the turbine is synchronised.
+func set_gear(ratio: float, clutch_capacity: float) -> void:
+	_jb[_gear_row] = -ratio
+	_wb[_gear_row] = -ratio * _inverse_inertia[OUTPUT]
+	_k[_gear_row] = _inverse_inertia[TURBINE] + ratio * ratio * _inverse_inertia[OUTPUT]
+	_limit[_gear_row] = clutch_capacity if absf(ratio) > 0.001 else 0.0
+
+
+func set_lockup(clutch_capacity: float) -> void:
+	_limit[_lockup_row] = maxf(clutch_capacity, 0.0)
+
+
+## Advances the drivetrain by h seconds. engine_torque is the crankshaft brake
+## torque; brake_torques[i] is the brake capacity of wheel i.
+func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> void:
 	for i in _wheels.size():
 		_speed[_wheel_body[i]] = _wheels[i].angular_speed
 		_limit[_brake_rows[i]] = maxf(brake_torques[i], 0.0)
-	_speed[OUTPUT] += h * output_drive_torque * _inverse_inertia[OUTPUT]
+
+	var impeller: float = 0.0
+	var turbine: float = 0.0
+	var engine_speed: float = _speed[ENGINE]
+	var turbine_speed: float = _speed[TURBINE]
+	if engine_speed >= turbine_speed:
+		# Drive: the impeller absorbs C * w_e^2; below the coupling point the
+		# stator multiplies the torque on the turbine.
+		if engine_speed > 1.0:
+			var ratio: float = clampf(turbine_speed / engine_speed, 0.0, 1.0)
+			impeller = _converter_load(ratio) * engine_speed * engine_speed
+			turbine = impeller * lerpf(_stall_torque_ratio, 1.0, minf(ratio / _coupling_point, 1.0))
+			converter_speed_ratio = ratio
+	elif turbine_speed > 1.0:
+		# Overrun: the wheels drive the engine through the coupling.
+		var ratio: float = clampf(engine_speed / turbine_speed, 0.0, 1.0)
+		turbine = -_overrun_capacity * _converter_load(ratio) * turbine_speed * turbine_speed
+		impeller = turbine
+		converter_speed_ratio = 1.0 / maxf(ratio, 0.01)
+	_speed[ENGINE] += h * (engine_torque - impeller) * _inverse_inertia[ENGINE]
+	_speed[TURBINE] += h * turbine * _inverse_inertia[TURBINE]
+
+	# Gear mesh friction: a share of the torque through the gearbox.
+	_limit[_loss_row] = (1.0 - _gear_efficiency) * absf(_impulse[_gear_row]) / h
 
 	# Clutch LSD capacity: preload plus a ramp on the torque entering the
 	# differential (power side when driving, coast side when braking by engine).
@@ -170,6 +243,7 @@ func step(h: float, output_drive_torque: float, brake_torques: PackedFloat64Arra
 	_speed = speed
 
 	_speed[GROUND] = 0.0
+	_speed[ENGINE] = maxf(_speed[ENGINE], 0.0)
 	output_torque = _impulse[_input_row] / h if _input_row >= 0 else 0.0
 	for i in _wheels.size():
 		_wheels[i].angular_speed = _speed[_wheel_body[i]]
@@ -177,6 +251,22 @@ func step(h: float, output_drive_torque: float, brake_torques: PackedFloat64Arra
 
 func get_output_speed() -> float:
 	return _speed[OUTPUT]
+
+
+func get_engine_speed() -> float:
+	return _speed[ENGINE]
+
+
+func get_turbine_speed() -> float:
+	return _speed[TURBINE]
+
+
+## Capacity factor C(SR): constant up to the coupling point, then falling to
+## zero as the speed ratio reaches one (no slip, no fluid torque).
+func _converter_load(ratio: float) -> float:
+	if ratio <= _coupling_point:
+		return _converter_capacity
+	return _converter_capacity * (1.0 - ratio) / (1.0 - _coupling_point)
 
 
 func _add_body(inertia: float) -> int:

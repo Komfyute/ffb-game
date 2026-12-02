@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu"]
+	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -52,7 +52,10 @@ func _reset(overrides: Dictionary = {}, left_friction: float = -1.0) -> void:
 		for wheel_name in ["FL", "RL"]:
 			_car.get_node(wheel_name).set("friction", left_friction)
 	add_child(_world)
+	# Hold the brake while the car settles, so an automatic does not creep away.
+	Input.action_press("brake")
 	await _ticks(240)
+	Input.action_release("brake")
 
 
 func _ticks(count: int) -> void:
@@ -117,6 +120,7 @@ func _test_tire_curve() -> void:
 
 
 func _test_settle() -> void:
+	Input.action_press("brake")
 	await _ticks(240)
 	var loads := {}
 	var load_sum := 0.0
@@ -136,6 +140,7 @@ func _test_settle() -> void:
 
 func _test_heave() -> void:
 	# Push the body down and watch it ring: frequency and damping of heave.
+	Input.action_press("brake")
 	var y0 := _car.global_position.y
 	_car.apply_central_impulse(Vector3.DOWN * _car.mass * 0.4)
 	var peaks: Array[float] = []
@@ -175,6 +180,8 @@ func _test_accel() -> void:
 	var t50 := -1.0
 	var t100 := -1.0
 	var max_gear := 0
+	var shifts: Array = []
+	var last_rpm := 0.0
 	while t < 20.0:
 		await _ticks(1)
 		t += 1.0 / 120.0
@@ -184,12 +191,55 @@ func _test_accel() -> void:
 		if t100 < 0.0 and v >= 100.0:
 			t100 = t
 		if "transmission_gear" in _car:
-			max_gear = maxi(max_gear, int(_car.transmission_gear))
+			var gear := int(_car.transmission_gear)
+			if gear > max_gear and max_gear > 0:
+				shifts.append("%d>%d at %d km/h %d rpm" % [max_gear, gear, roundi(v), roundi(last_rpm)])
+			max_gear = maxi(max_gear, gear)
+			last_rpm = _car.engine_rpm
 	_report("accel", {
 		"t_0_50": snappedf(t50, 0.01),
 		"t_0_100": snappedf(t100, 0.01),
 		"kmh_at_20s": snappedf(_forward_speed() * KMH, 0.1),
 		"max_gear": max_gear,
+		"shifts": shifts,
+	})
+
+
+func _test_engine() -> void:
+	if not "_engine" in _car:
+		_report("engine", {"skipped": "no engine model"})
+		return
+	# Idle in drive against the brakes, then full throttle against the brakes
+	# (converter stall speed), then the throttle response after release.
+	Input.action_press("brake")
+	await _ticks(360)
+	var idle_rpm: float = _car.engine_rpm
+	var idle_kpa: float = _car._engine.manifold_pressure / 1000.0
+	Input.action_release("brake")
+	# Brake has priority over throttle in car.gd, so hold the car with the
+	# handbrake-like trick of zero gear: stop the wheels by freezing the body.
+	_car.freeze = true
+	Input.action_press("accelerate")
+	var t90 := -1.0
+	var t := 0.0
+	while t < 3.0:
+		await _ticks(1)
+		t += 1.0 / 120.0
+		if t90 < 0.0 and _car._engine.manifold_pressure > 0.9 * 101325.0:
+			t90 = t
+	var stall_rpm: float = _car.engine_rpm
+	var wot_kpa: float = _car._engine.manifold_pressure / 1000.0
+	Input.action_release("accelerate")
+	await _ticks(120)
+	var overrun_kpa: float = _car._engine.manifold_pressure / 1000.0
+	_car.freeze = false
+	_report("engine", {
+		"idle_rpm_in_drive": roundi(idle_rpm),
+		"idle_manifold_kpa": snappedf(idle_kpa, 0.1),
+		"stall_rpm": roundi(stall_rpm),
+		"wot_manifold_kpa": snappedf(wot_kpa, 0.1),
+		"manifold_90pct_s": snappedf(t90, 0.001),
+		"manifold_1s_after_release_kpa": snappedf(overrun_kpa, 0.1),
 	})
 
 

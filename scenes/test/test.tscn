@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="1_m7npr"]
 [ext_resource type="Texture2D" uid="uid://dcjs2vck5hj60" path="res://assets/texture.png" id="1_st4qh"]
 [ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_da6vm"]
+[ext_resource type="Script" path="res://scripts/arduino_link.gd" id="3_ardu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcr0w"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -36,8 +37,9 @@ material_override = SubResource("StandardMaterial3D_51e2l")
 use_collision = true
 size = Vector3(1000, 1, 1000)
 
-[node name="Car" parent="." unique_id=481980568 instance=ExtResource("1_m7npr")]
+[node name="Car" parent="." unique_id=481980568 node_paths=PackedStringArray("arduino") instance=ExtResource("1_m7npr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85392857, 0.6001282, 0.09641123)
+arduino = NodePath("../ArduinoLink")
 
 [node name="CameraOrigin" type="Marker3D" parent="." unique_id=606455938 node_paths=PackedStringArray("node")]
 script = ExtResource("2_da6vm")
@@ -46,3 +48,6 @@ node = NodePath("../Car")
 [node name="Camera3D" type="Camera3D" parent="CameraOrigin" unique_id=323554797]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5)
 current = true
+
+[node name="ArduinoLink" type="Node" parent="." unique_id=1937466102]
+script = ExtResource("3_ardu")

@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu"]
+	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -382,3 +382,52 @@ func _test_split_mu() -> void:
 			"kmh_after_4s": snappedf(_forward_speed() * KMH, 0.1),
 			"wheel_surface_kmh": spin,
 		})
+
+
+func _test_arduino() -> void:
+	if not "arduino" in _car:
+		_report("arduino", {"skipped": "no Arduino support"})
+		return
+	# 1. Parsing: 1200 counts at 6.667 counts/deg = 180 deg right of 450 deg.
+	var link: Node = _world.get_node("ArduinoLink")
+	var parsed: bool = link.parse_line("I,1200,500,100,1")
+	var parse := {
+		"ok": parsed,
+		"steering": snappedf(link.steering, 0.001),
+		"throttle": snappedf(link.throttle, 0.001),
+		"brake": snappedf(link.brake, 0.001),
+		"buttons": link.buttons,
+		"rejects_other": not link.parse_line("hello"),
+	}
+	# 2. A fake device that is always "receiving" drives the car.
+	var fake_script := GDScript.new()
+	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_d: float) -> void:\n\tpass\n"
+	fake_script.reload()
+	var fake: Node = fake_script.new()
+	_world.add_child(fake)
+	_car.arduino = fake
+	fake.steering = 0.5
+	await _ticks(2)
+	var road_angle: float = rad_to_deg(_car.get_node("FL").rotation.y)
+	fake.steering = 0.0
+	fake.throttle = 1.0
+	await _ticks(240)
+	var kmh := _forward_speed() * KMH
+	# 3. Force feedback while turning left at about 40 km/h.
+	fake.throttle = 0.0
+	fake.steering = 0.08
+	var feedback_sum := 0.0
+	var samples := 0
+	for i in 240:
+		fake.throttle = 0.4 if _forward_speed() * KMH < 40.0 else 0.0
+		await _ticks(1)
+		if i > 120:
+			feedback_sum += _car.steering_feedback_torque
+			samples += 1
+	_report("arduino", {
+		"parse": parse,
+		"road_wheel_deg_at_half_left": snappedf(road_angle, 0.01),
+		"kmh_after_2s_full_pedal": snappedf(kmh, 0.1),
+		"left_turn_feedback_nm": snappedf(feedback_sum / maxf(samples, 1), 0.01),
+		"motor_command": roundi(clampf(fake.force_torque / fake.full_scale_torque, -1.0, 1.0) * 255.0),
+	})

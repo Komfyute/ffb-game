@@ -101,7 +101,16 @@ extends RigidBody3D
 @export_range(0.0, 100000.0, 100.0) var rear_anti_roll_stiffness: float = 6000.0
 
 @export_category("Steering")
+## Steering wheel and pedals on an Arduino. While it sends data, its wheel
+## steers directly and its pedals add to the keyboard.
+@export var arduino: ArduinoLink
 @export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 32.0
+## Steering wheel angle / road wheel angle.
+@export_range(5.0, 25.0, 0.1) var steering_ratio: float = 14.0
+## Mechanical trail from caster (m); adds to the tyre pneumatic trail.
+@export_range(0.0, 0.1, 0.001) var caster_trail: float = 0.02
+## Share of the kingpin torque taken by power steering.
+@export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.75
 ## Steering angle is reduced progressively as speed approaches this value.
 @export_range(1.0, 100.0, 1.0) var steering_reduction_speed: float = 30.0
 ## Remaining steering fraction at steering_reduction_speed.
@@ -132,6 +141,10 @@ var engine_rpm: float = 800.0
 var transmission_gear: int = 1
 ## Microseconds spent in the last _physics_process call (profiling aid).
 var step_usec: int = 0
+## Torque the road puts on the steering wheel (N*m, positive = clockwise),
+## from tyre aligning moments and caster trail. Sent to the force feedback motor.
+var steering_feedback_torque: float = 0.0
+var _last_buttons: int = 0
 
 
 func _ready() -> void:
@@ -164,8 +177,15 @@ func _physics_process(delta: float) -> void:
 	var vehicle_forward: Vector3 = -global_basis.z.normalized()
 	var forward_speed: float = linear_velocity.dot(vehicle_forward)
 
+	var wheel_connected: bool = arduino != null and arduino.is_receiving()
+	var toggle_pressed: bool = Input.is_action_just_pressed("toggle_gear")
+	if wheel_connected:
+		# Button 0 of the Arduino toggles forward/reverse like F.
+		toggle_pressed = toggle_pressed or ((arduino.buttons & 1) == 1 and (_last_buttons & 1) == 0)
+		_last_buttons = arduino.buttons
+
 	# F changes between forward and reverse only while nearly stopped.
-	if Input.is_action_just_pressed("toggle_gear") and absf(forward_speed) < 1.0:
+	if toggle_pressed and absf(forward_speed) < 1.0:
 		_gear *= -1
 		_transmission_gear_index = 0
 		_shift_timer = 0.0
@@ -175,13 +195,24 @@ func _physics_process(delta: float) -> void:
 	# W = throttle, S = service brake. Brake has priority.
 	var throttle_input: float = Input.get_action_strength("accelerate")
 	var brake_input: float = Input.get_action_strength("brake")
-	if brake_input > 0.0:
-		throttle_input = 0.0
-
 	# A = left, D = right.
 	var steering_input: float = Input.get_axis("steer_right", "steer_left")
+	if wheel_connected:
+		throttle_input = maxf(throttle_input, arduino.throttle)
+		brake_input = maxf(brake_input, arduino.brake)
+	if brake_input > 0.02:
+		throttle_input = 0.0
 
-	_update_steering(steering_input, forward_speed, delta)
+	if wheel_connected:
+		# A real steering wheel sets the angle directly through the steering ratio.
+		var handwheel: float = arduino.steering * arduino.steering_range_degrees * 0.5
+		_set_steering_angle(clampf(
+			deg_to_rad(handwheel / steering_ratio),
+			-deg_to_rad(max_steering_angle_degrees),
+			deg_to_rad(max_steering_angle_degrees)
+		))
+	else:
+		_update_steering(steering_input, forward_speed, delta)
 	for wheel in _wheels:
 		wheel.prepare()
 
@@ -221,6 +252,7 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(force_sum / float(count))
 	apply_torque(torque_sum / float(count))
 	engine_rpm = _drivetrain.get_engine_speed() * 60.0 / TAU
+	_update_steering_feedback()
 	step_usec = Time.get_ticks_usec() - start_usec
 
 
@@ -315,18 +347,35 @@ func _update_steering(input_axis: float, forward_speed: float, delta: float) -> 
 		* input_axis
 		* speed_steering_scale
 	)
-	_steering_angle = move_toward(
+	_set_steering_angle(move_toward(
 		_steering_angle,
 		target_angle,
 		steering_response * delta
-	)
+	))
 
+
+func _set_steering_angle(angle: float) -> void:
+	_steering_angle = angle
 	for wheel in _wheels:
 		var base_yaw: float = float(_wheel_base_yaw.get(wheel, wheel.rotation.y))
 		if wheel.is_steer:
 			wheel.rotation.y = base_yaw + _steering_angle
 		else:
 			wheel.rotation.y = base_yaw
+
+
+## Kingpin torque = aligning moment + lateral force * caster trail on each
+## steered wheel, brought to the steering wheel through the ratio and assist.
+func _update_steering_feedback() -> void:
+	var kingpin: float = 0.0
+	for wheel in _wheels:
+		if wheel.is_steer:
+			kingpin += wheel.aligning_torque + caster_trail * wheel.current_lateral_force
+	# A positive (counter-clockwise from above) moment on the road wheels turns
+	# the steering wheel anticlockwise, so clockwise torque is its negative.
+	steering_feedback_torque = -kingpin / steering_ratio * (1.0 - power_steering_assist)
+	if arduino != null:
+		arduino.force_torque = steering_feedback_torque
 
 
 func _update_brake_torques(brake_input: float) -> void:

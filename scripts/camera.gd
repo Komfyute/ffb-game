@@ -6,6 +6,8 @@ extends Marker3D
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Moved every frame below, so the engine must not interpolate it again.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -16,4 +18,4 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	position = node.position
+	position = node.get_global_transform_interpolated().origin

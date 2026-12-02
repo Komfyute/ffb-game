@@ -1,6 +1,6 @@
 extends Node
 ## Headless driving tests. Run from the project folder:
-##   godot --headless --fixed-fps 120 -s res://tests/run_tests.gd
+##   godot --headless --fixed-fps 60 -s res://tests/run_tests.gd
 ## Inputs are injected with Input.action_press(), so the same tests work
 ## for any version of car.gd that reads the project input actions.
 
@@ -13,6 +13,8 @@ var _car: Car
 var _physics_samples: int = 0
 var _car_usec_sum: float = 0.0
 var only: String = ""
+## Length of one physics tick (s).
+var _dt: float = 1.0 / Engine.physics_ticks_per_second
 
 
 func _ready() -> void:
@@ -55,8 +57,17 @@ func _reset(overrides: Dictionary = {}, left_friction: float = -1.0) -> void:
 	add_child(_world)
 	# Hold the brake while the car settles, so an automatic does not creep away.
 	Input.action_press("brake")
-	await _ticks(240)
+	await _wait(2.0)
 	Input.action_release("brake")
+
+
+## Physics ticks in the given time at the project's tick rate.
+func _steps(seconds: float) -> int:
+	return roundi(seconds * Engine.physics_ticks_per_second)
+
+
+func _wait(seconds: float) -> void:
+	await _ticks(_steps(seconds))
 
 
 func _ticks(count: int) -> void:
@@ -118,7 +129,7 @@ func _test_tire_curve() -> void:
 
 func _test_settle() -> void:
 	Input.action_press("brake")
-	await _ticks(240)
+	await _wait(2.0)
 	var loads := {}
 	var load_sum := 0.0
 	for child in _car.get_children():
@@ -149,7 +160,7 @@ func _test_heave() -> void:
 	var t_min := 0.0
 	while t < 4.0:
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		var y := _car.global_position.y - y0
 		if _car.global_position.y < min_y:
 			min_y = _car.global_position.y
@@ -181,7 +192,7 @@ func _test_accel() -> void:
 	var last_rpm := 0.0
 	while t < 20.0:
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		var v := _car.get_forward_speed() * KMH
 		if t50 < 0.0 and v >= 50.0:
 			t50 = t
@@ -209,7 +220,7 @@ func _test_engine() -> void:
 	# Idle in drive against the brakes, then full throttle against the brakes
 	# (converter stall speed), then the throttle response after release.
 	Input.action_press("brake")
-	await _ticks(360)
+	await _wait(3.0)
 	var idle_rpm: float = _car.engine_rpm
 	var idle_kpa: float = _car.engine.manifold_pressure / 1000.0
 	Input.action_release("brake")
@@ -221,13 +232,13 @@ func _test_engine() -> void:
 	var t := 0.0
 	while t < 3.0:
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		if t90 < 0.0 and _car.engine.manifold_pressure > 0.9 * 101325.0:
 			t90 = t
 	var stall_rpm: float = _car.engine_rpm
 	var wot_kpa: float = _car.engine.manifold_pressure / 1000.0
 	Input.action_release("accelerate")
-	await _ticks(120)
+	await _wait(1.0)
 	var overrun_kpa: float = _car.engine.manifold_pressure / 1000.0
 	_car.freeze = false
 	_report("engine", {
@@ -245,7 +256,7 @@ func _drive_to(kmh: float, limit_s: float = 30.0) -> bool:
 	var t := 0.0
 	while _car.get_forward_speed() * KMH < kmh and t < limit_s:
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 	Input.action_release("accelerate")
 	return _car.get_forward_speed() * KMH >= kmh
 
@@ -264,7 +275,7 @@ func _test_brake_in_turn() -> void:
 		return
 	Input.action_release("accelerate")
 	Input.action_press("steer_left")
-	await _ticks(60)
+	await _wait(0.5)
 	var result: Dictionary = await _brake_to_stop()
 	result["from_kmh"] = snappedf(result["from_kmh"], 0.1)
 	_report("brake_in_turn", result)
@@ -282,7 +293,7 @@ func _brake_to_stop() -> Dictionary:
 	var locked_ticks := 0
 	while _car.get_forward_speed() > 0.05 and t < 15.0:
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		if _car.get_forward_speed() > 2.0:
 			moving_ticks += 1
 			for wheel_name in ["FL", "FR", "RL", "RR"]:
@@ -303,7 +314,7 @@ func _test_coast() -> void:
 		_report("coast", {"error": "did not reach 80 km/h"})
 		return
 	var v0 := _car.get_forward_speed()
-	await _ticks(600)
+	await _wait(5.0)
 	var v1 := _car.get_forward_speed()
 	_report("coast", {
 		"from_kmh": snappedf(v0 * KMH, 0.1),
@@ -328,7 +339,7 @@ func _test_skidpad() -> void:
 		else:
 			Input.action_release("accelerate")
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		var lat := absf(_car.angular_velocity.y * _car.get_forward_speed()) / 9.81
 		if t > 12.0:
 			lat_sum += lat
@@ -354,9 +365,9 @@ func _test_slope() -> void:
 		Vector3(0.0, -cos(grade), -sin(grade))
 	)
 	Input.action_press("brake")
-	await _ticks(120)
+	await _wait(1.0)
 	var start := _car.global_position
-	await _ticks(600)
+	await _wait(5.0)
 	_report("slope", {
 		"creep_m_5s": snappedf((_car.global_position - start).length(), 0.0001),
 	})
@@ -373,7 +384,7 @@ func _test_reverse() -> void:
 	await _ticks(2)
 	Input.action_release("toggle_gear")
 	Input.action_press("accelerate")
-	await _ticks(360)
+	await _wait(3.0)
 	Input.action_release("accelerate")
 	_report("reverse", {"kmh_after_3s": snappedf(_car.get_forward_speed() * KMH, 0.1)})
 
@@ -393,7 +404,7 @@ func _test_split_mu() -> void:
 	for config_name in configs:
 		await _reset(configs[config_name], 0.1)
 		Input.action_press("accelerate")
-		await _ticks(480)
+		await _wait(4.0)
 		Input.action_release("accelerate")
 		var spin := {}
 		for wheel_name in ["FL", "FR", "RL", "RR"]:
@@ -411,7 +422,7 @@ func _test_arduino() -> void:
 		return
 	# 1. Binary frames. The byte vectors are the ones the firmware host test
 	# (ffb-firmware/test/firmware_test.cpp) checks on the Arduino side.
-	# 1200 counts at 6.667 counts/deg = 180 deg right of 450 deg.
+	# 1200 counts at 2.844 counts/deg = 422 deg right of 450 deg (-0.938).
 	var link: ArduinoLink = _world.get_node("ArduinoLink")
 	var state: PackedByteArray = "A501B0040000F4016400010735".hex_decode()
 	# Noise, a frame with a broken crc, then the good frame cut into three chunks.
@@ -435,14 +446,14 @@ func _test_arduino() -> void:
 		"force_negative_ok": ArduinoLink.encode_force(200, -32767).hex_encode().to_upper() == "A502C801806C",
 		"center_ok": ArduinoLink.encode_frame(ArduinoLink.CENTER, PackedByteArray()).hex_encode().to_upper() == "A50309",
 	}
-	# Cost of reading a poll's worth of frames (1 kHz reports, 120 Hz polls).
+	# Cost of reading a poll's worth of frames (1 kHz reports, 60 Hz polls).
 	var burst := PackedByteArray()
-	for i in 9:
+	for i in 17:
 		burst.append_array(state)
 	var start_usec: int = Time.get_ticks_usec()
 	for i in 200:
 		link.feed(burst)
-	encode["feed_9_frames_us"] = snappedf((Time.get_ticks_usec() - start_usec) / 200.0, 0.1)
+	encode["feed_17_frames_us"] = snappedf((Time.get_ticks_usec() - start_usec) / 200.0, 0.1)
 	# 2. A fake device that is always "receiving" drives the car.
 	var fake_script := GDScript.new()
 	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_d: float) -> void:\n\tpass\n"
@@ -455,17 +466,17 @@ func _test_arduino() -> void:
 	var road_angle: float = rad_to_deg(_car.get_node("FL").rotation.y)
 	fake.steering = 0.0
 	fake.throttle = 1.0
-	await _ticks(240)
+	await _wait(2.0)
 	var kmh := _car.get_forward_speed() * KMH
 	# 3. Force feedback while turning left at about 40 km/h.
 	fake.throttle = 0.0
 	fake.steering = 0.08
 	var feedback_sum := 0.0
 	var samples := 0
-	for i in 240:
+	for i in _steps(2.0):
 		fake.throttle = 0.4 if _car.get_forward_speed() * KMH < 40.0 else 0.0
 		await _ticks(1)
-		if i > 120:
+		if i > _steps(1.0):
 			feedback_sum += _car.steering_feedback_torque
 			samples += 1
 	_report("arduino", {
@@ -488,7 +499,7 @@ func _test_hud() -> void:
 	hud.get_node("Debug").visible = true
 	Input.action_press("accelerate")
 	Input.action_press("steer_left")
-	await _ticks(360)
+	await _wait(3.0)
 	var text: String = "\n".join([
 		hud.get_node("Debug/TextPanel/Columns/Left").text, hud.get_node("Debug/TextPanel/Columns/Right").text
 	])
@@ -520,7 +531,7 @@ func _test_track() -> void:
 		line.append(curve.sample_baked(length * i / int(length)))
 	var n := line.size()
 	Input.action_press("brake")
-	await _ticks(240)
+	await _wait(2.0)
 	Input.action_release("brake")
 	var start_heading := (-_car.global_basis.z).dot((line[0] - line[n - 15]).normalized())
 	# Rays from the centre line to both guardrails, and down onto the road.
@@ -586,7 +597,7 @@ func _test_track() -> void:
 				Input.action_release("brake")
 
 		await _ticks(1)
-		t += 1.0 / 120.0
+		t += _dt
 		ticks += 1
 		var down := true
 		for wheel in _car.get_wheels():
@@ -598,7 +609,7 @@ func _test_track() -> void:
 	var wall_lateral := 0.0
 	_steer(-0.4)
 	Input.action_press("accelerate")
-	for i in 480:
+	for i in _steps(4.0):
 		await _ticks(1)
 		var pos := _car.global_position
 		index = posmod(_nearest_on_line(line, index, pos), n)

@@ -1,5 +1,5 @@
 extends SceneTree
-## Entry point: godot --headless --fixed-fps 120 -s res://tests/run_tests.gd -- [only=accel,brake]
+## Entry point: godot --headless --fixed-fps 60 -s res://tests/run_tests.gd -- [only=accel,brake]
 
 
 func _initialize() -> void:

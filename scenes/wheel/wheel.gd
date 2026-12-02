@@ -119,7 +119,6 @@ extends Node3D
 @export var max_slip_ratio: float = 3.0
 @export var max_slip_angle: float = 1.2
 
-@onready var _body: RigidBody3D = get_parent() as RigidBody3D
 @onready var _suspension_ray: RayCast3D = $SuspensionRay
 @onready var _mesh: Node3D = $Mesh
 
@@ -178,7 +177,7 @@ var _sigma_x: float = 0.2
 var _sigma_y: float = 0.3
 
 func _ready() -> void:
-	assert(_body != null, "Wheel must be a child of a RigidBody3D (the vehicle body).")
+	assert(get_parent() is RigidBody3D, "Wheel must be a child of a RigidBody3D (the vehicle body).")
 	_suspension_ray.target_position = Vector3(0.0, -radius - length - 0.05, 0.0)
 	_mesh.rotation.y = PI if flipped else 0.0
 	_hub_offset = length
@@ -478,6 +477,3 @@ func get_peak_forces() -> Vector2:
 func is_in_contact() -> bool:
 	return _in_contact
 
-
-func get_angular_speed() -> float:
-	return angular_speed

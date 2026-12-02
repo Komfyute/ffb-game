@@ -9,7 +9,7 @@ const TRACK_SCENE := preload("res://scenes/track/marina_bay.tscn")
 const KMH := 3.6
 
 var _world: Node
-var _car: RigidBody3D
+var _car: Car
 var _physics_samples: int = 0
 var _car_usec_sum: float = 0.0
 var only: String = ""
@@ -46,7 +46,7 @@ func _reset(overrides: Dictionary = {}, left_friction: float = -1.0) -> void:
 	_world = TEST_SCENE.instantiate()
 	# The scene floor is 1 km wide; a slow car can drive off it during a test.
 	(_world.get_node("CSGBox3D") as CSGBox3D).size = Vector3(20000.0, 1.0, 20000.0)
-	_car = _world.get_node("Car") as RigidBody3D
+	_car = _world.get_node("Car") as Car
 	for key in overrides:
 		_car.set(key, overrides[key])
 	if left_friction >= 0.0:
@@ -70,10 +70,6 @@ func _ticks(count: int) -> void:
 func _release_all() -> void:
 	for action in ["accelerate", "brake", "steer_left", "steer_right"]:
 		Input.action_release(action)
-
-
-func _forward_speed() -> float:
-	return _car.linear_velocity.dot(-_car.global_basis.z)
 
 
 func _report(test_name: String, values: Dictionary) -> void:
@@ -186,7 +182,7 @@ func _test_accel() -> void:
 	while t < 20.0:
 		await _ticks(1)
 		t += 1.0 / 120.0
-		var v := _forward_speed() * KMH
+		var v := _car.get_forward_speed() * KMH
 		if t50 < 0.0 and v >= 50.0:
 			t50 = t
 		if t100 < 0.0 and v >= 100.0:
@@ -200,7 +196,7 @@ func _test_accel() -> void:
 	_report("accel", {
 		"t_0_50": snappedf(t50, 0.01),
 		"t_0_100": snappedf(t100, 0.01),
-		"kmh_at_20s": snappedf(_forward_speed() * KMH, 0.1),
+		"kmh_at_20s": snappedf(_car.get_forward_speed() * KMH, 0.1),
 		"max_gear": max_gear,
 		"shifts": shifts,
 	})
@@ -247,11 +243,11 @@ func _test_engine() -> void:
 func _drive_to(kmh: float, limit_s: float = 30.0) -> bool:
 	Input.action_press("accelerate")
 	var t := 0.0
-	while _forward_speed() * KMH < kmh and t < limit_s:
+	while _car.get_forward_speed() * KMH < kmh and t < limit_s:
 		await _ticks(1)
 		t += 1.0 / 120.0
 	Input.action_release("accelerate")
-	return _forward_speed() * KMH >= kmh
+	return _car.get_forward_speed() * KMH >= kmh
 
 
 func _test_brake() -> void:
@@ -279,15 +275,15 @@ func _test_brake_in_turn() -> void:
 func _brake_to_stop() -> Dictionary:
 	Input.action_release("accelerate")
 	var start := _car.global_position
-	var v0 := _forward_speed()
+	var v0 := _car.get_forward_speed()
 	Input.action_press("brake")
 	var t := 0.0
 	var moving_ticks := 0
 	var locked_ticks := 0
-	while _forward_speed() > 0.05 and t < 15.0:
+	while _car.get_forward_speed() > 0.05 and t < 15.0:
 		await _ticks(1)
 		t += 1.0 / 120.0
-		if _forward_speed() > 2.0:
+		if _car.get_forward_speed() > 2.0:
 			moving_ticks += 1
 			for wheel_name in ["FL", "FR", "RL", "RR"]:
 				if _car.get_node(wheel_name).current_slip_ratio < -0.5:
@@ -306,9 +302,9 @@ func _test_coast() -> void:
 	if not await _drive_to(80.0):
 		_report("coast", {"error": "did not reach 80 km/h"})
 		return
-	var v0 := _forward_speed()
+	var v0 := _car.get_forward_speed()
 	await _ticks(600)
-	var v1 := _forward_speed()
+	var v1 := _car.get_forward_speed()
 	_report("coast", {
 		"from_kmh": snappedf(v0 * KMH, 0.1),
 		"kmh_after_5s": snappedf(v1 * KMH, 0.1),
@@ -325,7 +321,7 @@ func _test_skidpad() -> void:
 	var roll_sum := 0.0
 	var t := 0.0
 	while t < 20.0:
-		var v := _forward_speed()
+		var v := _car.get_forward_speed()
 		var error := 50.0 / KMH - v
 		if error > 0.0:
 			Input.action_press("accelerate", clampf(error * 0.5, 0.05, 1.0))
@@ -333,18 +329,18 @@ func _test_skidpad() -> void:
 			Input.action_release("accelerate")
 		await _ticks(1)
 		t += 1.0 / 120.0
-		var lat := absf(_car.angular_velocity.y * _forward_speed()) / 9.81
+		var lat := absf(_car.angular_velocity.y * _car.get_forward_speed()) / 9.81
 		if t > 12.0:
 			lat_sum += lat
 			lat_n += 1
 			max_lat = maxf(max_lat, lat)
 			roll_sum += rad_to_deg(asin(clampf(_car.global_basis.x.y, -1.0, 1.0)))
 	_report("skidpad", {
-		"kmh": snappedf(_forward_speed() * KMH, 0.1),
+		"kmh": snappedf(_car.get_forward_speed() * KMH, 0.1),
 		"lat_g_mean": snappedf(lat_sum / maxf(lat_n, 1), 0.01),
 		"lat_g_max": snappedf(max_lat, 0.01),
 		"roll_deg": snappedf(roll_sum / maxf(lat_n, 1), 0.01),
-		"radius_m": snappedf(absf(_forward_speed() / maxf(absf(_car.angular_velocity.y), 0.001)), 0.1),
+		"radius_m": snappedf(absf(_car.get_forward_speed() / maxf(absf(_car.angular_velocity.y), 0.001)), 0.1),
 	})
 
 
@@ -379,7 +375,7 @@ func _test_reverse() -> void:
 	Input.action_press("accelerate")
 	await _ticks(360)
 	Input.action_release("accelerate")
-	_report("reverse", {"kmh_after_3s": snappedf(_forward_speed() * KMH, 0.1)})
+	_report("reverse", {"kmh_after_3s": snappedf(_car.get_forward_speed() * KMH, 0.1)})
 
 
 func _test_split_mu() -> void:
@@ -402,9 +398,9 @@ func _test_split_mu() -> void:
 		var spin := {}
 		for wheel_name in ["FL", "FR", "RL", "RR"]:
 			var wheel: Node = _car.get_node(wheel_name)
-			spin[wheel_name] = snappedf(wheel.get_angular_speed() * wheel.radius * KMH, 0.1)
+			spin[wheel_name] = snappedf(wheel.angular_speed * wheel.radius * KMH, 0.1)
 		_report("split_mu_" + config_name, {
-			"kmh_after_4s": snappedf(_forward_speed() * KMH, 0.1),
+			"kmh_after_4s": snappedf(_car.get_forward_speed() * KMH, 0.1),
 			"wheel_surface_kmh": spin,
 		})
 
@@ -460,14 +456,14 @@ func _test_arduino() -> void:
 	fake.steering = 0.0
 	fake.throttle = 1.0
 	await _ticks(240)
-	var kmh := _forward_speed() * KMH
+	var kmh := _car.get_forward_speed() * KMH
 	# 3. Force feedback while turning left at about 40 km/h.
 	fake.throttle = 0.0
 	fake.steering = 0.08
 	var feedback_sum := 0.0
 	var samples := 0
 	for i in 240:
-		fake.throttle = 0.4 if _forward_speed() * KMH < 40.0 else 0.0
+		fake.throttle = 0.4 if _car.get_forward_speed() * KMH < 40.0 else 0.0
 		await _ticks(1)
 		if i > 120:
 			feedback_sum += _car.steering_feedback_torque
@@ -514,10 +510,9 @@ func _test_track() -> void:
 	_world.queue_free()
 	await get_tree().physics_frame
 	_world = TRACK_SCENE.instantiate()
-	_car = _world.get_node("Car") as RigidBody3D
+	_car = _world.get_node("Car") as Car
 	add_child(_world)
-	var track := _world.get_node("Track") as RaceTrack
-	var curve := track.curve
+	var curve := (_world.get_node("Centerline") as Path3D).curve
 	var length := curve.get_baked_length()
 	# Centre line every metre; progress is searched near the last index.
 	var line := PackedVector3Array()
@@ -555,16 +550,13 @@ func _test_track() -> void:
 	var a_brake := 7.0
 	while progress < length and t < 600.0:
 		var pos := _car.global_position
-		var best := index
-		for j in range(index - 10, index + 30):
-			if pos.distance_squared_to(line[posmod(j, n)]) < pos.distance_squared_to(line[posmod(best, n)]):
-				best = j
+		var best := _nearest_on_line(line, index, pos)
 		progress += best - index
 		index = posmod(best, n)
 		var flat := Vector3(pos.x, line[index].y, pos.z)
 		max_lateral = maxf(max_lateral, flat.distance_to(line[index]))
 
-		var v := _forward_speed()
+		var v := _car.get_forward_speed()
 		top_speed = maxf(top_speed, v)
 		var look := clampf(4.0 + 0.4 * v, 6.0, 25.0)
 		var target := line[posmod(index + int(look), n)]
@@ -609,11 +601,7 @@ func _test_track() -> void:
 	for i in 480:
 		await _ticks(1)
 		var pos := _car.global_position
-		var best := index
-		for j in range(index - 10, index + 30):
-			if pos.distance_squared_to(line[posmod(j, n)]) < pos.distance_squared_to(line[posmod(best, n)]):
-				best = j
-		index = posmod(best, n)
+		index = posmod(_nearest_on_line(line, index, pos), n)
 		wall_lateral = maxf(wall_lateral, Vector3(pos.x, line[index].y, pos.z).distance_to(line[index]))
 	_report("track", {
 		"length_m": snappedf(length, 0.1),
@@ -627,8 +615,19 @@ func _test_track() -> void:
 		"max_lateral_m": snappedf(max_lateral, 0.01),
 		"all_wheels_down_share": snappedf(float(all_down) / maxi(ticks, 1), 0.001),
 		"into_wall_max_lateral_m": snappedf(wall_lateral, 0.01),
-		"into_wall_kmh": snappedf(_forward_speed() * KMH, 0.1),
+		"into_wall_kmh": snappedf(_car.get_forward_speed() * KMH, 0.1),
 	})
+
+
+## Index of the centre-line point nearest to pos, searched from 10 points
+## behind to 30 ahead of index (not wrapped; posmod it to use it).
+func _nearest_on_line(line: PackedVector3Array, index: int, pos: Vector3) -> int:
+	var n := line.size()
+	var best := index
+	for j in range(index - 10, index + 30):
+		if pos.distance_squared_to(line[posmod(j, n)]) < pos.distance_squared_to(line[posmod(best, n)]):
+			best = j
+	return best
 
 
 func _steer(axis: float) -> void:

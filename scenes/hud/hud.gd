@@ -66,10 +66,6 @@ func _process(delta: float) -> void:
 		_right.text = columns[1]
 
 
-func forward_speed() -> float:
-	return car.linear_velocity.dot(-car.global_basis.z)
-
-
 func gear_name() -> String:
 	match car.transmission_gear:
 		-1:
@@ -86,7 +82,6 @@ func telemetry_columns() -> PackedStringArray:
 	var speed: float = car.linear_velocity.length()
 	var basis: Basis = car.global_basis
 	var link: ArduinoLink = car.arduino
-	var handwheel: float = rad_to_deg(car.steering_angle) * car.steering_ratio
 	var motor: float = 0.0
 	if link != null:
 		motor = link.force_command / 327.67
@@ -117,12 +112,12 @@ func telemetry_columns() -> PackedStringArray:
 	])
 	lines.append("")
 	lines.append("STEERING")
-	lines.append("  wheel      %+6.1f deg   road %+5.1f deg" % [handwheel, rad_to_deg(car.steering_angle)])
+	lines.append("  wheel      %+6.1f deg   road %+5.1f deg" % [car.get_handwheel_degrees(), rad_to_deg(car.steering_angle)])
 	lines.append("  feedback   %+6.2f Nm    motor %+4d %%" % [car.steering_feedback_torque, roundi(motor)])
 	var left: String = "\n".join(lines)
 	lines.clear()
 	lines.append("CHASSIS")
-	lines.append("  speed      %6.1f km/h" % (forward_speed() * 3.6))
+	lines.append("  speed      %6.1f km/h" % (car.get_forward_speed() * 3.6))
 	lines.append("  accel      long %+5.2f g   lat %+5.2f g" % [acceleration_g.z, acceleration_g.x])
 	lines.append("  yaw rate   %+6.1f deg/s" % rad_to_deg(car.angular_velocity.dot(basis.y)))
 	lines.append("  roll       %+5.1f deg   pitch %+5.1f deg" % [

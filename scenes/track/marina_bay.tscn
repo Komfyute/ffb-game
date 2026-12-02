@@ -1,10 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/track/track.gd" id="1_track"]
-[ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="2_car"]
-[ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="3_camera"]
-[ext_resource type="Script" path="res://scripts/arduino_link.gd" id="4_ardu"]
-[ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="1_car"]
+[ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/arduino_link.gd" id="3_ardu"]
+[ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="4_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -43,19 +42,52 @@ environment = SubResource("Environment_env")
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
 
-[node name="Track" type="Path3D" parent="." node_paths=PackedStringArray("car", "camera_origin")]
+[node name="Centerline" type="Path3D" parent="."]
 curve = SubResource("Curve3D_marina_bay")
-script = ExtResource("1_track")
-road_material = SubResource("StandardMaterial3D_road")
-wall_material = SubResource("StandardMaterial3D_wall")
-car = NodePath("../Car")
-camera_origin = NodePath("../CameraOrigin")
 
-[node name="Car" parent="." node_paths=PackedStringArray("arduino") instance=ExtResource("2_car")]
+[node name="Road" type="CSGPolygon3D" parent="."]
+use_collision = true
+polygon = PackedVector2Array(-6, 0, 6, 0, 6, -0.3, -6, -0.3)
+mode = 2
+path_node = NodePath("../Centerline")
+path_interval = 1.0
+path_simplify_angle = 0.5
+path_rotation = 1
+path_local = true
+path_joined = true
+material = SubResource("StandardMaterial3D_road")
+
+[node name="LeftWall" type="CSGPolygon3D" parent="."]
+use_collision = true
+polygon = PackedVector2Array(-6.4, -0.3, -6.4, 1, -6, 1, -6, -0.3)
+mode = 2
+path_node = NodePath("../Centerline")
+path_interval = 1.0
+path_simplify_angle = 0.5
+path_rotation = 1
+path_local = true
+path_joined = true
+material = SubResource("StandardMaterial3D_wall")
+
+[node name="RightWall" type="CSGPolygon3D" parent="."]
+use_collision = true
+polygon = PackedVector2Array(6, -0.3, 6, 1, 6.4, 1, 6.4, -0.3)
+mode = 2
+path_node = NodePath("../Centerline")
+path_interval = 1.0
+path_simplify_angle = 0.5
+path_rotation = 1
+path_local = true
+path_joined = true
+material = SubResource("StandardMaterial3D_wall")
+
+[node name="Car" parent="." node_paths=PackedStringArray("arduino") instance=ExtResource("1_car")]
+transform = Transform3D(0.9915703, 0, 0.12956996, 0, 1, 0, -0.12956996, 0, 0.9915703, 1.928, 0.1, 14.728)
 arduino = NodePath("../ArduinoLink")
 
 [node name="CameraOrigin" type="Marker3D" parent="." node_paths=PackedStringArray("node")]
-script = ExtResource("3_camera")
+transform = Transform3D(0.9915703, 0, 0.12956996, 0, 1, 0, -0.12956996, 0, 0.9915703, 1.928, 0, 14.728)
+script = ExtResource("2_camera")
 node = NodePath("../Car")
 
 [node name="Camera3D" type="Camera3D" parent="CameraOrigin"]
@@ -63,7 +95,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5)
 current = true
 
 [node name="ArduinoLink" type="Node" parent="."]
-script = ExtResource("4_ardu")
+script = ExtResource("3_ardu")
 
-[node name="HUD" parent="." node_paths=PackedStringArray("car") instance=ExtResource("5_hud")]
+[node name="HUD" parent="." node_paths=PackedStringArray("car") instance=ExtResource("4_hud")]
 car = NodePath("../Car")

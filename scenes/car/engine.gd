@@ -40,7 +40,7 @@ var _target_pressure: float = AMBIENT_PRESSURE * 0.4
 var _throttle_area: float = 0.0
 
 
-func _init(car: Node) -> void:
+func _init(car: Car) -> void:
 	_curve = car.engine_torque_curve
 	_idle_rpm = car.engine_idle_rpm
 	_redline_rpm = maxf(car.engine_redline_rpm, car.engine_idle_rpm + 500.0)

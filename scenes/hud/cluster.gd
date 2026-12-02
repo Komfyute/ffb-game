@@ -31,7 +31,7 @@ func _draw() -> void:
 	var center := Vector2(124.0, 116.0)
 	_draw_revs(car, center)
 
-	var kmh: int = roundi(absf(hud.forward_speed()) * 3.6)
+	var kmh: int = roundi(absf(car.get_forward_speed()) * 3.6)
 	draw_string(font, center + Vector2(-70.0, 12.0), str(kmh), HORIZONTAL_ALIGNMENT_CENTER, 140.0, 50, DrivingHud.TEXT)
 	draw_string(font, center + Vector2(-70.0, 32.0), "km/h", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 13, DrivingHud.DIM)
 	var box := Rect2(center + Vector2(-17.0, 44.0), Vector2(34.0, 32.0))
@@ -81,6 +81,5 @@ func _draw_force(car: Car) -> void:
 	draw_rect(bar, DrivingHud.GRID)
 	draw_rect(Rect2(Vector2(minf(mid, mid + amount), bar.position.y), Vector2(absf(amount), bar.size.y)), DrivingHud.AMBER)
 	draw_line(Vector2(mid, bar.position.y - 3.0), Vector2(mid, bar.end.y + 3.0), DrivingHud.DIM, 1.0)
-	var handwheel: float = rad_to_deg(car.steering_angle) * car.steering_ratio
 	draw_string(font, bar.position + Vector2(0.0, -6.0), "FFB %+5.1f Nm" % car.steering_feedback_torque, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, DrivingHud.TEXT)
-	draw_string(font, bar.position + Vector2(0.0, -6.0), "wheel %+4d deg" % roundi(handwheel), HORIZONTAL_ALIGNMENT_RIGHT, bar.size.x, 12, DrivingHud.DIM)
+	draw_string(font, bar.position + Vector2(0.0, -6.0), "wheel %+4d deg" % roundi(car.get_handwheel_degrees()), HORIZONTAL_ALIGNMENT_RIGHT, bar.size.x, 12, DrivingHud.DIM)

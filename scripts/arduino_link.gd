@@ -8,8 +8,9 @@ extends Node
 ##                              uint16 brake ADC, uint8 buttons, uint8 last FORCE sequence
 ##   FORCE  0x02 PC -> Arduino  uint8 sequence, int16 force (positive = clockwise)
 ##   CENTER 0x03 PC -> Arduino  the current wheel position becomes centre
-## The Arduino reports every 1 ms and turns the motor off if no FORCE frame
-## arrives for 200 ms.
+## The firmware turns the motor off if no FORCE frame arrives for 200 ms. The
+## MD20A firmware sends no STATE frames yet; without them the car keeps the
+## keyboard steering and this node still sends FORCE every physics tick.
 ##
 ## Latency: this node polls the port before the Car runs (physics priority -1),
 ## so the Car uses inputs from the same tick, and the Car sends the force with
@@ -25,6 +26,8 @@ const CENTER := 0x03
 const STATE_SIZE := 13
 const FORCE_SIZE := 6
 const CENTER_SIZE := 3
+const ARDUINO_VENDOR_IDS := ["2341", "2A03", "1A86", "10C4", "0403"]
+const RECONNECT_INTERVAL := 2.0
 
 ## Serial port such as "COM3". Empty: use the first port that looks like an
 ## Arduino (USB vendor IDs of Arduino, CH340, CP210x and FTDI chips).
@@ -68,9 +71,6 @@ var crc_errors: int = 0
 ## Time from sending a FORCE frame to seeing its sequence come back in a STATE
 ## frame, as the game sees it (it includes the wait for the next poll).
 var round_trip_ms: float = 0.0
-
-const ARDUINO_VENDOR_IDS := ["2341", "2A03", "1A86", "10C4", "0403"]
-const RECONNECT_INTERVAL := 2.0
 
 static var _crc_table := _make_crc_table()
 

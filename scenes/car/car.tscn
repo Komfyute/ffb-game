@@ -10,6 +10,8 @@ points = PackedVector3Array(0.94169694, 0.89940226, 0.39054918, 0.94169694, 0.89
 [node name="Car" type="RigidBody3D" unique_id=481980568]
 mass = 1500.0
 center_of_mass_mode = 1
+linear_damp_mode = 1
+angular_damp_mode = 1
 script = ExtResource("2_rytg7")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1012966858]
@@ -46,4 +48,5 @@ damping = 1000.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=886643500]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35695386, 1.028165, 0.13041121)
+current = true
 fov = 90.0

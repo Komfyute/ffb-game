@@ -478,4 +478,3 @@ func get_peak_forces() -> Vector2:
 ## True while the tyre touches the road.
 func is_in_contact() -> bool:
 	return _in_contact
-

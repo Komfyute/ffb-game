@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b1o305kbrk8xe"]
 
 [ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="1_car"]
+[ext_resource type="Texture2D" uid="uid://dcjs2vck5hj60" path="res://assets/texture.png" id="1_fillu"]
 [ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_camera"]
 [ext_resource type="Script" uid="uid://cr7gnyfbaimaw" path="res://scripts/arduino_link.gd" id="3_ardu"]
 [ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="4_hud"]
@@ -26,8 +27,9 @@ _data = {
 point_count = 984
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_road"]
-albedo_color = Color(0.22, 0.22, 0.23, 1)
+albedo_texture = ExtResource("1_fillu")
 roughness = 0.9
+uv1_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
 albedo_color = Color(0.82, 0.82, 0.8, 1)

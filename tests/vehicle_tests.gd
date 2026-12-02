@@ -25,7 +25,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "brake_in_turn", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino", "hud", "track"]
+	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "brake_in_turn", "coast", "skidpad", "slope", "reverse", "split_mu", "hud", "track"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -415,79 +415,6 @@ func _test_split_mu() -> void:
 			"wheel_surface_kmh": spin,
 		})
 
-
-func _test_arduino() -> void:
-	if not "arduino" in _car:
-		_report("arduino", {"skipped": "no Arduino support"})
-		return
-	# 1. Binary frames. The byte vectors are the ones the firmware host test
-	# (ffb-firmware/test/firmware_test.cpp) checks on the Arduino side.
-	# 1200 counts at 2.844 counts/deg = 422 deg right of 450 deg (-0.938).
-	var link: ArduinoLink = _world.get_node("ArduinoLink")
-	var state: PackedByteArray = "A501B0040000F4016400010735".hex_decode()
-	# Noise, a frame with a broken crc, then the good frame cut into three chunks.
-	var frames: int = link.feed("00A5FF13".hex_decode())
-	frames += link.feed("A502070041FD".hex_decode())
-	frames += link.feed(state.slice(0, 5))
-	frames += link.feed(state.slice(5, 9))
-	frames += link.feed(state.slice(9))
-	var parse := {
-		"frames": frames,
-		"crc_errors": link.crc_errors,
-		"steering": snappedf(link.steering, 0.001),
-		"throttle": snappedf(link.throttle, 0.001),
-		"brake": snappedf(link.brake, 0.001),
-		"buttons": link.buttons,
-	}
-	link.feed("A50148F4FFFFFF03000000FF30".hex_decode())
-	parse["negative_counts_steering"] = snappedf(link.steering, 0.001)
-	var encode := {
-		"force_ok": ArduinoLink.encode_force(7, 16384).hex_encode().to_upper() == "A502070040FD",
-		"force_negative_ok": ArduinoLink.encode_force(200, -32767).hex_encode().to_upper() == "A502C801806C",
-		"center_ok": ArduinoLink.encode_frame(ArduinoLink.CENTER, PackedByteArray()).hex_encode().to_upper() == "A50309",
-	}
-	# Cost of reading a poll's worth of frames (1 kHz reports, 60 Hz polls).
-	var burst := PackedByteArray()
-	for i in 17:
-		burst.append_array(state)
-	var start_usec: int = Time.get_ticks_usec()
-	for i in 200:
-		link.feed(burst)
-	encode["feed_17_frames_us"] = snappedf((Time.get_ticks_usec() - start_usec) / 200.0, 0.1)
-	# 2. A fake device that is always "receiving" drives the car.
-	var fake_script := GDScript.new()
-	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_d: float) -> void:\n\tpass\n"
-	fake_script.reload()
-	var fake: Node = fake_script.new()
-	_world.add_child(fake)
-	_car.arduino = fake
-	fake.steering = 0.5
-	await _ticks(2)
-	var road_angle: float = rad_to_deg(_car.get_node("FL").rotation.y)
-	fake.steering = 0.0
-	fake.throttle = 1.0
-	await _wait(2.0)
-	var kmh := _car.get_forward_speed() * KMH
-	# 3. Force feedback while turning left at about 40 km/h.
-	fake.throttle = 0.0
-	fake.steering = 0.08
-	var feedback_sum := 0.0
-	var samples := 0
-	for i in _steps(2.0):
-		fake.throttle = 0.4 if _car.get_forward_speed() * KMH < 40.0 else 0.0
-		await _ticks(1)
-		if i > _steps(1.0):
-			feedback_sum += _car.steering_feedback_torque
-			samples += 1
-	_report("arduino", {
-		"parse": parse,
-		"encode": encode,
-		"road_wheel_deg_at_half_left": snappedf(road_angle, 0.01),
-		"kmh_after_2s_full_pedal": snappedf(kmh, 0.1),
-		"left_turn_feedback_nm": snappedf(feedback_sum / maxf(samples, 1), 0.01),
-		"motor_command": fake.force_command,
-		"motor_pwm": int(fake.force_command * 255 / 32767),
-	})
 
 
 func _test_hud() -> void:

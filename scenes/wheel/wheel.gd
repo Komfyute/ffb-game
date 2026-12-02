@@ -180,6 +180,8 @@ func _ready() -> void:
 	assert(get_parent() is RigidBody3D, "Wheel must be a child of a RigidBody3D (the vehicle body).")
 	_suspension_ray.target_position = Vector3(0.0, -radius - length - 0.05, 0.0)
 	_mesh.rotation.y = PI if flipped else 0.0
+	# The mesh spins in _process; the car body around it is interpolated.
+	_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_hub_offset = length
 
 

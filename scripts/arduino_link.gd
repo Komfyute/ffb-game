@@ -8,9 +8,9 @@ extends Node
 ##                              uint16 brake ADC, uint8 buttons, uint8 last FORCE sequence
 ##   FORCE  0x02 PC -> Arduino  uint8 sequence, int16 force (positive = clockwise)
 ##   CENTER 0x03 PC -> Arduino  the current wheel position becomes centre
-## The firmware turns the motor off if no FORCE frame arrives for 200 ms. The
-## MD20A firmware sends no STATE frames yet; without them the car keeps the
-## keyboard steering and this node still sends FORCE every physics tick.
+## The firmware sends STATE every 1 ms and turns the motor off if no FORCE
+## frame arrives for 200 ms. Without STATE frames the car keeps the keyboard
+## steering and this node still sends FORCE every physics tick.
 ##
 ## Latency: this node polls the port before the Car runs (physics priority -1),
 ## so the Car uses inputs from the same tick, and the Car sends the force with
@@ -34,11 +34,18 @@ const RECONNECT_INTERVAL := 2.0
 @export var port: String = ""
 ## Must match BAUD_RATE in the firmware.
 @export var baud_rate: int = 1000000
+## gdserial's reader thread holds the port lock while it waits up to this
+## long for bytes, and every send_force() write waits for that lock: at 50 ms
+## a quiet port (no STATE frames, or the Arduino still booting) held the game
+## near 20 fps. The same value is the write timeout, so it stays above the
+## 1 ms USB frame.
+@export_range(1, 50, 1) var timeout_ms: int = 2
 
 @export_category("Calibration")
-## Encoder counts per degree of steering wheel rotation
-## (a 600-pulse encoder read in 4x mode is 2400 counts per turn = 6.667 per degree).
-@export var counts_per_degree: float = 6.667
+## Encoder counts per degree of steering wheel rotation (an AS5600 read on
+## its analog OUT pin gives 1024 counts per sensor turn = 2.844 per degree;
+## multiply by the gear ratio if the sensor turns faster than the wheel).
+@export var counts_per_degree: float = 2.844
 ## Lock-to-lock rotation of the steering wheel in degrees.
 @export_range(90.0, 1440.0, 10.0) var steering_range_degrees: float = 900.0
 @export var invert_steering: bool = false
@@ -71,6 +78,8 @@ var crc_errors: int = 0
 ## Time from sending a FORCE frame to seeing its sequence come back in a STATE
 ## frame, as the game sees it (it includes the wait for the next poll).
 var round_trip_ms: float = 0.0
+## Time the last send_force() spent in the serial write.
+var write_ms: float = 0.0
 
 static var _crc_table := _make_crc_table()
 
@@ -127,8 +136,10 @@ func send_force(torque: float) -> void:
 	if not is_link_open():
 		return
 	_sequence = (_sequence + 1) & 0xFF
-	_sent_usec[_sequence] = Time.get_ticks_usec()
+	var start: int = Time.get_ticks_usec()
+	_sent_usec[_sequence] = start
 	_manager.write(_open_port, encode_force(_sequence, force_command))
+	write_ms = (Time.get_ticks_usec() - start) / 1000.0
 
 
 func _physics_process(delta: float) -> void:
@@ -150,7 +161,7 @@ func _try_open() -> void:
 	var name: String = port if port != "" else _find_arduino_port()
 	if name == "":
 		return
-	if _manager.open(name, baud_rate, 50, GdSerialManager.MODE_RAW):
+	if _manager.open(name, baud_rate, timeout_ms, GdSerialManager.MODE_RAW):
 		_open_port = name
 		_rx.clear()
 		_last_frame_msec = Time.get_ticks_msec()

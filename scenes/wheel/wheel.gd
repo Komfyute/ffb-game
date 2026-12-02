@@ -468,5 +468,16 @@ func _clamp_force_ellipse(force: Vector2, peak_x: float, peak_y: float) -> Vecto
 	return force
 
 
+## Peak longitudinal and lateral tyre force at the current load (N), the
+## size of the friction ellipse.
+func get_peak_forces() -> Vector2:
+	return Vector2(_d_x, _d_y)
+
+
+## True while the tyre touches the road.
+func is_in_contact() -> bool:
+	return _in_contact
+
+
 func get_angular_speed() -> float:
 	return angular_speed

@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino"]
+	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "brake_in_turn", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino", "hud"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -206,7 +206,7 @@ func _test_accel() -> void:
 
 
 func _test_engine() -> void:
-	if not "_engine" in _car:
+	if not "engine" in _car:
 		_report("engine", {"skipped": "no engine model"})
 		return
 	# Idle in drive against the brakes, then full throttle against the brakes
@@ -214,7 +214,7 @@ func _test_engine() -> void:
 	Input.action_press("brake")
 	await _ticks(360)
 	var idle_rpm: float = _car.engine_rpm
-	var idle_kpa: float = _car._engine.manifold_pressure / 1000.0
+	var idle_kpa: float = _car.engine.manifold_pressure / 1000.0
 	Input.action_release("brake")
 	# Brake has priority over throttle in car.gd, so hold the car with the
 	# handbrake-like trick of zero gear: stop the wheels by freezing the body.
@@ -225,13 +225,13 @@ func _test_engine() -> void:
 	while t < 3.0:
 		await _ticks(1)
 		t += 1.0 / 120.0
-		if t90 < 0.0 and _car._engine.manifold_pressure > 0.9 * 101325.0:
+		if t90 < 0.0 and _car.engine.manifold_pressure > 0.9 * 101325.0:
 			t90 = t
 	var stall_rpm: float = _car.engine_rpm
-	var wot_kpa: float = _car._engine.manifold_pressure / 1000.0
+	var wot_kpa: float = _car.engine.manifold_pressure / 1000.0
 	Input.action_release("accelerate")
 	await _ticks(120)
-	var overrun_kpa: float = _car._engine.manifold_pressure / 1000.0
+	var overrun_kpa: float = _car.engine.manifold_pressure / 1000.0
 	_car.freeze = false
 	_report("engine", {
 		"idle_rpm_in_drive": roundi(idle_rpm),
@@ -257,24 +257,48 @@ func _test_brake() -> void:
 	if not await _drive_to(80.0):
 		_report("brake", {"error": "did not reach 80 km/h"})
 		return
+	_report("brake", await _brake_to_stop())
+
+
+func _test_brake_in_turn() -> void:
+	# Brake hard while turning left at 60 km/h, keeping the steering on.
+	if not await _drive_to(60.0):
+		_report("brake_in_turn", {"error": "did not reach 60 km/h"})
+		return
+	Input.action_release("accelerate")
+	Input.action_press("steer_left")
+	await _ticks(60)
+	var result: Dictionary = await _brake_to_stop()
+	result["from_kmh"] = snappedf(result["from_kmh"], 0.1)
+	_report("brake_in_turn", result)
+
+
+## Holds the brake until the car stops. locked_share is the share of ticks
+## above 2 m/s with any wheel past -50 % slip (a locked wheel).
+func _brake_to_stop() -> Dictionary:
+	Input.action_release("accelerate")
 	var start := _car.global_position
 	var v0 := _forward_speed()
 	Input.action_press("brake")
 	var t := 0.0
-	var peak_decel := 0.0
-	var last_v := v0
+	var moving_ticks := 0
+	var locked_ticks := 0
 	while _forward_speed() > 0.05 and t < 15.0:
 		await _ticks(1)
 		t += 1.0 / 120.0
-		var v := _forward_speed()
-		peak_decel = maxf(peak_decel, (last_v - v) * 120.0)
-		last_v = v
-	_report("brake", {
+		if _forward_speed() > 2.0:
+			moving_ticks += 1
+			for wheel_name in ["FL", "FR", "RL", "RR"]:
+				if _car.get_node(wheel_name).current_slip_ratio < -0.5:
+					locked_ticks += 1
+					break
+	return {
 		"from_kmh": snappedf(v0 * KMH, 0.1),
 		"distance_m": snappedf((_car.global_position - start).length(), 0.01),
 		"time_s": snappedf(t, 0.01),
 		"mean_decel_g": snappedf(v0 / maxf(t, 0.001) / 9.81, 0.01),
-	})
+		"locked_share": snappedf(float(locked_ticks) / maxf(moving_ticks, 1), 0.01),
+	}
 
 
 func _test_coast() -> void:
@@ -388,17 +412,40 @@ func _test_arduino() -> void:
 	if not "arduino" in _car:
 		_report("arduino", {"skipped": "no Arduino support"})
 		return
-	# 1. Parsing: 1200 counts at 6.667 counts/deg = 180 deg right of 450 deg.
-	var link: Node = _world.get_node("ArduinoLink")
-	var parsed: bool = link.parse_line("I,1200,500,100,1")
+	# 1. Binary frames. The byte vectors are the ones the firmware host test
+	# (ffb-firmware/test/firmware_test.cpp) checks on the Arduino side.
+	# 1200 counts at 6.667 counts/deg = 180 deg right of 450 deg.
+	var link: ArduinoLink = _world.get_node("ArduinoLink")
+	var state: PackedByteArray = "A501B0040000F4016400010735".hex_decode()
+	# Noise, a frame with a broken crc, then the good frame cut into three chunks.
+	var frames: int = link.feed("00A5FF13".hex_decode())
+	frames += link.feed("A502070041FD".hex_decode())
+	frames += link.feed(state.slice(0, 5))
+	frames += link.feed(state.slice(5, 9))
+	frames += link.feed(state.slice(9))
 	var parse := {
-		"ok": parsed,
+		"frames": frames,
+		"crc_errors": link.crc_errors,
 		"steering": snappedf(link.steering, 0.001),
 		"throttle": snappedf(link.throttle, 0.001),
 		"brake": snappedf(link.brake, 0.001),
 		"buttons": link.buttons,
-		"rejects_other": not link.parse_line("hello"),
 	}
+	link.feed("A50148F4FFFFFF03000000FF30".hex_decode())
+	parse["negative_counts_steering"] = snappedf(link.steering, 0.001)
+	var encode := {
+		"force_ok": ArduinoLink.encode_force(7, 16384).hex_encode().to_upper() == "A502070040FD",
+		"force_negative_ok": ArduinoLink.encode_force(200, -32767).hex_encode().to_upper() == "A502C801806C",
+		"center_ok": ArduinoLink.encode_frame(ArduinoLink.CENTER, PackedByteArray()).hex_encode().to_upper() == "A50309",
+	}
+	# Cost of reading a poll's worth of frames (1 kHz reports, 120 Hz polls).
+	var burst := PackedByteArray()
+	for i in 9:
+		burst.append_array(state)
+	var start_usec: int = Time.get_ticks_usec()
+	for i in 200:
+		link.feed(burst)
+	encode["feed_9_frames_us"] = snappedf((Time.get_ticks_usec() - start_usec) / 200.0, 0.1)
 	# 2. A fake device that is always "receiving" drives the car.
 	var fake_script := GDScript.new()
 	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_d: float) -> void:\n\tpass\n"
@@ -426,8 +473,35 @@ func _test_arduino() -> void:
 			samples += 1
 	_report("arduino", {
 		"parse": parse,
+		"encode": encode,
 		"road_wheel_deg_at_half_left": snappedf(road_angle, 0.01),
 		"kmh_after_2s_full_pedal": snappedf(kmh, 0.1),
 		"left_turn_feedback_nm": snappedf(feedback_sum / maxf(samples, 1), 0.01),
-		"motor_command": roundi(clampf(fake.force_torque / fake.full_scale_torque, -1.0, 1.0) * 255.0),
+		"motor_command": fake.force_command,
+		"motor_pwm": int(fake.force_command * 255 / 32767),
+	})
+
+
+func _test_hud() -> void:
+	var hud: DrivingHud = _world.get_node_or_null("HUD")
+	if hud == null:
+		_report("hud", {"skipped": "no HUD"})
+		return
+	hud.show_debug = true
+	hud.get_node("Debug").visible = true
+	Input.action_press("accelerate")
+	Input.action_press("steer_left")
+	await _ticks(360)
+	var text: String = "\n".join([
+		hud.get_node("Debug/TextPanel/Columns/Left").text, hud.get_node("Debug/TextPanel/Columns/Right").text
+	])
+	var start_usec: int = Time.get_ticks_usec()
+	for i in 100:
+		hud.telemetry_columns()
+	_report("hud", {
+		"text_lines": text.count("\n") + 1,
+		"has_sections": text.contains("ENGINE") and text.contains("DRIVETRAIN") and text.contains("SERIAL"),
+		"telemetry_text_us": snappedf((Time.get_ticks_usec() - start_usec) / 100.0, 0.1),
+		"lat_g": snappedf(hud.acceleration_g.x, 0.01),
+		"long_g": snappedf(hud.acceleration_g.z, 0.01),
 	})

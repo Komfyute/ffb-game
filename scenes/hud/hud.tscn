@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/hud/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scenes/hud/cluster.gd" id="2_cluster"]
+[ext_resource type="Script" path="res://scenes/hud/tire_panel.gd" id="3_tires"]
+[ext_resource type="Script" path="res://scenes/hud/strip_chart.gd" id="4_chart"]
+
+[sub_resource type="SystemFont" id="SystemFont_mono"]
+font_names = PackedStringArray("Consolas", "DejaVu Sans Mono", "Menlo", "Monospace")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.06, 0.07, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Cluster" type="Control" parent="." node_paths=PackedStringArray("hud")]
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -344.0
+offset_top = -274.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_cluster")
+hud = NodePath("..")
+font = SubResource("SystemFont_mono")
+
+[node name="Debug" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TextPanel" type="PanelContainer" parent="Debug"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 56.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Columns" type="HBoxContainer" parent="Debug/TextPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+
+[node name="Left" type="Label" parent="Debug/TextPanel/Columns"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.93, 0.94, 0.95, 1)
+theme_override_fonts/font = SubResource("SystemFont_mono")
+theme_override_font_sizes/font_size = 13
+
+[node name="Right" type="Label" parent="Debug/TextPanel/Columns"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.93, 0.94, 0.95, 1)
+theme_override_fonts/font = SubResource("SystemFont_mono")
+theme_override_font_sizes/font_size = 13
+
+[node name="Tires" type="Control" parent="Debug" node_paths=PackedStringArray("hud")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -424.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 336.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("3_tires")
+hud = NodePath("../..")
+font = SubResource("SystemFont_mono")
+
+[node name="Graph" type="Control" parent="Debug"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -164.0
+offset_right = 516.0
+offset_bottom = -24.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("4_chart")
+font = SubResource("SystemFont_mono")

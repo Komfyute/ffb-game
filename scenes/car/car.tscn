@@ -12,6 +12,7 @@ mass = 1500.0
 center_of_mass_mode = 1
 linear_damp_mode = 1
 angular_damp_mode = 1
+center_of_mass = Vector3(0, 0.45, -0.2)
 script = ExtResource("2_rytg7")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1012966858]
@@ -23,28 +24,40 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 shape = SubResource("ConvexPolygonShape3D_rytg7")
 
 [node name="FR" parent="." unique_id=1382873229 instance=ExtResource("2_yhfra")]
-transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, 0.729, 0.301, -1.33)
+transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, 0.729, 0.362, -1.33)
 is_steer = true
 is_drive = true
-damping = 1000.0
+stiffness = 25000.0
+spring_preload = 1740.0
+bump_damping = 1850.0
+rebound_damping = 3700.0
 
 [node name="FL" parent="." unique_id=1005897429 instance=ExtResource("2_yhfra")]
-transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, -0.737325, 0.301, -1.33)
+transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, -0.737325, 0.362, -1.33)
 flipped = true
 is_steer = true
 is_drive = true
-damping = 1000.0
+stiffness = 25000.0
+spring_preload = 1740.0
+bump_damping = 1850.0
+rebound_damping = 3700.0
 
 [node name="RR" parent="." unique_id=113862052 instance=ExtResource("2_yhfra")]
-transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, 0.729, 0.301, 1.248)
+transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, 0.729, 0.362, 1.248)
 is_drive = true
-damping = 1000.0
+stiffness = 26000.0
+spring_preload = 750.0
+bump_damping = 1650.0
+rebound_damping = 3300.0
 
 [node name="RL" parent="." unique_id=1753328983 instance=ExtResource("2_yhfra")]
-transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, -0.7373251, 0.301, 1.248)
+transform = Transform3D(1, -4.8680054e-22, 0, 4.8680054e-22, 1, 0, 0, 0, 1, -0.7373251, 0.362, 1.248)
 flipped = true
 is_drive = true
-damping = 1000.0
+stiffness = 26000.0
+spring_preload = 750.0
+bump_damping = 1650.0
+rebound_damping = 3300.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=886643500]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35695386, 1.028165, 0.13041121)

@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["settle", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
+	var tests := ["settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -71,14 +71,54 @@ func _report(test_name: String, values: Dictionary) -> void:
 
 func _test_settle() -> void:
 	await _ticks(240)
-	var min_y := INF
+	var loads := {}
+	var load_sum := 0.0
 	for child in _car.get_children():
-		if child.has_method("get_angular_speed"):
-			min_y = minf(min_y, child.global_position.y)
+		if "current_normal_load" in child:
+			loads[child.name] = roundf(child.current_normal_load)
+			load_sum += child.current_normal_load
 	_report("settle", {
 		"body_y": snappedf(_car.global_position.y, 0.001),
 		"speed": snappedf(_car.linear_velocity.length(), 0.0001),
 		"yaw_rate": snappedf(_car.angular_velocity.length(), 0.0001),
+		"loads_n": loads,
+		"load_sum_over_weight": snappedf(load_sum / (_car.mass * 9.8), 0.001),
+		"pitch_deg": snappedf(rad_to_deg(_car.global_basis.z.angle_to(Vector3.BACK)), 0.01),
+	})
+
+
+func _test_heave() -> void:
+	# Push the body down and watch it ring: frequency and damping of heave.
+	var y0 := _car.global_position.y
+	_car.apply_central_impulse(Vector3.DOWN * _car.mass * 0.4)
+	var peaks: Array[float] = []
+	var peak_times: Array[float] = []
+	var last := 0.0
+	var rising := false
+	var t := 0.0
+	var min_y := y0
+	var t_min := 0.0
+	while t < 4.0:
+		await _ticks(1)
+		t += 1.0 / 120.0
+		var y := _car.global_position.y - y0
+		if _car.global_position.y < min_y:
+			min_y = _car.global_position.y
+			t_min = t
+		if rising and y < last and y > 0.0005:
+			peaks.append(last)
+			peak_times.append(t)
+		rising = y > last
+		last = y
+	# Half a damped period lies between the lowest point and the first overshoot.
+	var freq := -1.0
+	if peak_times.size() >= 1:
+		freq = 0.5 / (peak_times[0] - t_min)
+	_report("heave", {
+		"drop_m": snappedf(y0 - min_y, 0.001),
+		"overshoot_m": snappedf(peaks[0] if peaks.size() > 0 else 0.0, 0.0001),
+		"peaks": peaks.size(),
+		"freq_hz": snappedf(freq, 0.01),
 	})
 
 
@@ -160,6 +200,7 @@ func _test_skidpad() -> void:
 	var max_lat := 0.0
 	var lat_sum := 0.0
 	var lat_n := 0
+	var roll_sum := 0.0
 	var t := 0.0
 	while t < 20.0:
 		var v := _forward_speed()
@@ -175,10 +216,12 @@ func _test_skidpad() -> void:
 			lat_sum += lat
 			lat_n += 1
 			max_lat = maxf(max_lat, lat)
+			roll_sum += rad_to_deg(asin(clampf(_car.global_basis.x.y, -1.0, 1.0)))
 	_report("skidpad", {
 		"kmh": snappedf(_forward_speed() * KMH, 0.1),
 		"lat_g_mean": snappedf(lat_sum / maxf(lat_n, 1), 0.01),
 		"lat_g_max": snappedf(max_lat, 0.01),
+		"roll_deg": snappedf(roll_sum / maxf(lat_n, 1), 0.01),
 		"radius_m": snappedf(absf(_forward_speed() / maxf(absf(_car.angular_velocity.y), 0.001)), 0.1),
 	})
 

@@ -5,6 +5,7 @@ extends Node
 ## for any version of car.gd that reads the project input actions.
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
+const TRACK_SCENE := preload("res://scenes/track/marina_bay.tscn")
 const KMH := 3.6
 
 var _world: Node
@@ -22,7 +23,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "brake_in_turn", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino", "hud"]
+	var tests := ["tire_curve", "settle", "heave", "engine", "accel", "brake", "brake_in_turn", "coast", "skidpad", "slope", "reverse", "split_mu", "arduino", "hud", "track"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -505,3 +506,135 @@ func _test_hud() -> void:
 		"lat_g": snappedf(hud.acceleration_g.x, 0.01),
 		"long_g": snappedf(hud.acceleration_g.z, 0.01),
 	})
+
+
+func _test_track() -> void:
+	# Drive one lap of Marina Bay with a pure-pursuit autopilot on the
+	# centre line and a speed limit from the curvature ahead.
+	_world.queue_free()
+	await get_tree().physics_frame
+	_world = TRACK_SCENE.instantiate()
+	_car = _world.get_node("Car") as RigidBody3D
+	add_child(_world)
+	var track := _world.get_node("Track") as RaceTrack
+	var curve := track.curve
+	var length := curve.get_baked_length()
+	# Centre line every metre; progress is searched near the last index.
+	var line := PackedVector3Array()
+	for i in int(length):
+		line.append(curve.sample_baked(length * i / int(length)))
+	var n := line.size()
+	Input.action_press("brake")
+	await _ticks(240)
+	Input.action_release("brake")
+	var start_heading := (-_car.global_basis.z).dot((line[0] - line[n - 15]).normalized())
+	# Rays from the centre line to both guardrails, and down onto the road.
+	var space := _car.get_world_3d().direct_space_state
+	var wall_hits := []
+	for offset in [500.0, 2500.0]:
+		var at := curve.sample_baked_with_rotation(offset, true)
+		for side in [-1.0, 1.0]:
+			var origin := at.origin + Vector3.UP * 0.5
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, origin + at.basis.x * side * 20.0))
+			wall_hits.append(snappedf(origin.distance_to(hit.position), 0.01) if hit else -1.0)
+	var road_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(line[1000] + Vector3.UP * 5.0, line[1000] + Vector3.DOWN * 5.0))
+	var wheels_down := 0
+	for wheel in _car.get_wheels():
+		if wheel.is_in_contact():
+			wheels_down += 1
+
+	var index := n - 15
+	var progress := 0.0
+	var t := 0.0
+	var max_lateral := 0.0
+	var all_down := 0
+	var ticks := 0
+	var top_speed := 0.0
+	var wheelbase := 2.578
+	var a_lat := 6.5
+	var a_brake := 7.0
+	while progress < length and t < 600.0:
+		var pos := _car.global_position
+		var best := index
+		for j in range(index - 10, index + 30):
+			if pos.distance_squared_to(line[posmod(j, n)]) < pos.distance_squared_to(line[posmod(best, n)]):
+				best = j
+		progress += best - index
+		index = posmod(best, n)
+		var flat := Vector3(pos.x, line[index].y, pos.z)
+		max_lateral = maxf(max_lateral, flat.distance_to(line[index]))
+
+		var v := _forward_speed()
+		top_speed = maxf(top_speed, v)
+		var look := clampf(4.0 + 0.4 * v, 6.0, 25.0)
+		var target := line[posmod(index + int(look), n)]
+		var local := _car.global_transform.affine_inverse() * target
+		var alpha := atan2(-local.x, -local.z)
+		var angle := atan(2.0 * wheelbase * sin(alpha) / look)
+		var scale := lerpf(1.0, _car.high_speed_steering_ratio, clampf(absf(v) / _car.steering_reduction_speed, 0.0, 1.0))
+		var axis := clampf(angle / (deg_to_rad(_car.max_steering_angle_degrees) * scale), -1.0, 1.0)
+		_steer(axis)
+
+		var limit := 90.0
+		for d in range(0, 160, 4):
+			var a := line[posmod(index + d - 4, n)]
+			var b := line[posmod(index + d, n)]
+			var c := line[posmod(index + d + 4, n)]
+			var cross := absf((b - a).cross(c - a).y)
+			var radius := a.distance_to(b) * b.distance_to(c) * c.distance_to(a) / maxf(2.0 * cross, 1e-6)
+			limit = minf(limit, sqrt(a_lat * radius + 2.0 * a_brake * d))
+		if v < limit:
+			Input.action_release("brake")
+			Input.action_press("accelerate", clampf((limit - v) * 0.5, 0.0, 1.0))
+		else:
+			Input.action_release("accelerate")
+			if v > limit + 0.5:
+				Input.action_press("brake", clampf((v - limit) * 0.3, 0.0, 1.0))
+			else:
+				Input.action_release("brake")
+
+		await _ticks(1)
+		t += 1.0 / 120.0
+		ticks += 1
+		var down := true
+		for wheel in _car.get_wheels():
+			down = down and wheel.is_in_contact()
+		if down:
+			all_down += 1
+	# Then turn hard right into the guardrail: the car must stay inside it.
+	_release_all()
+	var wall_lateral := 0.0
+	_steer(-0.4)
+	Input.action_press("accelerate")
+	for i in 480:
+		await _ticks(1)
+		var pos := _car.global_position
+		var best := index
+		for j in range(index - 10, index + 30):
+			if pos.distance_squared_to(line[posmod(j, n)]) < pos.distance_squared_to(line[posmod(best, n)]):
+				best = j
+		index = posmod(best, n)
+		wall_lateral = maxf(wall_lateral, Vector3(pos.x, line[index].y, pos.z).distance_to(line[index]))
+	_report("track", {
+		"length_m": snappedf(length, 0.1),
+		"start_heading_dot": snappedf(start_heading, 0.001),
+		"wheels_down_at_start": wheels_down,
+		"wall_hit_m": wall_hits,
+		"road_hit_y": snappedf(road_hit.position.y, 0.001) if road_hit else "none",
+		"lap_done": progress >= length,
+		"lap_s": snappedf(t, 0.1),
+		"top_kmh": snappedf(top_speed * KMH, 0.1),
+		"max_lateral_m": snappedf(max_lateral, 0.01),
+		"all_wheels_down_share": snappedf(float(all_down) / maxi(ticks, 1), 0.001),
+		"into_wall_max_lateral_m": snappedf(wall_lateral, 0.01),
+		"into_wall_kmh": snappedf(_forward_speed() * KMH, 0.1),
+	})
+
+
+func _steer(axis: float) -> void:
+	if axis >= 0.0:
+		Input.action_release("steer_right")
+		Input.action_press("steer_left", axis)
+	else:
+		Input.action_release("steer_left")
+		Input.action_press("steer_right", -axis)

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineAudioEffectsProfile" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/car/engine_audio_effects_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/shiftup_00.wav" id="2_shift_up"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/shiftdown_00.wav" id="3_shift_down"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-01.wav" id="4_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-02.wav" id="5_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-03.wav" id="6_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-04.wav" id="7_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-05.wav" id="8_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-06.wav" id="9_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-07.wav" id="10_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-08.wav" id="11_backfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/engine/effects/backfire_-09.wav" id="12_backfire"]
+
+[resource]
+script = ExtResource("1_profile")
+shift_up = Array[AudioStream]([ExtResource("2_shift_up")])
+shift_down = Array[AudioStream]([ExtResource("3_shift_down")])
+backfire = Array[AudioStream]([ExtResource("4_backfire"), ExtResource("5_backfire"), ExtResource("6_backfire"), ExtResource("7_backfire"), ExtResource("8_backfire"), ExtResource("9_backfire"), ExtResource("10_backfire"), ExtResource("11_backfire"), ExtResource("12_backfire")])

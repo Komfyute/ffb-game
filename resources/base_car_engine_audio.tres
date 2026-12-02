@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EngineAudioProfile" format=3 uid="uid://bjo3m7plq7sd"]
+
+[ext_resource type="Script" uid="uid://blhletx3a3dqn" path="res://scenes/car/engine_audio_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" uid="uid://boq5k7sne1w44" path="res://assets/audio/engine/base_car/acc.wav" id="2_acc"]
+[ext_resource type="AudioStream" uid="uid://b04oobygdo0uw" path="res://assets/audio/engine/base_car/dcc.wav" id="3_dcc"]
+[ext_resource type="AudioStream" uid="uid://xij3aducqc5v" path="res://assets/audio/engine/base_car/idle.wav" id="4_idle"]
+[ext_resource type="AudioStream" uid="uid://dye54gtgyd7ny" path="res://assets/audio/engine/base_car/limit.wav" id="5_limiter"]
+
+[resource]
+script = ExtResource("1_profile")
+acceleration = ExtResource("2_acc")
+deceleration = ExtResource("3_dcc")
+idle = ExtResource("4_idle")
+limiter = ExtResource("5_limiter")

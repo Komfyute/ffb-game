@@ -62,6 +62,8 @@ extends RigidBody3D
 @export_range(0.05, 1.5, 0.05) var shift_duration: float = 0.4
 ## Minimum time between successive automatic gear changes.
 @export_range(0.1, 3.0, 0.05) var shift_cooldown: float = 1.0
+## Time for the upshift load memory to fall from full to zero throttle.
+@export_range(0.1, 10.0, 0.1) var shift_load_release_time: float = 3.0
 ## Torque capacity of an engaged gear clutch, at the gearbox input (N*m).
 @export_range(100.0, 3000.0, 10.0) var gear_clutch_capacity: float = 700.0
 
@@ -113,11 +115,13 @@ extends RigidBody3D
 @export_range(0.0, 0.1, 0.001) var caster_trail: float = 0.02
 ## Share of the kingpin torque taken by power steering.
 @export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.75
-## Steering angle is reduced progressively as speed approaches this value.
+## Speed in m/s at which the steering angle reaches high_speed_steering_ratio.
 @export_range(1.0, 100.0, 1.0) var steering_reduction_speed: float = 30.0
-## Remaining steering fraction at steering_reduction_speed.
-@export_range(0.1, 1.0, 0.01) var high_speed_steering_ratio: float = 0.45
-## Maximum steering-angle change in radians per second.
+## Remaining steering fraction at steering_reduction_speed; it keeps decreasing above it.
+@export_range(0.1, 1.0, 0.01) var high_speed_steering_ratio: float = 0.28
+## Reduces sensitivity near the centre as speed increases; 0 keeps a linear input.
+@export_range(0.0, 0.9, 0.05) var high_speed_steering_curve: float = 0.55
+## Maximum keyboard steering-angle change in radians per second.
 @export_range(0.1, 20.0, 0.1) var steering_response: float = 5.0
 
 
@@ -128,6 +132,8 @@ var engine: CarEngine
 ## True while the Arduino sends steering wheel and pedal data.
 var wheel_connected: bool = false
 var engine_rpm: float = 800.0
+## True if the rev limiter engaged during any substep of the last physics tick.
+var limiter_active_this_tick: bool = false
 ## Mean crankshaft torque over the last tick (N*m).
 var crank_torque: float = 0.0
 ## Positive values are forward gears (1 = first), -1 is reverse, 0 neutral.
@@ -163,7 +169,10 @@ var _direction: int = 1
 var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
+var _shift_load: float = 0.0
 var _last_buttons: int = 0
+## Local derivative of road-wheel angle with respect to linear steering input.
+var _steering_sensitivity: float = 1.0
 
 
 func _ready() -> void:
@@ -232,7 +241,9 @@ func get_forward_speed() -> float:
 
 ## Steering wheel angle in degrees (positive = left).
 func get_handwheel_degrees() -> float:
-	return rad_to_deg(steering_angle) * steering_ratio
+	if wheel_connected and arduino != null:
+		return arduino.steering * arduino.steering_range_degrees * 0.5
+	return steering_input_for_angle(steering_angle, get_forward_speed()) * max_steering_angle_degrees * steering_ratio
 
 
 func is_shifting() -> bool:
@@ -256,6 +267,7 @@ func _read_pedals_and_buttons(forward_speed: float) -> void:
 		_gear_index = 0
 		_shift_timer = 0.0
 		_shift_cooldown_timer = 0.0
+		_shift_load = 0.0
 		transmission_gear = _direction
 	# The brake has priority.
 	if brake > 0.02:
@@ -264,18 +276,46 @@ func _read_pedals_and_buttons(forward_speed: float) -> void:
 	brake_position = brake
 
 
-## A real steering wheel sets the angle directly through the steering ratio.
-## The keys (A = left, D = right) steer at steering_response, less at speed.
+## Speed-dependent steering applies to both the physical wheel and keyboard.
 func _update_steering(forward_speed: float, delta: float) -> void:
 	var limit: float = deg_to_rad(max_steering_angle_degrees)
+	var input: float = Input.get_axis("steer_right", "steer_left")
 	if wheel_connected:
 		var handwheel: float = arduino.steering * arduino.steering_range_degrees * 0.5
-		_set_steering_angle(clampf(deg_to_rad(handwheel / steering_ratio), -limit, limit))
-		return
-	var keys: float = Input.get_axis("steer_right", "steer_left")
-	var speed_fraction: float = clampf(absf(forward_speed) / maxf(steering_reduction_speed, 0.001), 0.0, 1.0)
-	var target: float = limit * keys * lerpf(1.0, high_speed_steering_ratio, speed_fraction)
-	_set_steering_angle(move_toward(steering_angle, target, steering_response * delta))
+		input = clampf(handwheel / maxf(max_steering_angle_degrees * steering_ratio, 0.001), -1.0, 1.0)
+	var speed_scale: float = _steering_scale(forward_speed)
+	var curve: float = _steering_curve(forward_speed)
+	var curved_input: float = lerpf(input, input * absf(input), curve)
+	var target: float = limit * speed_scale * curved_input
+	_steering_sensitivity = speed_scale * (1.0 - curve + 2.0 * curve * absf(input))
+	if wheel_connected:
+		_set_steering_angle(target)
+	else:
+		_set_steering_angle(move_toward(steering_angle, target, steering_response * delta))
+
+
+func _steering_scale(speed: float) -> float:
+	var fraction: float = absf(speed) / maxf(steering_reduction_speed, 0.001)
+	var ratio: float = clampf(high_speed_steering_ratio, 0.01, 1.0)
+	return 1.0 / (1.0 + (1.0 / ratio - 1.0) * pow(fraction, 1.6))
+
+
+func _steering_curve(speed: float) -> float:
+	return clampf(high_speed_steering_curve, 0.0, 0.9) * clampf(absf(speed) / maxf(steering_reduction_speed, 0.001), 0.0, 1.0)
+
+
+## Inverse mapping for controllers that request a road-wheel angle.
+func steering_input_for_angle(angle: float, speed: float) -> float:
+	var limit: float = deg_to_rad(max_steering_angle_degrees) * _steering_scale(speed)
+	if limit <= 0.0:
+		return 0.0
+	var normalized: float = clampf(angle / limit, -1.0, 1.0)
+	var magnitude: float = absf(normalized)
+	var curve: float = _steering_curve(speed)
+	if magnitude == 0.0 or curve == 0.0:
+		return normalized
+	var linear: float = 1.0 - curve
+	return signf(normalized) * (2.0 * magnitude) / (sqrt(linear * linear + 4.0 * curve * magnitude) + linear)
 
 
 func _set_steering_angle(angle: float) -> void:
@@ -299,9 +339,11 @@ func _integrate(delta: float) -> void:
 	var force_sum := Vector3.ZERO
 	var torque_sum := Vector3.ZERO
 	var crank_sum: float = 0.0
+	limiter_active_this_tick = false
 
 	for i in count:
 		var engine_torque: float = engine.torque(h, drivetrain.get_engine_speed(), throttle_position)
+		limiter_active_this_tick = limiter_active_this_tick or engine.is_limiting()
 		crank_sum += engine_torque
 
 		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
@@ -350,6 +392,8 @@ func _update_anti_roll_bars() -> void:
 ## ramps the oncoming clutch after each change and runs the lock-up clutch.
 func _update_transmission(delta: float) -> void:
 	var throttle: float = throttle_position
+	# Remember recent load for upshifts; kickdown still responds immediately.
+	_shift_load = maxf(throttle, _shift_load - delta / maxf(shift_load_release_time, 0.001))
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 	_shift_cooldown_timer = maxf(_shift_cooldown_timer - delta, 0.0)
 	var output_rpm: float = drivetrain.get_output_speed() * 60.0 / TAU
@@ -362,15 +406,21 @@ func _update_transmission(delta: float) -> void:
 		var top: int = forward_gear_ratios.size() - 1
 		_gear_index = clampi(_gear_index, 0, top)
 		if _shift_timer <= 0.0 and _shift_cooldown_timer <= 0.0:
-			var up_rpm: float = lerpf(shift_up_rpm_light, shift_up_rpm, throttle)
+			var up_rpm: float = lerpf(shift_up_rpm_light, shift_up_rpm, _shift_load)
 			var down_rpm: float = lerpf(shift_down_rpm_light, shift_down_rpm, throttle)
 			var index: int = _gear_index
-			if index < top and output_rpm * forward_gear_ratios[index] > up_rpm:
+			# Require headroom above the target gear's downshift point so a
+			# wide ratio gap cannot immediately undo either shift.
+			if (
+				index < top
+				and output_rpm * forward_gear_ratios[index] > up_rpm
+				and output_rpm * forward_gear_ratios[index + 1] > maxf(down_rpm, engine_idle_rpm) + 200.0
+			):
 				index += 1
 			elif (
 				index > 0
 				and output_rpm * forward_gear_ratios[index] < down_rpm
-				and output_rpm * forward_gear_ratios[index - 1] < up_rpm * 0.9
+				and output_rpm * forward_gear_ratios[index - 1] < engine_redline_rpm * 0.95
 			):
 				index -= 1
 			if index != _gear_index:
@@ -429,6 +479,6 @@ func _update_steering_feedback() -> void:
 			kingpin += wheel.aligning_torque + caster_trail * wheel.current_lateral_force
 	# A positive (counter-clockwise from above) moment on the road wheels turns
 	# the steering wheel anticlockwise, so clockwise torque is its negative.
-	steering_feedback_torque = -kingpin / steering_ratio * (1.0 - power_steering_assist)
+	steering_feedback_torque = -kingpin * _steering_sensitivity / maxf(steering_ratio, 0.001) * (1.0 - power_steering_assist)
 	if arduino != null:
 		arduino.send_force(steering_feedback_torque)

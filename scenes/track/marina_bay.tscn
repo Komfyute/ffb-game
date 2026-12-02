@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_camera"]
 [ext_resource type="Script" uid="uid://cr7gnyfbaimaw" path="res://scripts/arduino_link.gd" id="3_ardu"]
 [ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="4_hud"]
+[ext_resource type="VoxelGIData" uid="uid://cqrntfjwo2vp1" path="res://scenes/track/marina_bay.VoxelGI_data.res" id="6_hjorr"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -17,6 +18,10 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 [sub_resource type="Environment" id="Environment_env"]
 background_mode = 2
 sky = SubResource("Sky_sky")
+ambient_light_source = 3
+tonemap_mode = 3
+ssao_enabled = true
+glow_enabled = true
 
 [sub_resource type="Curve3D" id="Curve3D_marina_bay"]
 closed = true
@@ -42,6 +47,7 @@ environment = SubResource("Environment_env")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=506030249]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
+directional_shadow_blend_splits = true
 
 [node name="Centerline" type="Path3D" parent="." unique_id=898559757]
 curve = SubResource("Curve3D_marina_bay")
@@ -97,6 +103,22 @@ material = SubResource("StandardMaterial3D_wall")
 
 [node name="Car" parent="." unique_id=66668385 node_paths=PackedStringArray("arduino") instance=ExtResource("1_car")]
 transform = Transform3D(0.9915703, 0, 0.12956996, 0, 1, 0, -0.12956996, 0, 0.9915703, 1.928, 0.1, 14.728)
+mass = 1500.0
+engine_redline_rpm = 6500.0
+engine_displacement_liters = 2.4
+throttle_diameter_mm = 60.0
+intake_manifold_volume_liters = 3.0
+converter_stall_rpm = 2200.0
+lockup_capacity = 400.0
+forward_gear_ratios = null
+final_drive_ratio = 3.42
+shift_up_rpm = 5800.0
+shift_up_rpm_light = 2200.0
+shift_down_rpm = 3000.0
+shift_duration = 0.4
+gear_clutch_capacity = 700.0
+front_anti_roll_stiffness = 12000.0
+rear_anti_roll_stiffness = 6000.0
 arduino = NodePath("../ArduinoLink")
 
 [node name="CameraOrigin" type="Marker3D" parent="." unique_id=1524899746 node_paths=PackedStringArray("node")]
@@ -113,3 +135,9 @@ script = ExtResource("3_ardu")
 
 [node name="HUD" parent="." unique_id=783156529 node_paths=PackedStringArray("car") instance=ExtResource("4_hud")]
 car = NodePath("../Car")
+
+[node name="VoxelGI" type="VoxelGI" parent="." unique_id=616676151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -680.61945, 0, 110.55176)
+subdiv = 2
+size = Vector3(1471.1537, 20, 962.416)
+data = ExtResource("6_hjorr")

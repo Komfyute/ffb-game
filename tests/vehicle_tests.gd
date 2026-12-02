@@ -501,8 +501,7 @@ func _test_track() -> void:
 		var local := _car.global_transform.affine_inverse() * target
 		var alpha := atan2(-local.x, -local.z)
 		var angle := atan(2.0 * wheelbase * sin(alpha) / look)
-		var scale := lerpf(1.0, _car.high_speed_steering_ratio, clampf(absf(v) / _car.steering_reduction_speed, 0.0, 1.0))
-		var axis := clampf(angle / (deg_to_rad(_car.max_steering_angle_degrees) * scale), -1.0, 1.0)
+		var axis := _car.steering_input_for_angle(angle, v)
 		_steer(axis)
 
 		var limit := 90.0

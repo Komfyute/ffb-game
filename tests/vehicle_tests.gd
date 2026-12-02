@@ -516,8 +516,7 @@ func _test_track() -> void:
 	_world = TRACK_SCENE.instantiate()
 	_car = _world.get_node("Car") as RigidBody3D
 	add_child(_world)
-	var track := _world.get_node("Track") as RaceTrack
-	var curve := track.curve
+	var curve := (_world.get_node("Centerline") as Path3D).curve
 	var length := curve.get_baked_length()
 	# Centre line every metre; progress is searched near the last index.
 	var line := PackedVector3Array()

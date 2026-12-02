@@ -39,9 +39,10 @@ extends RigidBody3D
 @export_range(0.0, 1000.0, 10.0) var converter_max_torque: float = 350.0
 
 @export_category("Simulation")
-## Tire, wheel and drivetrain substeps per physics tick. 8 substeps at the
-## project's 120 Hz physics rate integrate the tires at 960 Hz.
-@export_range(1, 32, 1) var substeps: int = 8
+## Tire, wheel and drivetrain substeps per physics tick. 4 substeps at the
+## project's 120 Hz physics rate integrate the tires at 480 Hz (8 gives
+## 960 Hz for a little more accuracy, at twice the cost).
+@export_range(1, 32, 1) var substeps: int = 4
 
 @export_category("Aerodynamics")
 ## Drag coefficient times frontal area, in m^2 (a compact car is about 0.65).

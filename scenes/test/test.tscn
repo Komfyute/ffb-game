@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://cruiqv77i3vc6"]
+
+[ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="1_m7npr"]
+[ext_resource type="Texture2D" uid="uid://dcjs2vck5hj60" path="res://assets/texture.png" id="1_st4qh"]
+[ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_da6vm"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcr0w"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_m7npr"]
+sky_material = SubResource("ProceduralSkyMaterial_rcr0w")
+
+[sub_resource type="Environment" id="Environment_da6vm"]
+background_mode = 2
+sky = SubResource("Sky_m7npr")
+glow_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_51e2l"]
+albedo_texture = ExtResource("1_st4qh")
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[node name="Test" type="Node3D" unique_id=2117012158]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1435926575]
+environment = SubResource("Environment_da6vm")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1453214445]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=547673030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.008308411, 0.018633842, -0.015888691)
+material_override = SubResource("StandardMaterial3D_51e2l")
+use_collision = true
+size = Vector3(1000, 1, 1000)
+
+[node name="Car" parent="." unique_id=481980568 instance=ExtResource("1_m7npr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85392857, 0.6001282, 0.09641123)
+
+[node name="CameraOrigin" type="Marker3D" parent="." unique_id=606455938 node_paths=PackedStringArray("node")]
+script = ExtResource("2_da6vm")
+node = NodePath("../Car")
+
+[node name="Camera3D" type="Camera3D" parent="CameraOrigin" unique_id=323554797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5)
+current = true

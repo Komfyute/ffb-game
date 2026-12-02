@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://ctipjmqur1vx"]
+
+[ext_resource type="Script" uid="uid://dk3h8muv8kamt" path="res://scenes/wheel/wheel.gd" id="1_6rwn0"]
+[ext_resource type="PackedScene" uid="uid://b45fcpgmexdxu" path="res://assets/wheel.glb" id="1_io6p5"]
+
+[node name="Wheel" type="Node3D" unique_id=1382873229]
+script = ExtResource("1_6rwn0")
+
+[node name="Mesh" parent="." unique_id=1263121994 instance=ExtResource("1_io6p5")]
+
+[node name="SuspensionRay" type="RayCast3D" parent="." unique_id=755708953]
+target_position = Vector3(0, -0.5, 0)
+debug_shape_custom_color = Color(1, 0, 0, 1)

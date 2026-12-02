@@ -49,6 +49,11 @@ extends RigidBody3D
 @export_range(0.0, 3.0, 0.01) var drag_area: float = 0.65
 @export_range(0.0, 2.0, 0.001) var air_density: float = 1.225
 
+@export_category("Anti-roll Bars")
+## Anti-roll bar rate at the wheels, in N per metre of left/right travel difference.
+@export_range(0.0, 100000.0, 100.0) var front_anti_roll_stiffness: float = 12000.0
+@export_range(0.0, 100000.0, 100.0) var rear_anti_roll_stiffness: float = 6000.0
+
 @export_category("Steering")
 @export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 32.0
 ## Steering angle is reduced progressively as speed approaches this value.
@@ -60,6 +65,8 @@ extends RigidBody3D
 
 
 var _wheels: Array[Wheel] = []
+# [left, right] wheel pairs, front axle first.
+var _axles: Array = []
 var _wheel_base_yaw: Dictionary = {}
 var _steering_angle: float = 0.0
 
@@ -87,6 +94,7 @@ func _ready() -> void:
 
 	if _wheels.is_empty():
 		push_warning("Car has no direct-child Wheel nodes.")
+	_axles = _find_axles()
 	if engine_torque_curve == null:
 		push_warning("Assign an engine torque Curve to Car.engine_torque_curve.")
 	if forward_gear_ratios.is_empty():
@@ -147,9 +155,9 @@ func _physics_process(delta: float) -> void:
 		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
 		var torque := Vector3.ZERO
 		for wheel in _wheels:
-			var wheel_force: Vector3 = wheel.substep(h, v, w, com)
-			force += wheel_force
-			torque += (wheel.contact_point - com).cross(wheel_force)
+			force += wheel.substep(h, v, w, com, gravity)
+			torque += wheel.torque_about_com
+		_update_anti_roll_bars()
 
 		v += (force * inverse_mass + gravity) * h
 		w += inverse_inertia * torque * h
@@ -159,6 +167,29 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(force_sum / float(count))
 	apply_torque(torque_sum / float(count))
 	step_usec = Time.get_ticks_usec() - start_usec
+
+
+## Pairs wheels into axles by their position along the car (local Z).
+func _find_axles() -> Array:
+	var sorted: Array[Wheel] = _wheels.duplicate()
+	sorted.sort_custom(func(a: Wheel, b: Wheel) -> bool: return a.position.z < b.position.z)
+	var axles: Array = []
+	for i in range(0, sorted.size() - 1, 2):
+		var pair: Array[Wheel] = [sorted[i], sorted[i + 1]]
+		if pair[0].position.x > pair[1].position.x:
+			pair.reverse()
+		axles.append(pair)
+	return axles
+
+
+func _update_anti_roll_bars() -> void:
+	for i in _axles.size():
+		var left: Wheel = _axles[i][0]
+		var right: Wheel = _axles[i][1]
+		var rate: float = front_anti_roll_stiffness if i == 0 else rear_anti_roll_stiffness
+		var force: float = rate * (left.compression - right.compression)
+		left.anti_roll_force = force
+		right.anti_roll_force = -force
 
 
 func _update_engine_and_transmission(throttle_input: float, delta: float) -> float:

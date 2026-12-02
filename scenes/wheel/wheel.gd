@@ -3,17 +3,43 @@ extends Node3D
 
 ## Raycast suspension wheel with a Magic Formula tire.
 ## The parent Car calls prepare() once per physics tick and substep() once per
-## substep. Each substep advances the wheel spin and the tire deflection state
-## and returns the contact force on the chassis.
+## substep. Each substep advances the wheel spin, the hub (unsprung mass) and
+## the tire deflection state, and returns the force on the chassis.
+## The node origin is the top of the suspension travel (full bump).
 
-@export_category("Wheel and Suspension")
+@export_category("Wheel")
 @export var flipped: bool = false
 @export var is_steer: bool = false
 @export var is_drive: bool = false
 @export var radius: float = 0.3
-@export var length: float = 0.3
-@export var stiffness: float = 14000.0
-@export var damping: float = 1500.0
+
+@export_category("Suspension")
+## Total wheel travel along the node's -Y axis, from full bump to full droop (m).
+@export var length: float = 0.2
+## Spring wheel rate in N/m.
+@export var stiffness: float = 25000.0
+## Spring force at full droop in N (spring preload).
+@export var spring_preload: float = 1700.0
+## Damper rate for compression (bump) and extension (rebound) below the knee, N*s/m.
+@export var bump_damping: float = 1800.0
+@export var rebound_damping: float = 3600.0
+## Above this shaft speed (m/s) the damper blows off to a softer slope.
+@export var damper_knee_speed: float = 0.13
+@export var damper_high_speed_ratio: float = 0.4
+## The rubber bump stop starts this far before full bump (m).
+@export var bump_stop_gap: float = 0.03
+## Bump stop rate at first contact; it rises linearly with compression (N/m).
+@export var bump_stop_stiffness: float = 60000.0
+## Height above the contact patch where tire forces enter the body (roll and
+## pitch centre height of the suspension geometry), in m.
+@export var roll_center_height: float = 0.08
+
+@export_category("Hub and Tire Carcass")
+## Mass that moves with the wheel: wheel, tire, brake, upright (kg).
+@export var unsprung_mass: float = 40.0
+## Radial (vertical) tire stiffness in N/m and damping in N*s/m.
+@export var tire_vertical_stiffness: float = 200000.0
+@export var tire_vertical_damping: float = 150.0
 
 @export_category("Wheel Rotational Dynamics")
 ## Wheel/tire rotational inertia in kg*m^2.
@@ -74,8 +100,14 @@ extends Node3D
 
 var drive_torque: float = 0.0
 var brake_torque: float = 0.0
-## World-space contact point used for the force returned by substep().
+## Anti-roll bar force set by the Car each substep; positive pushes the hub down.
+var anti_roll_force: float = 0.0
+## World-space contact point.
 var contact_point: Vector3
+## Torque about the chassis centre of mass from the last substep force.
+var torque_about_com: Vector3
+## Spring compression from full droop (m).
+var compression: float = 0.0
 
 ## Telemetry for a debug HUD.
 var current_normal_load: float = 0.0
@@ -98,6 +130,10 @@ var _forward: Vector3 = Vector3.FORWARD
 var _lateral: Vector3 = Vector3.RIGHT
 # Distance from the mount to the road along the suspension axis.
 var _ground_distance: float = 0.0
+# Hub position below the mount along the axis, and the hub's absolute
+# velocity along the axis (world frame).
+var _hub_offset: float = 0.0
+var _hub_velocity: float = 0.0
 # Tick constants of the Magic Formula.
 var _peak_x: float = 0.0
 var _peak_y: float = 0.0
@@ -109,8 +145,9 @@ var _peak_slip_y: float = 0.1
 
 func _ready() -> void:
 	assert(_body != null, "Wheel must be a child of a RigidBody3D (the vehicle body).")
-	_suspension_ray.target_position = Vector3(0.0, -radius - length, 0.0)
+	_suspension_ray.target_position = Vector3(0.0, -radius - length - 0.05, 0.0)
 	_mesh.rotation.y = PI if flipped else 0.0
+	_hub_offset = length
 
 
 ## Samples the road under the wheel. Call once per physics tick before substeps.
@@ -118,14 +155,12 @@ func prepare() -> void:
 	_axis = global_basis.y.normalized()
 	_in_contact = _suspension_ray.is_colliding()
 	if not _in_contact:
-		_ground_distance = radius + length
 		return
 	var hit: Vector3 = _suspension_ray.get_collision_point()
 	_normal = _suspension_ray.get_collision_normal().normalized()
 	_axis_dot_normal = _axis.dot(_normal)
 	if _axis_dot_normal < 0.2:
 		_in_contact = false
-		_ground_distance = radius + length
 		return
 	# Distance along the suspension axis from the mount to the road plane.
 	_ground_distance = (global_position - hit).dot(_normal) / _axis_dot_normal
@@ -137,13 +172,66 @@ func prepare() -> void:
 
 
 ## Advances this wheel by h seconds against the chassis state (v, w about com)
-## and returns the world-space force on the chassis, acting at contact_point.
-func substep(h: float, v: Vector3, w: Vector3, com: Vector3) -> Vector3:
+## and returns the world-space force on the chassis; torque_about_com holds
+## its moment.
+func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -> Vector3:
 	var safe_inertia: float = maxf(inertia, 0.001)
-	var mount_velocity: Vector3 = v + w.cross(global_position - com)
-	var compression: float = radius + length - _ground_distance
+	var hub_mass: float = maxf(unsprung_mass, 0.1)
+	var mount_arm: Vector3 = global_position - com
+	var mount_velocity: Vector3 = v + w.cross(mount_arm)
+	var mount_axial_speed: float = mount_velocity.dot(_axis)
 
-	if not _in_contact or compression <= 0.0:
+	# Strut force: pushes the hub down and the body up.
+	compression = length - _hub_offset
+	var strut_force: float = (
+		spring_preload + stiffness * compression
+		+ _damper_force(_hub_velocity - mount_axial_speed)
+		+ anti_roll_force
+	)
+	var stop_depth: float = compression - (length - bump_stop_gap)
+	if stop_depth > 0.0:
+		# Progressive rubber: the rate grows linearly with depth.
+		strut_force += bump_stop_stiffness * stop_depth * (
+			1.0 + stop_depth / maxf(bump_stop_gap, 0.001)
+		)
+
+	# Radial tire spring between the hub and the road plane.
+	var hub_velocity: Vector3 = mount_velocity + _axis * (_hub_velocity - mount_axial_speed)
+	var normal_load: float = 0.0
+	if _in_contact:
+		var hub_height: float = (_ground_distance - _hub_offset) * _axis_dot_normal
+		var tire_deflection: float = radius - hub_height
+		if tire_deflection > 0.0:
+			normal_load = maxf(
+				tire_vertical_stiffness * tire_deflection
+				- tire_vertical_damping * hub_velocity.dot(_normal),
+				0.0
+			)
+
+	# Hub motion along the axis, including the hub's weight. The body is
+	# relieved of that weight below, so Car.mass stays the total vehicle mass
+	# and the static tire loads add up to it.
+	_hub_velocity += h * (
+		normal_load * _axis_dot_normal - strut_force + hub_mass * gravity.dot(_axis)
+	) / hub_mass
+	_hub_offset += h * (mount_axial_speed - _hub_velocity)
+	var body_force: Vector3 = _axis * strut_force - gravity * hub_mass
+	if _hub_offset > length:
+		# Full droop: the hub hangs from the body.
+		_hub_offset = length
+		_hub_velocity = mount_axial_speed
+		body_force = Vector3.ZERO
+	elif _hub_offset < 0.0:
+		# Metal-to-metal at full bump.
+		_hub_offset = 0.0
+		_hub_velocity = mount_axial_speed
+
+	torque_about_com = mount_arm.cross(body_force)
+	if _in_contact:
+		_ground_distance += h * mount_velocity.dot(_normal) / _axis_dot_normal
+	contact_point = global_position - _axis * (_hub_offset + radius)
+
+	if normal_load <= 0.0:
 		_angular_speed = move_toward(
 			_angular_speed + drive_torque * h / safe_inertia,
 			0.0,
@@ -151,22 +239,9 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3) -> Vector3:
 		)
 		_deflection_x = 0.0
 		_deflection_y = 0.0
-		contact_point = global_position - _axis * (radius + length)
 		_set_idle_telemetry()
-		if _in_contact:
-			_ground_distance += h * mount_velocity.dot(_normal) / _axis_dot_normal
-		return Vector3.ZERO
+		return body_force
 
-	# Spring/damper. The damper uses the exact mount velocity relative to the
-	# road plane instead of a finite difference of ray lengths.
-	var compression_speed: float = -mount_velocity.dot(_normal) / _axis_dot_normal
-	var strut_force: float = maxf(
-		stiffness * compression + damping * compression_speed, 0.0
-	)
-	# A massless wheel transmits the strut force; the road reacts along its normal.
-	var normal_load: float = strut_force / _axis_dot_normal
-
-	contact_point = global_position - _axis * _ground_distance
 	var contact_velocity: Vector3 = v + w.cross(contact_point - com)
 	var vx: float = contact_velocity.dot(_forward)
 	var vy: float = contact_velocity.dot(_lateral)
@@ -174,9 +249,26 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3) -> Vector3:
 	_update_tire_constants(normal_load)
 	var tire_force: Vector2 = _step_tire(h, vx, vy, normal_load, safe_inertia)
 
-	_ground_distance += h * mount_velocity.dot(_normal) / _axis_dot_normal
+	# The hub takes the axial part of the normal force; the rest reaches the
+	# body through the suspension links at the roll/pitch centre height.
+	var normal_force: Vector3 = _normal * normal_load
+	var link_force: Vector3 = (
+		normal_force - _axis * normal_force.dot(_axis)
+		+ _forward * tire_force.x + _lateral * tire_force.y
+	)
+	torque_about_com += (contact_point + _axis * roll_center_height - com).cross(link_force)
 	current_normal_load = normal_load
-	return _normal * normal_load + _forward * tire_force.x + _lateral * tire_force.y
+	return body_force + link_force
+
+
+## Spring compression speed (m/s, positive = bump) to damper force (N).
+func _damper_force(speed: float) -> float:
+	var rate: float = bump_damping if speed > 0.0 else rebound_damping
+	var magnitude: float = absf(speed)
+	var knee: float = maxf(damper_knee_speed, 0.001)
+	if magnitude <= knee:
+		return rate * speed
+	return signf(speed) * rate * (knee + (magnitude - knee) * damper_high_speed_ratio)
 
 
 func _step_tire(h: float, vx: float, vy: float, normal_load: float, safe_inertia: float) -> Vector2:
@@ -236,8 +328,7 @@ func _step_tire(h: float, vx: float, vy: float, normal_load: float, safe_inertia
 
 
 func _process(delta: float) -> void:
-	var travel: float = clampf(_ground_distance - radius, 0.0, length)
-	_mesh.position = Vector3(0.0, -travel, 0.0)
+	_mesh.position = Vector3(0.0, -_hub_offset, 0.0)
 	_mesh.rotate_x(-_angular_speed * delta)
 
 

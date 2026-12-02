@@ -45,51 +45,76 @@ extends Node3D
 ## Wheel/tire rotational inertia in kg*m^2.
 @export var inertia: float = 1.2
 
-@export_category("Tire - Magic Formula")
-## Overall road/tire friction multiplier. 1.0 means nominal grip.
+@export_category("Tire - Magic Formula 5.2")
+## Pacejka Magic Formula 5.2 coefficients. Defaults are the 205/60R15 91V
+## tyre at 2.2 bar from Pacejka, "Tire and Vehicle Dynamics" (2006), with
+## ply-steer and conicity shifts left out so left and right tyres match.
+## Lateral signs are flipped from ISO so a positive slip angle gives a
+## positive force along the wheel's right-hand axis.
+## Road friction multiplier (lambda_mu): 1.0 dry asphalt, about 0.7 wet, 0.3 snow.
 @export var friction: float = 1.0
-
-## Initial slope of the pure longitudinal force curve at reference_load.
-## Units: N per unit slip ratio.
-@export var longitudinal_stiffness: float = 65000.0
-
-## Initial slope of the pure lateral force curve at reference_load.
-## Units: N/rad.
-@export var lateral_stiffness: float = 75000.0
-
-@export var reference_load: float = 3500.0
-@export var longitudinal_peak_mu: float = 1.05
-@export var lateral_peak_mu: float = 1.00
-
-@export var longitudinal_shape_factor: float = 1.65
-@export var lateral_shape_factor: float = 1.30
-@export var longitudinal_curvature: float = -0.5
-@export var lateral_curvature: float = -1.0
-
-## Approximate load sensitivity: mu = mu_ref * (Fz/Fz_ref)^exponent.
-@export var friction_load_sensitivity: float = -0.08
-
-## Stiffness scaling with normal load. 1.0 makes cornering/longitudinal
-## stiffness approximately proportional to Fz.
-@export var stiffness_load_exponent: float = 1.0
-
-@export_category("Tire - Combined Slip")
-@export var combined_x_alpha_b: float = 4.0
-@export var combined_x_alpha_c: float = 1.0
-@export var combined_x_alpha_e: float = 0.0
-@export var combined_y_kappa_b: float = 4.0
-@export var combined_y_kappa_c: float = 1.0
-@export var combined_y_kappa_e: float = 0.0
+## Nominal load Fz0 of the coefficient set (N).
+@export var nominal_load: float = 4000.0
+@export_group("Longitudinal")
+@export var p_cx1: float = 1.685
+@export var p_dx1: float = 1.210
+@export var p_dx2: float = -0.037
+@export var p_ex1: float = 0.344
+@export var p_ex2: float = 0.095
+@export var p_ex3: float = -0.020
+@export var p_ex4: float = 0.0
+@export var p_kx1: float = 21.51
+@export var p_kx2: float = -0.163
+@export var p_kx3: float = 0.245
+@export_group("Lateral")
+@export var p_cy1: float = 1.193
+@export var p_dy1: float = 0.990
+@export var p_dy2: float = -0.145
+@export var p_ey1: float = -1.003
+@export var p_ey2: float = -0.537
+@export var p_ey3: float = -0.083
+@export var p_ky1: float = 14.95
+@export var p_ky2: float = 2.130
+@export_group("Combined Slip")
+@export var r_bx1: float = 12.35
+@export var r_bx2: float = -10.77
+@export var r_cx1: float = 1.092
+@export var r_ex1: float = 1.644
+@export var r_ex2: float = -0.0064359
+@export var r_by1: float = 6.461
+@export var r_by2: float = 4.196
+@export var r_by3: float = -0.015
+@export var r_cy1: float = 1.081
+@export_group("Aligning Moment")
+@export var q_bz1: float = 8.964
+@export var q_bz2: float = -1.106
+@export var q_bz3: float = -0.842
+@export var q_cz1: float = 1.180
+@export var q_dz1: float = 0.100
+@export var q_dz2: float = -0.001
+@export var q_ez1: float = -1.609
+@export var q_ez2: float = -0.359
+@export var q_ez4: float = 0.174
+@export_group("Rolling Resistance and Radius")
+## Rolling resistance coefficient (MF q_sy1) and its speed term (q_sy3 at V0).
+@export var q_sy1: float = 0.01
+@export var q_sy3: float = 0.0
+@export var reference_speed: float = 16.67
+## Effective rolling radius parameters (MF 6.1 sample.tir values).
+@export var b_reff: float = 8.386
+@export var d_reff: float = 0.25826
+@export var f_reff: float = 0.07394
+@export_group("")
 
 @export_category("Tire - Transient Slip")
-## Relaxation lengths in metres: the rolling distance the tire needs to build
-## up force after a slip change (first-order string model, Pacejka ch. 7).
-@export var longitudinal_relaxation_length: float = 0.15
-@export var lateral_relaxation_length: float = 0.40
-## Below this speed (m/s) the carcass damping is blended in so the wheel does
-## not ring on its tire spring at standstill.
+## Tread carcass stiffness in N/m. The relaxation length is slip stiffness
+## divided by carcass stiffness, so it changes with load like a real tyre.
+@export var longitudinal_carcass_stiffness: float = 435000.0
+@export var lateral_carcass_stiffness: float = 166500.0
+## Below this speed (m/s) carcass damping is blended in so the wheel does not
+## ring on its tyre spring at standstill.
 @export var low_speed_damping_speed: float = 2.0
-## Fraction of critical damping of the tire carcass at standstill.
+## Fraction of critical damping of the tyre carcass at standstill.
 @export var low_speed_damping_ratio: float = 1.0
 @export var max_slip_ratio: float = 3.0
 @export var max_slip_angle: float = 1.2
@@ -108,6 +133,8 @@ var contact_point: Vector3
 var torque_about_com: Vector3
 ## Spring compression from full droop (m).
 var compression: float = 0.0
+## Tyre self-aligning moment about the contact normal (N*m), for force feedback.
+var aligning_torque: float = 0.0
 
 ## Telemetry for a debug HUD.
 var current_normal_load: float = 0.0
@@ -134,14 +161,21 @@ var _ground_distance: float = 0.0
 # velocity along the axis (world frame).
 var _hub_offset: float = 0.0
 var _hub_velocity: float = 0.0
-# Tick constants of the Magic Formula.
-var _peak_x: float = 0.0
-var _peak_y: float = 0.0
+# Load-dependent Magic Formula values for the current substep.
+var _d_x: float = 0.0
 var _b_x: float = 0.0
+var _e_x: float = 0.0
+var _k_x: float = 0.0
+var _d_y: float = 0.0
 var _b_y: float = 0.0
-var _peak_slip_x: float = 0.1
-var _peak_slip_y: float = 0.1
-
+var _e_y: float = 0.0
+var _k_y: float = 0.0
+var _e_xa: float = 0.0
+var _b_t: float = 0.0
+var _d_t: float = 0.0
+var _e_t: float = 0.0
+var _sigma_x: float = 0.2
+var _sigma_y: float = 0.3
 
 func _ready() -> void:
 	assert(_body != null, "Wheel must be a child of a RigidBody3D (the vehicle body).")
@@ -198,9 +232,9 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 	# Radial tire spring between the hub and the road plane.
 	var hub_velocity: Vector3 = mount_velocity + _axis * (_hub_velocity - mount_axial_speed)
 	var normal_load: float = 0.0
+	var tire_deflection: float = 0.0
 	if _in_contact:
-		var hub_height: float = (_ground_distance - _hub_offset) * _axis_dot_normal
-		var tire_deflection: float = radius - hub_height
+		tire_deflection = radius - (_ground_distance - _hub_offset) * _axis_dot_normal
 		if tire_deflection > 0.0:
 			normal_load = maxf(
 				tire_vertical_stiffness * tire_deflection
@@ -229,9 +263,10 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 	torque_about_com = mount_arm.cross(body_force)
 	if _in_contact:
 		_ground_distance += h * mount_velocity.dot(_normal) / _axis_dot_normal
-	contact_point = global_position - _axis * (_hub_offset + radius)
 
 	if normal_load <= 0.0:
+		contact_point = global_position - _axis * (_hub_offset + radius)
+		aligning_torque = 0.0
 		_angular_speed = move_toward(
 			_angular_speed + drive_torque * h / safe_inertia,
 			0.0,
@@ -242,12 +277,13 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 		_set_idle_telemetry()
 		return body_force
 
+	contact_point = global_position - _axis * _ground_distance
 	var contact_velocity: Vector3 = v + w.cross(contact_point - com)
 	var vx: float = contact_velocity.dot(_forward)
 	var vy: float = contact_velocity.dot(_lateral)
 
 	_update_tire_constants(normal_load)
-	var tire_force: Vector2 = _step_tire(h, vx, vy, normal_load, safe_inertia)
+	var tire_force: Vector2 = _step_tire(h, vx, vy, normal_load, tire_deflection, safe_inertia)
 
 	# The hub takes the axial part of the normal force; the rest reaches the
 	# body through the suspension links at the roll/pitch centre height.
@@ -257,6 +293,8 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 		+ _forward * tire_force.x + _lateral * tire_force.y
 	)
 	torque_about_com += (contact_point + _axis * roll_center_height - com).cross(link_force)
+	# Self-aligning moment about the contact normal (pneumatic trail).
+	torque_about_com += _normal * aligning_torque
 	current_normal_load = normal_load
 	return body_force + link_force
 
@@ -271,57 +309,71 @@ func _damper_force(speed: float) -> float:
 	return signf(speed) * rate * (knee + (magnitude - knee) * damper_high_speed_ratio)
 
 
-func _step_tire(h: float, vx: float, vy: float, normal_load: float, safe_inertia: float) -> Vector2:
+func _step_tire(
+	h: float, vx: float, vy: float, normal_load: float, tire_deflection: float, safe_inertia: float
+) -> Vector2:
 	var speed: float = absf(vx)
-	var sigma_x: float = maxf(longitudinal_relaxation_length, 0.01)
-	var sigma_y: float = maxf(lateral_relaxation_length, 0.01)
+	var fz0: float = maxf(nominal_load, 1.0)
+	var cz: float = maxf(tire_vertical_stiffness, 1.0)
+	var rho: float = maxf(tire_deflection, 0.0) * cz / fz0
+	# Effective rolling radius (MF): the belt barely shortens under load, so it
+	# stays between the free and the loaded radius.
+	var rolling_radius: float = radius - fz0 / cz * (d_reff * atan(b_reff * rho) + f_reff * rho)
+	var loaded_radius: float = radius - maxf(tire_deflection, 0.0)
 
-	# Deflection (string) model: du/dt = slip velocity - |Vx| u / sigma.
-	# Integrated implicitly, so it is stable at any speed.
+	# Deflection (string) model, Pacejka ch. 7: du/dt = slip velocity - |Vx| u / sigma.
+	# Integrated implicitly, so it is stable at any speed and holds the car at rest.
 	var old_x: float = _deflection_x
 	var old_y: float = _deflection_y
-	_deflection_x = (old_x + h * (_angular_speed * radius - vx)) / (1.0 + h * speed / sigma_x)
-	_deflection_y = (old_y - h * vy) / (1.0 + h * speed / sigma_y)
+	_deflection_x = (old_x + h * (_angular_speed * rolling_radius - vx)) / (1.0 + h * speed / _sigma_x)
+	_deflection_y = (old_y - h * vy) / (1.0 + h * speed / _sigma_y)
 
-	# Near standstill a deflection past the force peak would only store
-	# spring-back that a real carcass cannot hold, so limit it to the peak.
+	# Near standstill a deflection past the force peak would store spring-back
+	# that a real carcass cannot hold, so the limit falls to the peak slip there.
 	var blend: float = clampf(speed / maxf(low_speed_damping_speed, 0.01), 0.0, 1.0)
-	var limit_x: float = sigma_x * lerpf(_peak_slip_x, max_slip_ratio, blend)
-	var limit_y: float = sigma_y * lerpf(tan(_peak_slip_y), tan(max_slip_angle), blend)
-	_deflection_x = clampf(_deflection_x, -limit_x, limit_x)
-	_deflection_y = clampf(_deflection_y, -limit_y, limit_y)
-
-	var kappa: float = _deflection_x / sigma_x
-	var alpha: float = atan(_deflection_y / sigma_y)
-	var force: Vector2 = _evaluate_tire_force(kappa, alpha)
-
-	# Carcass damping at low speed (fades out above low_speed_damping_speed).
+	var limit_x: float = max_slip_ratio
+	var limit_y: float = tan(max_slip_angle)
 	if blend < 1.0:
-		var load_ratio: float = maxf(normal_load / maxf(reference_load, 1.0), 0.01)
-		var stiffness_scale: float = pow(load_ratio, stiffness_load_exponent)
-		var carcass_x: float = longitudinal_stiffness * stiffness_scale / sigma_x
-		var wheel_mass: float = safe_inertia / (radius * radius)
-		var damping_x: float = 2.0 * low_speed_damping_ratio * sqrt(carcass_x * wheel_mass)
-		# Keep the explicit damping term stable for the wheel mass.
-		damping_x = minf(damping_x, wheel_mass / h)
-		force.x += (1.0 - blend) * damping_x * (_deflection_x - old_x) / h
-		var carcass_y: float = lateral_stiffness * stiffness_scale / sigma_y
-		var corner_mass: float = normal_load / 9.81
-		var damping_y: float = 2.0 * low_speed_damping_ratio * sqrt(carcass_y * corner_mass)
-		damping_y = minf(damping_y, corner_mass / h)
-		force.y += (1.0 - blend) * damping_y * (_deflection_y - old_y) / h
-		force = _clamp_force_ellipse(force, _peak_x, _peak_y)
+		limit_x = lerpf(_magic_formula_peak(_b_x, p_cx1, _e_x, limit_x), limit_x, blend)
+		limit_y = lerpf(_magic_formula_peak(_b_y, p_cy1, _e_y, limit_y), limit_y, blend)
+	_deflection_x = clampf(_deflection_x, -limit_x * _sigma_x, limit_x * _sigma_x)
+	_deflection_y = clampf(_deflection_y, -limit_y * _sigma_y, limit_y * _sigma_y)
 
-	# Wheel spin: drive torque, tire reaction, then brake friction, which can
-	# stop the wheel but never reverse it.
+	var kappa: float = _deflection_x / _sigma_x
+	var tan_alpha: float = _deflection_y / _sigma_y
+	var force: Vector2 = _evaluate_tire_force(kappa, tan_alpha)
+
+	if blend < 1.0:
+		# Carcass damping at low speed, fading out above low_speed_damping_speed.
+		# Each term is capped so the explicit step stays stable.
+		var wheel_mass: float = safe_inertia / (loaded_radius * loaded_radius)
+		var damping_x: float = minf(
+			2.0 * low_speed_damping_ratio * sqrt(longitudinal_carcass_stiffness * wheel_mass),
+			wheel_mass / h
+		)
+		var corner_mass: float = normal_load / 9.81
+		var damping_y: float = minf(
+			2.0 * low_speed_damping_ratio * sqrt(lateral_carcass_stiffness * corner_mass),
+			corner_mass / h
+		)
+		force.x += (1.0 - blend) * damping_x * (_deflection_x - old_x) / h
+		force.y += (1.0 - blend) * damping_y * (_deflection_y - old_y) / h
+		force = _clamp_force_ellipse(force, _d_x, _d_y)
+
+	# Wheel spin: drive torque and tyre reaction, then brake and rolling
+	# resistance, which can stop the wheel but never reverse it.
+	var rolling_torque: float = normal_load * radius * (
+		q_sy1 + q_sy3 * speed / maxf(reference_speed, 0.1)
+	)
 	_angular_speed = move_toward(
-		_angular_speed + (drive_torque - force.x * radius) * h / safe_inertia,
+		_angular_speed + (drive_torque - force.x * loaded_radius) * h / safe_inertia,
 		0.0,
-		maxf(brake_torque, 0.0) * h / safe_inertia
+		(maxf(brake_torque, 0.0) + rolling_torque) * h / safe_inertia
 	)
 
+	aligning_torque = _aligning_trail(kappa, tan_alpha) * force.y
 	current_slip_ratio = kappa
-	current_slip_angle = alpha
+	current_slip_angle = atan(tan_alpha)
 	current_longitudinal_force = force.x
 	current_lateral_force = force.y
 	return force
@@ -340,42 +392,63 @@ func _set_idle_telemetry() -> void:
 	current_lateral_force = 0.0
 
 
-# Load-dependent Magic Formula coefficients for this substep.
+# Magic Formula 5.2 coefficients that depend only on the normal load.
 func _update_tire_constants(normal_load: float) -> void:
-	var load_ratio: float = maxf(normal_load / maxf(reference_load, 1.0), 0.01)
-	var mu_scale: float = pow(load_ratio, friction_load_sensitivity)
-	var stiffness_scale: float = pow(load_ratio, stiffness_load_exponent)
-	_peak_x = maxf(longitudinal_peak_mu * friction * mu_scale * normal_load, 0.0)
-	_peak_y = maxf(lateral_peak_mu * friction * mu_scale * normal_load, 0.0)
-	var shape_x: float = maxf(longitudinal_shape_factor, 0.1)
-	var shape_y: float = maxf(lateral_shape_factor, 0.1)
-	_b_x = longitudinal_stiffness * stiffness_scale / maxf(shape_x * _peak_x, 0.001)
-	_b_y = lateral_stiffness * stiffness_scale / maxf(shape_y * _peak_y, 0.001)
-	_peak_slip_x = _magic_formula_peak(_b_x, shape_x, longitudinal_curvature, max_slip_ratio)
-	_peak_slip_y = _magic_formula_peak(_b_y, shape_y, lateral_curvature, max_slip_angle)
+	var fz0: float = maxf(nominal_load, 1.0)
+	var dfz: float = (normal_load - fz0) / fz0
+	_d_x = maxf((p_dx1 + p_dx2 * dfz) * friction * normal_load, 0.0)
+	_k_x = maxf(normal_load * (p_kx1 + p_kx2 * dfz) * exp(p_kx3 * dfz), 1.0)
+	_b_x = _k_x / maxf(p_cx1 * _d_x, 0.001)
+	_e_x = minf(p_ex1 + p_ex2 * dfz + p_ex3 * dfz * dfz, 1.0)
+	_d_y = maxf((p_dy1 + p_dy2 * dfz) * friction * normal_load, 0.0)
+	# Cornering stiffness saturates with load.
+	_k_y = maxf(p_ky1 * fz0 * sin(2.0 * atan(normal_load / (p_ky2 * fz0))), 1.0)
+	_b_y = _k_y / maxf(p_cy1 * _d_y, 0.001)
+	_e_y = p_ey1 + p_ey2 * dfz
+	_e_xa = minf(r_ex1 + r_ex2 * dfz, 1.0)
+	_b_t = q_bz1 + q_bz2 * dfz + q_bz3 * dfz * dfz
+	_d_t = normal_load * (q_dz1 + q_dz2 * dfz) * radius / fz0
+	_e_t = q_ez1 + q_ez2 * dfz
+	# Relaxation length = slip stiffness / carcass stiffness.
+	_sigma_x = maxf(_k_x / maxf(longitudinal_carcass_stiffness, 1.0), 0.02)
+	_sigma_y = maxf(_k_y / maxf(lateral_carcass_stiffness, 1.0), 0.02)
 
 
-func _evaluate_tire_force(kappa: float, alpha: float) -> Vector2:
-	var pure_x: float = _magic_formula(
-		kappa, _b_x, maxf(longitudinal_shape_factor, 0.1), _peak_x, longitudinal_curvature
+## Combined-slip tyre force (Fx, Fy) for slip ratio kappa and tan(slip angle).
+func _evaluate_tire_force(kappa: float, tan_alpha: float) -> Vector2:
+	var e_x: float = minf(_e_x * (1.0 - p_ex4 * signf(kappa)), 1.0)
+	var pure_x: float = _magic_formula(kappa, _b_x, p_cx1, _d_x, e_x)
+	# The ISO slip angle has the opposite sign of ours, hence the + on p_ey3.
+	var e_y: float = minf(_e_y * (1.0 + p_ey3 * signf(tan_alpha)), 1.0)
+	var pure_y: float = _magic_formula(tan_alpha, _b_y, p_cy1, _d_y, e_y)
+
+	# MF 5.2 combined-slip weighting functions.
+	var b_xa: float = r_bx1 * cos(atan(r_bx2 * kappa))
+	var g_xa: float = cos(r_cx1 * _mf_inner(b_xa * tan_alpha, _e_xa))
+	var b_yk: float = r_by1 * cos(atan(r_by2 * (tan_alpha + r_by3)))
+	var g_yk: float = cos(r_cy1 * atan(b_yk * kappa))
+	return Vector2(pure_x * maxf(g_xa, 0.0), pure_y * maxf(g_yk, 0.0))
+
+
+## Pneumatic trail (m) for combined slip, MF 5.2 with the equivalent slip angle.
+func _aligning_trail(kappa: float, tan_alpha: float) -> float:
+	var k_ratio: float = _k_x / _k_y
+	var alpha_eq: float = signf(tan_alpha) * sqrt(
+		tan_alpha * tan_alpha + k_ratio * k_ratio * kappa * kappa
 	)
-	var pure_y: float = _magic_formula(
-		alpha, _b_y, maxf(lateral_shape_factor, 0.1), _peak_y, lateral_curvature
-	)
-	var gain_x: float = _combined_slip_gain(
-		alpha, combined_x_alpha_b, combined_x_alpha_c, combined_x_alpha_e
-	)
-	var gain_y: float = _combined_slip_gain(
-		kappa, combined_y_kappa_b, combined_y_kappa_c, combined_y_kappa_e
-	)
-	return _clamp_force_ellipse(Vector2(pure_x * gain_x, pure_y * gain_y), _peak_x, _peak_y)
+	var c_t: float = q_cz1
+	var e_t: float = minf(_e_t * (1.0 - q_ez4 * 2.0 / PI * atan(_b_t * c_t * alpha_eq)), 1.0)
+	return _d_t * cos(c_t * _mf_inner(_b_t * alpha_eq, e_t)) / sqrt(1.0 + tan_alpha * tan_alpha)
 
 
 func _magic_formula(x: float, b: float, c: float, d: float, e: float) -> float:
 	if d <= 0.0 or b <= 0.0:
 		return 0.0
-	var bx: float = b * x
-	return d * sin(c * atan(bx - e * (bx - atan(bx))))
+	return d * sin(c * _mf_inner(b * x, e))
+
+
+func _mf_inner(bx: float, e: float) -> float:
+	return atan(bx - e * (bx - atan(bx)))
 
 
 ## Slip at which the Magic Formula peaks: C*atan(Bx - E(Bx - atan Bx)) = pi/2.
@@ -389,13 +462,6 @@ func _magic_formula_peak(b: float, c: float, e: float, fallback: float) -> float
 		var df: float = 1.0 - e + e / (1.0 + x * x)
 		x -= f / df
 	return clampf(x / b, 0.0, fallback)
-
-
-func _combined_slip_gain(slip: float, b: float, c: float, e: float) -> float:
-	if b <= 0.0:
-		return 1.0
-	var bx: float = b * slip
-	return clampf(cos(c * atan(bx - e * (bx - atan(bx)))), 0.0, 1.0)
 
 
 func _clamp_force_ellipse(force: Vector2, peak_x: float, peak_y: float) -> Vector2:

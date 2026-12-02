@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
+	var tests := ["tire_curve", "settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -67,6 +67,46 @@ func _forward_speed() -> float:
 
 func _report(test_name: String, values: Dictionary) -> void:
 	print("RESULT ", test_name, " ", JSON.stringify(values))
+
+
+func _test_tire_curve() -> void:
+	# Samples the tyre model of one wheel at its nominal load.
+	var wheel: Node = _car.get_node("FL")
+	if not wheel.has_method("_aligning_trail"):
+		_report("tire_curve", {"skipped": "no Magic Formula 5.2 tyre"})
+		return
+	var load := 4000.0
+	wheel._update_tire_constants(load)
+	var peak_x := 0.0
+	var peak_kappa := 0.0
+	for i in 400:
+		var kappa := i * 0.001
+		var fx: float = wheel._evaluate_tire_force(kappa, 0.0).x
+		if fx > peak_x:
+			peak_x = fx
+			peak_kappa = kappa
+	var peak_y := 0.0
+	var peak_alpha := 0.0
+	for i in 300:
+		var alpha := deg_to_rad(i * 0.05)
+		var fy: float = wheel._evaluate_tire_force(0.0, tan(alpha)).y
+		if fy > peak_y:
+			peak_y = fy
+			peak_alpha = alpha
+	var small := deg_to_rad(0.5)
+	var combined: Vector2 = wheel._evaluate_tire_force(0.1, tan(deg_to_rad(4.0)))
+	_report("tire_curve", {
+		"fz": load,
+		"mu_x_peak": snappedf(peak_x / load, 0.001),
+		"kappa_at_peak": peak_kappa,
+		"mu_y_peak": snappedf(peak_y / load, 0.001),
+		"alpha_deg_at_peak": snappedf(rad_to_deg(peak_alpha), 0.05),
+		"cornering_stiffness_n_per_rad": roundf(wheel._evaluate_tire_force(0.0, tan(small)).y / small),
+		"slip_stiffness_n": roundf(wheel._evaluate_tire_force(0.001, 0.0).x / 0.001),
+		"trail_m_at_1deg": snappedf(wheel._aligning_trail(0.0, tan(deg_to_rad(1.0))), 0.0001),
+		"combined_k0.1_a4deg": [roundf(combined.x), roundf(combined.y)],
+		"relaxation_m": [snappedf(wheel._sigma_x, 0.001), snappedf(wheel._sigma_y, 0.001)],
+	})
 
 
 func _test_settle() -> void:

@@ -30,7 +30,10 @@ var _ja := PackedFloat64Array()
 var _jb := PackedFloat64Array()
 var _jc := PackedFloat64Array()
 var _k := PackedFloat64Array()        # J M^-1 J^T
-var _gamma := PackedFloat64Array()    # softness, 1/(c h) for viscous rows
+# J times inverse inertia, the speed change per unit impulse of each body.
+var _wa := PackedFloat64Array()
+var _wb := PackedFloat64Array()
+var _wc := PackedFloat64Array()
 var _viscous := PackedFloat64Array()  # c in N*m*s/rad, 0 for rigid rows
 var _limit := PackedFloat64Array()    # torque limit in N*m, INF for rigid rows
 var _impulse := PackedFloat64Array()  # accumulated impulse, warm-starts the next substep
@@ -127,27 +130,44 @@ func step(h: float, output_drive_torque: float, brake_torques: PackedFloat64Arra
 		var ratio: float = _lsd_power[i] if driving else _lsd_coast[i]
 		_limit[_lsd_rows[i]] = _lsd_preload[i] + ratio * absf(carrier_torque)
 
-	var rows: int = _a.size()
-	for row in rows:
-		_gamma[row] = 1.0 / (_viscous[row] * h) if _viscous[row] > 0.0 else 0.0
-		var max_impulse: float = _limit[row] * h
-		_impulse[row] = clampf(_impulse[row], -max_impulse, max_impulse)
+	# Rows that can pass no torque (released brakes, open lock-up) are skipped.
+	# The rest start from last substep's impulse (warm start).
+	var active := PackedInt32Array()
+	var max_impulse := PackedFloat64Array()
+	var inverse_k := PackedFloat64Array()
+	var softness := PackedFloat64Array()
+	for row in _a.size():
+		if _limit[row] <= 0.0:
+			_impulse[row] = 0.0
+			continue
+		var gamma: float = 1.0 / (_viscous[row] * h) if _viscous[row] > 0.0 else 0.0
+		var limit: float = _limit[row] * h
+		_impulse[row] = clampf(_impulse[row], -limit, limit)
 		_apply(row, _impulse[row])
+		active.append(row)
+		max_impulse.append(limit)
+		inverse_k.append(1.0 / (_k[row] + gamma))
+		softness.append(gamma)
 
+	var speed: PackedFloat64Array = _speed
+	var count: int = active.size()
 	for iteration in ITERATIONS:
-		for row in rows:
+		for i in count:
+			var row: int = active[i]
 			var a: int = _a[row]
 			var b: int = _b[row]
 			var c: int = _c[row]
-			var relative: float = _ja[row] * _speed[a] + _jb[row] * _speed[b] + _jc[row] * _speed[c]
-			var delta: float = -(relative + _gamma[row] * _impulse[row]) / (_k[row] + _gamma[row])
-			var max_impulse: float = _limit[row] * h
-			var total: float = clampf(_impulse[row] + delta, -max_impulse, max_impulse)
-			delta = total - _impulse[row]
+			var old: float = _impulse[row]
+			var relative: float = _ja[row] * speed[a] + _jb[row] * speed[b] + _jc[row] * speed[c]
+			var total: float = clampf(
+				old - (relative + softness[i] * old) * inverse_k[i], -max_impulse[i], max_impulse[i]
+			)
+			var delta: float = total - old
 			_impulse[row] = total
-			_speed[a] += _ja[row] * _inverse_inertia[a] * delta
-			_speed[b] += _jb[row] * _inverse_inertia[b] * delta
-			_speed[c] += _jc[row] * _inverse_inertia[c] * delta
+			speed[a] += _wa[row] * delta
+			speed[b] += _wb[row] * delta
+			speed[c] += _wc[row] * delta
+	_speed = speed
 
 	_speed[GROUND] = 0.0
 	output_torque = _impulse[_input_row] / h if _input_row >= 0 else 0.0
@@ -182,7 +202,9 @@ func _add_row(a: int, b: int, c: int, ja: float, jb: float, jc: float) -> int:
 	_k.append(
 		ja * ja * _inverse_inertia[a] + jb * jb * _inverse_inertia[b] + jc * jc * _inverse_inertia[c]
 	)
-	_gamma.append(0.0)
+	_wa.append(ja * _inverse_inertia[a])
+	_wb.append(jb * _inverse_inertia[b])
+	_wc.append(jc * _inverse_inertia[c])
 	_viscous.append(0.0)
 	_limit.append(INF)
 	_impulse.append(0.0)
@@ -217,6 +239,6 @@ func _add_lsd(row: int, input_row: int, carrier: int, car: Node) -> void:
 
 
 func _apply(row: int, impulse: float) -> void:
-	_speed[_a[row]] += _ja[row] * _inverse_inertia[_a[row]] * impulse
-	_speed[_b[row]] += _jb[row] * _inverse_inertia[_b[row]] * impulse
-	_speed[_c[row]] += _jc[row] * _inverse_inertia[_c[row]] * impulse
+	_speed[_a[row]] += _wa[row] * impulse
+	_speed[_b[row]] += _wb[row] * impulse
+	_speed[_c[row]] += _wc[row] * impulse

@@ -38,6 +38,17 @@ extends RigidBody3D
 @export_range(0.1, 50.0, 0.1) var converter_coupling_stiffness: float = 8.0
 @export_range(0.0, 1000.0, 10.0) var converter_max_torque: float = 350.0
 
+@export_category("Simulation")
+## Tire, wheel and drivetrain substeps per physics tick. 4 substeps at the
+## project's 120 Hz physics rate integrate the tires at 480 Hz (8 gives
+## 960 Hz for a little more accuracy, at twice the cost).
+@export_range(1, 32, 1) var substeps: int = 4
+
+@export_category("Aerodynamics")
+## Drag coefficient times frontal area, in m^2 (a compact car is about 0.65).
+@export_range(0.0, 3.0, 0.01) var drag_area: float = 0.65
+@export_range(0.0, 2.0, 0.001) var air_density: float = 1.225
+
 @export_category("Steering")
 @export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 32.0
 ## Steering angle is reduced progressively as speed approaches this value.
@@ -63,6 +74,8 @@ var engine_rpm: float = 900.0
 # Positive values are forward gears (1 = first); -1 means reverse.
 var transmission_gear: int = 1
 var _engine_angular_speed: float = 0.0
+## Microseconds spent in the last _physics_process call (profiling aid).
+var step_usec: int = 0
 
 
 func _ready() -> void:
@@ -85,9 +98,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	print(transmission_gear, " ", engine_rpm)
 	if delta <= 0.0:
 		return
+	var start_usec: int = Time.get_ticks_usec()
 
 	var vehicle_forward: Vector3 = -global_basis.z.normalized()
 	var forward_speed: float = linear_velocity.dot(vehicle_forward)
@@ -110,17 +123,42 @@ func _physics_process(delta: float) -> void:
 	var steering_input: float = Input.get_axis("steer_right", "steer_left")
 
 	_update_steering(steering_input, forward_speed, delta)
-	var total_drive_torque: float = _update_engine_and_transmission(throttle_input, delta)
-	_distribute_wheel_torques(total_drive_torque, brake_input)
-
-	# Apply suspension and tire forces once per physics tick.
 	for wheel in _wheels:
-		var suspension_force: float = wheel.get_suspension_force(delta)
-		var suspension_direction: Vector3 = wheel.global_basis.y.normalized()
-		var suspension_arm: Vector3 = wheel.contact_point - global_position
+		wheel.prepare()
 
-		apply_force(suspension_direction * suspension_force, suspension_arm)
-		wheel.apply_tire_force(delta, suspension_force)
+	# Substeps: wheels, tires and drivetrain advance at delta / substeps.
+	# The chassis velocity is integrated alongside them so every substep sees
+	# the effect of the previous tire forces, and Jolt receives the mean force.
+	var count: int = maxi(substeps, 1)
+	var h: float = delta / float(count)
+	var com: Vector3 = to_global(center_of_mass)
+	var v: Vector3 = linear_velocity
+	var w: Vector3 = angular_velocity
+	var inverse_mass: float = 1.0 / maxf(mass, 0.001)
+	var inverse_inertia: Basis = get_inverse_inertia_tensor()
+	var gravity: Vector3 = get_gravity() * gravity_scale
+	var force_sum := Vector3.ZERO
+	var torque_sum := Vector3.ZERO
+
+	for i in count:
+		var total_drive_torque: float = _update_engine_and_transmission(throttle_input, h)
+		_distribute_wheel_torques(total_drive_torque, brake_input)
+
+		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
+		var torque := Vector3.ZERO
+		for wheel in _wheels:
+			var wheel_force: Vector3 = wheel.substep(h, v, w, com)
+			force += wheel_force
+			torque += (wheel.contact_point - com).cross(wheel_force)
+
+		v += (force * inverse_mass + gravity) * h
+		w += inverse_inertia * torque * h
+		force_sum += force
+		torque_sum += torque
+
+	apply_central_force(force_sum / float(count))
+	apply_torque(torque_sum / float(count))
+	step_usec = Time.get_ticks_usec() - start_usec
 
 
 func _update_engine_and_transmission(throttle_input: float, delta: float) -> float:

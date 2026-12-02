@@ -1,0 +1,217 @@
+extends Node
+## Headless driving tests. Run from the project folder:
+##   godot --headless --fixed-fps 120 -s res://tests/run_tests.gd
+## Inputs are injected with Input.action_press(), so the same tests work
+## for any version of car.gd that reads the project input actions.
+
+const TEST_SCENE := preload("res://scenes/test/test.tscn")
+const KMH := 3.6
+
+var _world: Node
+var _car: RigidBody3D
+var _physics_samples: int = 0
+var _car_usec_sum: float = 0.0
+var only: String = ""
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("only="):
+			only = arg.substr(5)
+	_run()
+
+
+func _run() -> void:
+	var tests := ["settle", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
+	for test_name in tests:
+		if only != "" and not only.split(",").has(test_name):
+			continue
+		await _reset()
+		await call("_test_" + test_name)
+		_release_all()
+	_report("perf", {
+		"car_script_ms_per_tick": snappedf(_car_usec_sum / maxf(_physics_samples, 1) / 1000.0, 0.001),
+	})
+	get_tree().quit()
+
+
+func _reset() -> void:
+	_release_all()
+	if _world != null:
+		_world.queue_free()
+		await get_tree().physics_frame
+	_world = TEST_SCENE.instantiate()
+	# The scene floor is 1 km wide; a slow car can drive off it during a test.
+	(_world.get_node("CSGBox3D") as CSGBox3D).size = Vector3(20000.0, 1.0, 20000.0)
+	add_child(_world)
+	_car = _world.get_node("Car") as RigidBody3D
+	await _ticks(240)
+
+
+func _ticks(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
+		_physics_samples += 1
+		if "step_usec" in _car:
+			_car_usec_sum += _car.step_usec
+
+
+func _release_all() -> void:
+	for action in ["accelerate", "brake", "steer_left", "steer_right"]:
+		Input.action_release(action)
+
+
+func _forward_speed() -> float:
+	return _car.linear_velocity.dot(-_car.global_basis.z)
+
+
+func _report(test_name: String, values: Dictionary) -> void:
+	print("RESULT ", test_name, " ", JSON.stringify(values))
+
+
+func _test_settle() -> void:
+	await _ticks(240)
+	var min_y := INF
+	for child in _car.get_children():
+		if child.has_method("get_angular_speed"):
+			min_y = minf(min_y, child.global_position.y)
+	_report("settle", {
+		"body_y": snappedf(_car.global_position.y, 0.001),
+		"speed": snappedf(_car.linear_velocity.length(), 0.0001),
+		"yaw_rate": snappedf(_car.angular_velocity.length(), 0.0001),
+	})
+
+
+func _test_accel() -> void:
+	Input.action_press("accelerate")
+	var t := 0.0
+	var t50 := -1.0
+	var t100 := -1.0
+	var max_gear := 0
+	while t < 20.0:
+		await _ticks(1)
+		t += 1.0 / 120.0
+		var v := _forward_speed() * KMH
+		if t50 < 0.0 and v >= 50.0:
+			t50 = t
+		if t100 < 0.0 and v >= 100.0:
+			t100 = t
+		if "transmission_gear" in _car:
+			max_gear = maxi(max_gear, int(_car.transmission_gear))
+	_report("accel", {
+		"t_0_50": snappedf(t50, 0.01),
+		"t_0_100": snappedf(t100, 0.01),
+		"kmh_at_20s": snappedf(_forward_speed() * KMH, 0.1),
+		"max_gear": max_gear,
+	})
+
+
+func _drive_to(kmh: float, limit_s: float = 30.0) -> bool:
+	Input.action_press("accelerate")
+	var t := 0.0
+	while _forward_speed() * KMH < kmh and t < limit_s:
+		await _ticks(1)
+		t += 1.0 / 120.0
+	Input.action_release("accelerate")
+	return _forward_speed() * KMH >= kmh
+
+
+func _test_brake() -> void:
+	if not await _drive_to(80.0):
+		_report("brake", {"error": "did not reach 80 km/h"})
+		return
+	var start := _car.global_position
+	var v0 := _forward_speed()
+	Input.action_press("brake")
+	var t := 0.0
+	var peak_decel := 0.0
+	var last_v := v0
+	while _forward_speed() > 0.05 and t < 15.0:
+		await _ticks(1)
+		t += 1.0 / 120.0
+		var v := _forward_speed()
+		peak_decel = maxf(peak_decel, (last_v - v) * 120.0)
+		last_v = v
+	_report("brake", {
+		"from_kmh": snappedf(v0 * KMH, 0.1),
+		"distance_m": snappedf((_car.global_position - start).length(), 0.01),
+		"time_s": snappedf(t, 0.01),
+		"mean_decel_g": snappedf(v0 / maxf(t, 0.001) / 9.81, 0.01),
+	})
+
+
+func _test_coast() -> void:
+	if not await _drive_to(80.0):
+		_report("coast", {"error": "did not reach 80 km/h"})
+		return
+	var v0 := _forward_speed()
+	await _ticks(600)
+	var v1 := _forward_speed()
+	_report("coast", {
+		"from_kmh": snappedf(v0 * KMH, 0.1),
+		"kmh_after_5s": snappedf(v1 * KMH, 0.1),
+		"mean_decel_g": snappedf((v0 - v1) / 5.0 / 9.81, 0.003),
+	})
+
+
+func _test_skidpad() -> void:
+	# Hold about 50 km/h with a simple speed controller and full left steer.
+	Input.action_press("steer_left", 1.0)
+	var max_lat := 0.0
+	var lat_sum := 0.0
+	var lat_n := 0
+	var t := 0.0
+	while t < 20.0:
+		var v := _forward_speed()
+		var error := 50.0 / KMH - v
+		if error > 0.0:
+			Input.action_press("accelerate", clampf(error * 0.5, 0.05, 1.0))
+		else:
+			Input.action_release("accelerate")
+		await _ticks(1)
+		t += 1.0 / 120.0
+		var lat := absf(_car.angular_velocity.y * _forward_speed()) / 9.81
+		if t > 12.0:
+			lat_sum += lat
+			lat_n += 1
+			max_lat = maxf(max_lat, lat)
+	_report("skidpad", {
+		"kmh": snappedf(_forward_speed() * KMH, 0.1),
+		"lat_g_mean": snappedf(lat_sum / maxf(lat_n, 1), 0.01),
+		"lat_g_max": snappedf(max_lat, 0.01),
+		"radius_m": snappedf(absf(_forward_speed() / maxf(absf(_car.angular_velocity.y), 0.001)), 0.1),
+	})
+
+
+func _test_slope() -> void:
+	# Tilt the whole world's gravity by 11.3 degrees (a 20 % grade) and hold
+	# the car with the service brake. Reports how far it creeps in 5 s.
+	var grade := atan(0.2)
+	PhysicsServer3D.area_set_param(
+		get_viewport().find_world_3d().space,
+		PhysicsServer3D.AREA_PARAM_GRAVITY_VECTOR,
+		Vector3(0.0, -cos(grade), -sin(grade))
+	)
+	Input.action_press("brake")
+	await _ticks(120)
+	var start := _car.global_position
+	await _ticks(600)
+	_report("slope", {
+		"creep_m_5s": snappedf((_car.global_position - start).length(), 0.0001),
+	})
+	Input.action_release("brake")
+	PhysicsServer3D.area_set_param(
+		get_viewport().find_world_3d().space,
+		PhysicsServer3D.AREA_PARAM_GRAVITY_VECTOR,
+		Vector3.DOWN
+	)
+
+
+func _test_reverse() -> void:
+	Input.action_press("toggle_gear")
+	await _ticks(2)
+	Input.action_release("toggle_gear")
+	Input.action_press("accelerate")
+	await _ticks(360)
+	Input.action_release("accelerate")
+	_report("reverse", {"kmh_after_3s": snappedf(_forward_speed() * KMH, 0.1)})

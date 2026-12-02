@@ -2,9 +2,7 @@ class_name Car
 extends RigidBody3D
 
 
-@export_category("Powertrain")
-## Maximum total torque delivered to all driven wheels after the transmission, in N*m.
-@export_range(0.0, 20000.0, 10.0) var max_drive_torque: float = 2400.0
+@export_category("Brakes")
 ## Total service-brake torque of all four brakes at full pedal, in N*m.
 @export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 6000.0
 ## Share of the brake torque on the front axle.
@@ -14,35 +12,57 @@ extends RigidBody3D
 @export var abs_enabled: bool = true
 @export_range(0.01, 0.5, 0.01) var abs_slip_ratio: float = 0.12
 
-## Engine torque curve. X = normalized RPM (0 = 0 RPM, 1 = redline), Y = crankshaft torque in N*m.
+@export_category("Engine")
+## Brake torque at wide-open throttle. X = rpm / redline, Y = torque in N*m.
 @export var engine_torque_curve: Curve = preload("res://resources/engine_torque.tres")
-@export_range(500.0, 2500.0, 50.0) var engine_idle_rpm: float = 900.0
+@export_range(500.0, 2500.0, 50.0) var engine_idle_rpm: float = 800.0
 @export_range(2000.0, 12000.0, 100.0) var engine_redline_rpm: float = 6500.0
-@export_range(0.05, 2.0, 0.05) var engine_inertia: float = 0.25
-## Mechanical/accessory losses at the crankshaft, in N*m.
-@export_range(0.0, 50.0, 1.0) var engine_friction_torque: float = 4.0
-## Additional closed-throttle engine drag at the crankshaft, in N*m.
-@export_range(0.0, 50.0, 1.0) var engine_braking_torque: float = 4.0
-## Idle governor torque gain, in N*m per RPM below target idle speed.
-@export_range(0.0, 2.0, 0.01) var idle_governor_gain: float = 0.5
-@export_range(0.0, 200.0, 1.0) var idle_governor_max_torque: float = 100.0
+## Crankshaft, flywheel and converter impeller inertia (kg*m^2).
+@export_range(0.05, 2.0, 0.01) var engine_inertia: float = 0.2
+@export_range(0.5, 8.0, 0.1) var engine_displacement_liters: float = 2.4
+@export_range(20.0, 120.0, 1.0) var throttle_diameter_mm: float = 60.0
+@export_range(0.3, 1.0, 0.01) var throttle_discharge_coefficient: float = 0.8
+@export_range(0.5, 10.0, 0.1) var intake_manifold_volume_liters: float = 3.0
+@export_range(0.5, 1.1, 0.01) var volumetric_efficiency: float = 0.9
+## Friction torque = static + linear * w + quadratic * w^2 (w in rad/s).
+@export_range(0.0, 50.0, 0.5) var engine_friction_static: float = 12.0
+@export_range(0.0, 0.2, 0.001) var engine_friction_linear: float = 0.02
+@export_range(0.0, 0.001, 0.000001) var engine_friction_quadratic: float = 0.00002
 
+@export_category("Torque Converter")
+## Engine speed at which the converter holds a full-throttle engine with the
+## turbine stopped (stall speed).
+@export_range(1000.0, 4000.0, 50.0) var converter_stall_rpm: float = 2200.0
+## Torque multiplication with the turbine stopped.
+@export_range(1.0, 3.0, 0.05) var converter_stall_torque_ratio: float = 2.0
+## Speed ratio where the stator freewheels and multiplication ends.
+@export_range(0.5, 0.98, 0.01) var converter_coupling_point: float = 0.85
+## Capacity when the wheels drive the engine, relative to drive.
+@export_range(0.1, 1.0, 0.05) var converter_overrun_capacity: float = 0.5
+## Turbine and gearbox input inertia (kg*m^2).
+@export_range(0.005, 0.5, 0.005) var turbine_inertia: float = 0.05
+## Lock-up clutch: engages from this gear up once the converter is coupled.
+@export_range(1, 10, 1) var lockup_min_gear: int = 3
+@export_range(0.0, 1000.0, 10.0) var lockup_capacity: float = 400.0
+
+@export_category("Transmission")
 ## Forward gear ratios, from first gear to top gear.
 @export var forward_gear_ratios: PackedFloat32Array = PackedFloat32Array([3.50, 2.10, 1.40, 1.00, 0.80])
 @export_range(1.0, 6.0, 0.05) var reverse_gear_ratio: float = 3.20
 @export_range(1.0, 6.0, 0.05) var final_drive_ratio: float = 3.42
+## Gear mesh efficiency of the gearbox (losses scale with transmitted torque).
 @export_range(0.5, 1.0, 0.01) var drivetrain_efficiency: float = 0.90
+## Upshift and downshift turbine speeds at full throttle and at light throttle.
 @export_range(1000.0, 12000.0, 50.0) var shift_up_rpm: float = 5800.0
-@export_range(500.0, 8000.0, 50.0) var shift_down_rpm: float = 2500.0
-## Time for an automatic gear change to complete.
-@export_range(0.05, 1.0, 0.05) var shift_duration: float = 0.25
+@export_range(1000.0, 12000.0, 50.0) var shift_up_rpm_light: float = 2200.0
+@export_range(500.0, 8000.0, 50.0) var shift_down_rpm: float = 3000.0
+@export_range(500.0, 8000.0, 50.0) var shift_down_rpm_light: float = 1100.0
+## Time for the oncoming clutch to reach full capacity.
+@export_range(0.05, 1.5, 0.05) var shift_duration: float = 0.4
 ## Minimum time between successive automatic gear changes.
-@export_range(0.1, 2.0, 0.05) var shift_cooldown: float = 0.65
-
-## Automatic torque-converter coupling. There is no player-operated clutch.
-## Coupling stiffness is in N*m per rad/s of engine/turbine speed difference.
-@export_range(0.1, 50.0, 0.1) var converter_coupling_stiffness: float = 8.0
-@export_range(0.0, 1000.0, 10.0) var converter_max_torque: float = 350.0
+@export_range(0.1, 3.0, 0.05) var shift_cooldown: float = 1.0
+## Torque capacity of an engaged gear clutch, at the gearbox input (N*m).
+@export_range(100.0, 3000.0, 10.0) var gear_clutch_capacity: float = 700.0
 
 @export_category("Drivetrain")
 ## Each axle whose two wheels have is_drive set gets a differential; with two
@@ -94,6 +114,8 @@ var _wheels: Array[Wheel] = []
 # [left, right] wheel pairs, front axle first.
 var _axles: Array = []
 var _drivetrain: Drivetrain
+var _engine: CarEngine
+var _lockup_amount: float = 0.0
 var _brake_torques := PackedFloat64Array()
 var _wheel_base_yaw: Dictionary = {}
 var _steering_angle: float = 0.0
@@ -104,11 +126,10 @@ var _transmission_gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 
-# Engine telemetry and state.
-var engine_rpm: float = 900.0
+# Engine telemetry.
+var engine_rpm: float = 800.0
 # Positive values are forward gears (1 = first); -1 means reverse.
 var transmission_gear: int = 1
-var _engine_angular_speed: float = 0.0
 ## Microseconds spent in the last _physics_process call (profiling aid).
 var step_usec: int = 0
 
@@ -124,13 +145,13 @@ func _ready() -> void:
 		push_warning("Car has no direct-child Wheel nodes.")
 	_axles = _find_axles()
 	_drivetrain = Drivetrain.new(self, _axles)
+	_engine = CarEngine.new(self)
 	_brake_torques.resize(_wheels.size())
 	if engine_torque_curve == null:
 		push_warning("Assign an engine torque Curve to Car.engine_torque_curve.")
 	if forward_gear_ratios.is_empty():
 		push_warning("Car.forward_gear_ratios is empty; forward drive is unavailable.")
 
-	_engine_angular_speed = engine_idle_rpm * TAU / 60.0
 	engine_rpm = engine_idle_rpm
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -144,7 +165,7 @@ func _physics_process(delta: float) -> void:
 	var forward_speed: float = linear_velocity.dot(vehicle_forward)
 
 	# F changes between forward and reverse only while nearly stopped.
-	if Input.is_action_just_pressed("toggle_gear"):
+	if Input.is_action_just_pressed("toggle_gear") and absf(forward_speed) < 1.0:
 		_gear *= -1
 		_transmission_gear_index = 0
 		_shift_timer = 0.0
@@ -179,8 +200,10 @@ func _physics_process(delta: float) -> void:
 	var torque_sum := Vector3.ZERO
 
 	_update_brake_torques(brake_input)
+	_update_transmission(throttle_input, delta)
+	_engine.update_air(throttle_input, _drivetrain.get_engine_speed(), delta)
 	for i in count:
-		var output_torque: float = _update_engine_and_transmission(throttle_input, h)
+		var engine_torque: float = _engine.torque(h, _drivetrain.get_engine_speed(), throttle_input)
 
 		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
 		var torque := Vector3.ZERO
@@ -188,7 +211,7 @@ func _physics_process(delta: float) -> void:
 			force += wheel.substep(h, v, w, com, gravity)
 			torque += wheel.torque_about_com
 		_update_anti_roll_bars()
-		_drivetrain.step(h, output_torque, _brake_torques)
+		_drivetrain.step(h, engine_torque, _brake_torques)
 
 		v += (force * inverse_mass + gravity) * h
 		w += inverse_inertia * torque * h
@@ -197,6 +220,7 @@ func _physics_process(delta: float) -> void:
 
 	apply_central_force(force_sum / float(count))
 	apply_torque(torque_sum / float(count))
+	engine_rpm = _drivetrain.get_engine_speed() * 60.0 / TAU
 	step_usec = Time.get_ticks_usec() - start_usec
 
 
@@ -223,139 +247,55 @@ func _update_anti_roll_bars() -> void:
 		right.anti_roll_force = -force
 
 
-func _update_engine_and_transmission(throttle_input: float, delta: float) -> float:
-	throttle_input = clampf(throttle_input, 0.0, 1.0)
-
-	var shifting: bool = _update_automatic_transmission(delta)
-	var selected_gear_ratio: float = _get_selected_gear_ratio()
-	var total_ratio: float = selected_gear_ratio * maxf(final_drive_ratio, 0.01)
-	var efficiency: float = clampf(drivetrain_efficiency, 0.0, 1.0)
-
-	# Gearbox input (turbine) speed from the gearbox output shaft.
-	var turbine_angular_speed: float = (
-		_drivetrain.get_output_speed() * float(_gear) * selected_gear_ratio
-	)
-
-	var safe_redline: float = maxf(engine_redline_rpm, engine_idle_rpm + 1.0)
-	engine_rpm = _engine_angular_speed * 60.0 / TAU
-	var rpm_fraction: float = clampf(engine_rpm / safe_redline, 0.0, 1.0)
-
-	# Curve Y is crankshaft torque in N*m; Curve X is normalized engine RPM.
-	var curve_torque: float = 0.0
-	if engine_torque_curve != null:
-		curve_torque = maxf(engine_torque_curve.sample(rpm_fraction), 0.0)
-
-	var combustion_torque: float = curve_torque * throttle_input
-	if engine_rpm >= safe_redline or shifting:
-		combustion_torque = 0.0
-
-	# Small closed-throttle losses allow the car to coast instead of applying
-	# excessive engine braking through the first-gear reduction ratio.
-	var engine_drag_torque: float = (
-		engine_friction_torque
-		+ engine_braking_torque * (1.0 - throttle_input)
-	)
-
-	# The idle governor supplies only enough torque to prevent the engine
-	# from dropping below its target idle speed.
-	var idle_error_rpm: float = maxf(engine_idle_rpm - engine_rpm, 0.0)
-	var idle_control_torque: float = minf(
-		idle_error_rpm * idle_governor_gain,
-		idle_governor_max_torque
-	) * (1.0 - throttle_input)
-
-	# The converter transfers positive torque from engine to gearbox when the
-	# engine is faster. On overrun, wheel-to-engine torque is limited to engine
-	# drag, so releasing the throttle does not act like applying the brakes.
-	var speed_difference: float = _engine_angular_speed - turbine_angular_speed
-	var requested_converter_torque: float = (
-		speed_difference * converter_coupling_stiffness
-	)
-	var available_engine_torque: float = maxf(
-		combustion_torque + idle_control_torque - engine_drag_torque,
-		0.0
-	)
-
-	var transmitted_crankshaft_torque: float = 0.0
-	if not shifting and total_ratio > 0.001:
-		var wheel_torque_limit: float = maxf(max_drive_torque, 0.0) / (
-			total_ratio * maxf(efficiency, 0.001)
-		)
-		var converter_limit: float = minf(converter_max_torque, wheel_torque_limit)
-
-		if requested_converter_torque >= 0.0:
-			transmitted_crankshaft_torque = minf(
-				requested_converter_torque,
-				minf(available_engine_torque, converter_limit)
-			)
-		else:
-			var overrun_limit: float = minf(engine_drag_torque, converter_limit)
-			transmitted_crankshaft_torque = -minf(
-				- requested_converter_torque,
-				overrun_limit
-			)
-
-	# Equal and opposite torque is applied to the engine shaft.
-	var net_engine_torque: float = (
-		combustion_torque
-		+ idle_control_torque
-		- engine_drag_torque
-		- transmitted_crankshaft_torque
-	)
-	var safe_engine_inertia: float = maxf(engine_inertia, 0.001)
-	var max_engine_speed: float = safe_redline * TAU / 60.0
-	_engine_angular_speed = clampf(
-		_engine_angular_speed + net_engine_torque * delta / safe_engine_inertia,
-		0.0,
-		max_engine_speed
-	)
-	engine_rpm = _engine_angular_speed * 60.0 / TAU
-
-	# Gearbox multiplies crankshaft torque; reverse changes only the output sign.
-	# The final drive ratio is applied by the differentials.
-	return transmitted_crankshaft_torque * selected_gear_ratio * efficiency * float(_gear)
-
-
-func _update_automatic_transmission(delta: float) -> bool:
+## Automatic gearbox: picks the gear from the turbine speed the output shaft
+## would give, with shift points that rise with throttle (kickdown included),
+## ramps the oncoming clutch after each change and runs the lock-up clutch.
+func _update_transmission(throttle: float, delta: float) -> void:
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 	_shift_cooldown_timer = maxf(_shift_cooldown_timer - delta, 0.0)
+	var output_rpm: float = _drivetrain.get_output_speed() * 60.0 / TAU
+	var ratio: float = 0.0
 
-	if _gear < 0 or forward_gear_ratios.is_empty():
-		transmission_gear = -1 if _gear < 0 else 0
-		return _shift_timer > 0.0
-
-	_transmission_gear_index = clampi(
-		_transmission_gear_index,
-		0,
-		forward_gear_ratios.size() - 1
-	)
-
-	if _shift_timer <= 0.0 and _shift_cooldown_timer <= 0.0:
-		var next_gear_index: int = _transmission_gear_index
-
-		if (
-			engine_rpm >= shift_up_rpm
-			and _transmission_gear_index < forward_gear_ratios.size() - 1
-		):
-			next_gear_index += 1
-		elif engine_rpm <= shift_down_rpm and _transmission_gear_index > 0:
-			next_gear_index -= 1
-
-		if next_gear_index != _transmission_gear_index:
-			_transmission_gear_index = next_gear_index
-			_shift_timer = shift_duration
-			_shift_cooldown_timer = maxf(shift_cooldown, shift_duration)
-
-	transmission_gear = _transmission_gear_index + 1
-	return _shift_timer > 0.0
-
-
-func _get_selected_gear_ratio() -> float:
 	if _gear < 0:
-		return maxf(reverse_gear_ratio, 0.0)
-	if forward_gear_ratios.is_empty():
-		return 0.0
-	return maxf(forward_gear_ratios[_transmission_gear_index], 0.0)
+		ratio = -maxf(reverse_gear_ratio, 0.0)
+		transmission_gear = -1
+	elif not forward_gear_ratios.is_empty():
+		var top: int = forward_gear_ratios.size() - 1
+		_transmission_gear_index = clampi(_transmission_gear_index, 0, top)
+		if _shift_timer <= 0.0 and _shift_cooldown_timer <= 0.0:
+			var up_rpm: float = lerpf(shift_up_rpm_light, shift_up_rpm, throttle)
+			var down_rpm: float = lerpf(shift_down_rpm_light, shift_down_rpm, throttle)
+			var index: int = _transmission_gear_index
+			if index < top and output_rpm * forward_gear_ratios[index] > up_rpm:
+				index += 1
+			elif (
+				index > 0
+				and output_rpm * forward_gear_ratios[index] < down_rpm
+				and output_rpm * forward_gear_ratios[index - 1] < up_rpm * 0.9
+			):
+				index -= 1
+			if index != _transmission_gear_index:
+				_transmission_gear_index = index
+				_shift_timer = shift_duration
+				_shift_cooldown_timer = maxf(shift_cooldown, shift_duration)
+		ratio = maxf(forward_gear_ratios[_transmission_gear_index], 0.0)
+		transmission_gear = _transmission_gear_index + 1
+	else:
+		transmission_gear = 0
+
+	var engaged: float = 1.0 - _shift_timer / maxf(shift_duration, 0.001)
+	_drivetrain.set_gear(ratio, gear_clutch_capacity * engaged)
+
+	var coupled: float = _drivetrain.converter_speed_ratio
+	var lock: bool = (
+		_gear > 0
+		and transmission_gear >= lockup_min_gear
+		and _shift_timer <= 0.0
+		and coupled > 0.8 and coupled < 1.2
+		and throttle < 0.95
+	)
+	_lockup_amount = move_toward(_lockup_amount, 1.0 if lock else 0.0, delta * 2.0)
+	_drivetrain.set_lockup(lockup_capacity * _lockup_amount)
 
 
 func _update_steering(input_axis: float, forward_speed: float, delta: float) -> void:

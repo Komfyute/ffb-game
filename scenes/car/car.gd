@@ -7,10 +7,15 @@ extends RigidBody3D
 @export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 6000.0
 ## Share of the brake torque on the front axle.
 @export_range(0.0, 1.0, 0.01) var brake_front_bias: float = 0.65
-## Anti-lock brakes: when a wheel slips past abs_slip_ratio under braking, its
-## brake torque is held to what the tyre can take, so it keeps rolling.
+## Anti-lock brakes: while a wheel slips past abs_slip_ratio under braking,
+## its brake pressure drops at once to what the tyre can take and keeps
+## falling over abs_release_time, so the tyre can spin the wheel back up
+## (a cut to exactly the tyre torque leaves a locked wheel locked); once it
+## has, the pressure builds again over abs_apply_time.
 @export var abs_enabled: bool = true
 @export_range(0.01, 0.5, 0.01) var abs_slip_ratio: float = 0.12
+@export_range(0.01, 0.5, 0.01) var abs_release_time: float = 0.1
+@export_range(0.01, 1.0, 0.01) var abs_apply_time: float = 0.2
 
 @export_category("Engine")
 ## Brake torque at wide-open throttle. X = rpm / redline, Y = torque in N*m.
@@ -122,12 +127,9 @@ extends RigidBody3D
 var _wheels: Array[Wheel] = []
 # [left, right] wheel pairs, front axle first.
 var _axles: Array = []
-var _drivetrain: Drivetrain
-var _engine: CarEngine
-var _lockup_amount: float = 0.0
-var _brake_torques := PackedFloat64Array()
 var _wheel_base_yaw: Dictionary = {}
-var _steering_angle: float = 0.0
+# ABS pressure of each wheel, 0..1 of the pedal pressure.
+var _abs_pressure := PackedFloat64Array()
 
 # +1 = forward, -1 = reverse.
 var _gear: int = 1
@@ -135,10 +137,26 @@ var _transmission_gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 
-# Engine telemetry.
+var drivetrain: Drivetrain
+var engine: CarEngine
+
+# Telemetry, updated every physics tick (read by the HUD and the tests).
 var engine_rpm: float = 800.0
+## Mean crankshaft torque over the last tick (N*m).
+var crank_torque: float = 0.0
 # Positive values are forward gears (1 = first); -1 means reverse.
 var transmission_gear: int = 1
+## Lock-up clutch engagement, 0..1.
+var lockup_amount: float = 0.0
+## Pedal positions after the brake-over-throttle rule, 0..1.
+var throttle_position: float = 0.0
+var brake_position: float = 0.0
+## Brake torque capacity of each wheel (N*m), in get_wheels() order.
+var brake_torques := PackedFloat64Array()
+## Bit i is set while ABS holds back the brake of wheel i.
+var abs_active: int = 0
+## Road wheel steering angle (rad, positive = left).
+var steering_angle: float = 0.0
 ## Microseconds spent in the last _physics_process call (profiling aid).
 var step_usec: int = 0
 ## Torque the road puts on the steering wheel (N*m, positive = clockwise),
@@ -157,9 +175,20 @@ func _ready() -> void:
 	if _wheels.is_empty():
 		push_warning("Car has no direct-child Wheel nodes.")
 	_axles = _find_axles()
-	_drivetrain = Drivetrain.new(self, _axles)
-	_engine = CarEngine.new(self)
-	_brake_torques.resize(_wheels.size())
+	# Use the drivetrain's wheel order (axle by axle, left then right), so
+	# per-wheel arrays such as brake_torques reach the right wheel.
+	var ordered: Array[Wheel] = []
+	for axle in _axles:
+		ordered.append_array(axle)
+	for wheel in _wheels:
+		if not ordered.has(wheel):
+			ordered.append(wheel)
+	_wheels = ordered
+	drivetrain = Drivetrain.new(self, _axles)
+	engine = CarEngine.new(self)
+	brake_torques.resize(_wheels.size())
+	_abs_pressure.resize(_wheels.size())
+	_abs_pressure.fill(1.0)
 	if engine_torque_curve == null:
 		push_warning("Assign an engine torque Curve to Car.engine_torque_curve.")
 	if forward_gear_ratios.is_empty():
@@ -202,6 +231,8 @@ func _physics_process(delta: float) -> void:
 		brake_input = maxf(brake_input, arduino.brake)
 	if brake_input > 0.02:
 		throttle_input = 0.0
+	throttle_position = throttle_input
+	brake_position = brake_input
 
 	if wheel_connected:
 		# A real steering wheel sets the angle directly through the steering ratio.
@@ -229,12 +260,14 @@ func _physics_process(delta: float) -> void:
 	var gravity: Vector3 = get_gravity() * gravity_scale
 	var force_sum := Vector3.ZERO
 	var torque_sum := Vector3.ZERO
+	var crank_sum: float = 0.0
 
-	_update_brake_torques(brake_input)
+	_update_brake_torques(brake_input, delta)
 	_update_transmission(throttle_input, delta)
-	_engine.update_air(throttle_input, _drivetrain.get_engine_speed(), delta)
+	engine.update_air(throttle_input, drivetrain.get_engine_speed(), delta)
 	for i in count:
-		var engine_torque: float = _engine.torque(h, _drivetrain.get_engine_speed(), throttle_input)
+		var engine_torque: float = engine.torque(h, drivetrain.get_engine_speed(), throttle_input)
+		crank_sum += engine_torque
 
 		var force: Vector3 = -0.5 * air_density * drag_area * v.length() * v
 		var torque := Vector3.ZERO
@@ -242,7 +275,7 @@ func _physics_process(delta: float) -> void:
 			force += wheel.substep(h, v, w, com, gravity)
 			torque += wheel.torque_about_com
 		_update_anti_roll_bars()
-		_drivetrain.step(h, engine_torque, _brake_torques)
+		drivetrain.step(h, engine_torque, brake_torques)
 
 		v += (force * inverse_mass + gravity) * h
 		w += inverse_inertia * torque * h
@@ -251,7 +284,8 @@ func _physics_process(delta: float) -> void:
 
 	apply_central_force(force_sum / float(count))
 	apply_torque(torque_sum / float(count))
-	engine_rpm = _drivetrain.get_engine_speed() * 60.0 / TAU
+	engine_rpm = drivetrain.get_engine_speed() * 60.0 / TAU
+	crank_torque = crank_sum / float(count)
 	_update_steering_feedback()
 	step_usec = Time.get_ticks_usec() - start_usec
 
@@ -285,7 +319,7 @@ func _update_anti_roll_bars() -> void:
 func _update_transmission(throttle: float, delta: float) -> void:
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 	_shift_cooldown_timer = maxf(_shift_cooldown_timer - delta, 0.0)
-	var output_rpm: float = _drivetrain.get_output_speed() * 60.0 / TAU
+	var output_rpm: float = drivetrain.get_output_speed() * 60.0 / TAU
 	var ratio: float = 0.0
 
 	if _gear < 0:
@@ -316,9 +350,9 @@ func _update_transmission(throttle: float, delta: float) -> void:
 		transmission_gear = 0
 
 	var engaged: float = 1.0 - _shift_timer / maxf(shift_duration, 0.001)
-	_drivetrain.set_gear(ratio, gear_clutch_capacity * engaged)
+	drivetrain.set_gear(ratio, gear_clutch_capacity * engaged)
 
-	var coupled: float = _drivetrain.converter_speed_ratio
+	var coupled: float = drivetrain.converter_speed_ratio
 	var lock: bool = (
 		_gear > 0
 		and transmission_gear >= lockup_min_gear
@@ -326,8 +360,8 @@ func _update_transmission(throttle: float, delta: float) -> void:
 		and coupled > 0.8 and coupled < 1.2
 		and throttle < 0.95
 	)
-	_lockup_amount = move_toward(_lockup_amount, 1.0 if lock else 0.0, delta * 2.0)
-	_drivetrain.set_lockup(lockup_capacity * _lockup_amount)
+	lockup_amount = move_toward(lockup_amount, 1.0 if lock else 0.0, delta * 2.0)
+	drivetrain.set_lockup(lockup_capacity * lockup_amount)
 
 
 func _update_steering(input_axis: float, forward_speed: float, delta: float) -> void:
@@ -348,18 +382,26 @@ func _update_steering(input_axis: float, forward_speed: float, delta: float) -> 
 		* speed_steering_scale
 	)
 	_set_steering_angle(move_toward(
-		_steering_angle,
+		steering_angle,
 		target_angle,
 		steering_response * delta
 	))
 
 
+func is_shifting() -> bool:
+	return _shift_timer > 0.0
+
+
+func get_wheels() -> Array[Wheel]:
+	return _wheels
+
+
 func _set_steering_angle(angle: float) -> void:
-	_steering_angle = angle
+	steering_angle = angle
 	for wheel in _wheels:
 		var base_yaw: float = float(_wheel_base_yaw.get(wheel, wheel.rotation.y))
 		if wheel.is_steer:
-			wheel.rotation.y = base_yaw + _steering_angle
+			wheel.rotation.y = base_yaw + steering_angle
 		else:
 			wheel.rotation.y = base_yaw
 
@@ -375,16 +417,24 @@ func _update_steering_feedback() -> void:
 	# the steering wheel anticlockwise, so clockwise torque is its negative.
 	steering_feedback_torque = -kingpin / steering_ratio * (1.0 - power_steering_assist)
 	if arduino != null:
-		arduino.force_torque = steering_feedback_torque
+		arduino.send_force(steering_feedback_torque)
 
 
-func _update_brake_torques(brake_input: float) -> void:
+func _update_brake_torques(brake_input: float, delta: float) -> void:
 	var pedal: float = clampf(brake_input, 0.0, 1.0) * max_brake_torque
+	abs_active = 0
 	for i in _wheels.size():
 		var front: bool = not _axles.is_empty() and _axles[0].has(_wheels[i])
 		var share: float = brake_front_bias if front else 1.0 - brake_front_bias
 		var torque: float = pedal * share * 0.5
 		var wheel: Wheel = _wheels[i]
-		if abs_enabled and wheel.current_slip_ratio < -abs_slip_ratio:
-			torque = minf(torque, absf(wheel.current_longitudinal_force) * wheel.radius)
-		_brake_torques[i] = torque
+		if not abs_enabled or torque <= 0.0:
+			_abs_pressure[i] = 1.0
+		elif wheel.current_slip_ratio < -abs_slip_ratio:
+			var held: float = absf(wheel.current_longitudinal_force) * wheel.radius / torque
+			_abs_pressure[i] = maxf(minf(_abs_pressure[i] - delta / abs_release_time, held), 0.0)
+		else:
+			_abs_pressure[i] = minf(_abs_pressure[i] + delta / abs_apply_time, 1.0)
+		if _abs_pressure[i] < 1.0:
+			abs_active |= 1 << i
+		brake_torques[i] = torque * _abs_pressure[i]

@@ -22,6 +22,10 @@ const TURBINE := 3
 var output_torque: float = 0.0
 ## Converter speed ratio, turbine / engine (1 = coupled).
 var converter_speed_ratio: float = 0.0
+## Fluid torque on the converter turbine in the last substep (N*m).
+var turbine_torque: float = 0.0
+## Torque through the gear clutch at the gearbox input in the last substep (N*m).
+var gearbox_torque: float = 0.0
 
 var _converter_capacity: float
 var _stall_torque_ratio: float
@@ -163,7 +167,8 @@ func set_lockup(clutch_capacity: float) -> void:
 
 
 ## Advances the drivetrain by h seconds. engine_torque is the crankshaft brake
-## torque; brake_torques[i] is the brake capacity of wheel i.
+## torque; brake_torques[i] is the brake capacity of wheel i, in the order the
+## axles were given (front axle first, left then right, as Car.get_wheels()).
 func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> void:
 	for i in _wheels.size():
 		_speed[_wheel_body[i]] = _wheels[i].angular_speed
@@ -187,6 +192,7 @@ func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> 
 		turbine = -_overrun_capacity * _converter_load(ratio) * turbine_speed * turbine_speed
 		impeller = turbine
 		converter_speed_ratio = 1.0 / maxf(ratio, 0.01)
+	turbine_torque = turbine
 	_speed[ENGINE] += h * (engine_torque - impeller) * _inverse_inertia[ENGINE]
 	_speed[TURBINE] += h * turbine * _inverse_inertia[TURBINE]
 
@@ -245,6 +251,7 @@ func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> 
 	_speed[GROUND] = 0.0
 	_speed[ENGINE] = maxf(_speed[ENGINE], 0.0)
 	output_torque = _impulse[_input_row] / h if _input_row >= 0 else 0.0
+	gearbox_torque = _impulse[_gear_row] / h
 	for i in _wheels.size():
 		_wheels[i].angular_speed = _speed[_wheel_body[i]]
 

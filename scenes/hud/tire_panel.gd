@@ -27,22 +27,13 @@ func _draw() -> void:
 	if hud == null or hud.car == null:
 		return
 	var car: Car = hud.car
+	# get_wheels() is front axle first, left before right: the cells' order.
 	var wheels: Array[Wheel] = car.get_wheels()
-	# Front row first (lower z is forward), left (lower x) before right.
-	var order: Array = range(wheels.size())
-	order.sort_custom(func(a: int, b: int) -> bool:
-		var pa: Vector3 = wheels[a].position
-		var pb: Vector3 = wheels[b].position
-		if not is_equal_approx(pa.z, pb.z):
-			return pa.z < pb.z
-		return pa.x < pb.x
-	)
 	var cell_size := Vector2((size.x - 8.0) * 0.5, (size.y - 8.0) * 0.5)
 	var static_load: float = car.mass * DrivingHud.G / maxf(wheels.size(), 1)
-	for slot in order.size():
-		var index: int = order[slot]
-		var origin := Vector2((slot & 1) * (cell_size.x + 8.0), (slot >> 1) * (cell_size.y + 8.0))
-		_draw_cell(Rect2(origin, cell_size), wheels[index], car, index, static_load)
+	for i in wheels.size():
+		var origin := Vector2((i & 1) * (cell_size.x + 8.0), (i >> 1) * (cell_size.y + 8.0))
+		_draw_cell(Rect2(origin, cell_size), wheels[i], car, i, static_load)
 
 
 func _draw_cell(cell: Rect2, wheel: Wheel, car: Car, index: int, static_load: float) -> void:

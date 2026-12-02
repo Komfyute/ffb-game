@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var tests := ["tire_curve", "settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse"]
+	var tests := ["tire_curve", "settle", "heave", "accel", "brake", "coast", "skidpad", "slope", "reverse", "split_mu"]
 	for test_name in tests:
 		if only != "" and not only.split(",").has(test_name):
 			continue
@@ -35,7 +35,9 @@ func _run() -> void:
 	get_tree().quit()
 
 
-func _reset() -> void:
+## overrides: car property -> value, applied before the car is ready.
+## left_friction: friction multiplier of the left wheels (split-mu tests).
+func _reset(overrides: Dictionary = {}, left_friction: float = -1.0) -> void:
 	_release_all()
 	if _world != null:
 		_world.queue_free()
@@ -43,8 +45,13 @@ func _reset() -> void:
 	_world = TEST_SCENE.instantiate()
 	# The scene floor is 1 km wide; a slow car can drive off it during a test.
 	(_world.get_node("CSGBox3D") as CSGBox3D).size = Vector3(20000.0, 1.0, 20000.0)
-	add_child(_world)
 	_car = _world.get_node("Car") as RigidBody3D
+	for key in overrides:
+		_car.set(key, overrides[key])
+	if left_friction >= 0.0:
+		for wheel_name in ["FL", "RL"]:
+			_car.get_node(wheel_name).set("friction", left_friction)
+	add_child(_world)
 	await _ticks(240)
 
 
@@ -298,3 +305,30 @@ func _test_reverse() -> void:
 	await _ticks(360)
 	Input.action_release("accelerate")
 	_report("reverse", {"kmh_after_3s": snappedf(_forward_speed() * KMH, 0.1)})
+
+
+func _test_split_mu() -> void:
+	# Left wheels on ice (friction 0.1), right wheels on asphalt, full throttle
+	# from rest for 4 s: with open differentials the ice wheels spin and the car
+	# barely moves; locking differentials send torque to the gripping side.
+	if not "rear_differential" in _car:
+		_report("split_mu", {"skipped": "no differentials"})
+		return
+	var configs := {
+		"all_open": {"front_differential": 0, "rear_differential": 0, "center_differential": 0},
+		"default": {},
+		"all_locked": {"front_differential": 1, "rear_differential": 1, "center_differential": 1},
+	}
+	for config_name in configs:
+		await _reset(configs[config_name], 0.1)
+		Input.action_press("accelerate")
+		await _ticks(480)
+		Input.action_release("accelerate")
+		var spin := {}
+		for wheel_name in ["FL", "FR", "RL", "RR"]:
+			var wheel: Node = _car.get_node(wheel_name)
+			spin[wheel_name] = snappedf(wheel.get_angular_speed() * wheel.radius * KMH, 0.1)
+		_report("split_mu_" + config_name, {
+			"kmh_after_4s": snappedf(_forward_speed() * KMH, 0.1),
+			"wheel_surface_kmh": spin,
+		})

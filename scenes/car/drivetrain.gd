@@ -1,0 +1,222 @@
+class_name Drivetrain
+extends RefCounted
+## Rotating parts behind the gearbox: output shaft, differential carriers,
+## wheels and brakes. Every substep the parts are coupled by velocity
+## constraints solved with sequential impulses (projected Gauss-Seidel):
+## - gear meshes and open differentials are rigid linear constraints,
+## - brakes and clutch-type limited-slip differentials are rigid but can only
+##   pass a limited torque, so they slip above it,
+## - viscous couplings are soft constraints (torque = c * speed difference).
+
+enum DiffType { OPEN, LOCKED, CLUTCH_LSD, VISCOUS }
+
+const ITERATIONS := 8
+const GROUND := 0
+const OUTPUT := 1
+
+## Torque the gearbox output passed to the differentials in the last substep.
+var output_torque: float = 0.0
+
+var _wheels: Array[Wheel] = []
+var _wheel_body := PackedInt32Array()
+var _speed := PackedFloat64Array()
+var _inverse_inertia := PackedFloat64Array()
+
+# Constraint rows: J = ja*w[a] + jb*w[b] + jc*w[c].
+var _a := PackedInt32Array()
+var _b := PackedInt32Array()
+var _c := PackedInt32Array()
+var _ja := PackedFloat64Array()
+var _jb := PackedFloat64Array()
+var _jc := PackedFloat64Array()
+var _k := PackedFloat64Array()        # J M^-1 J^T
+var _gamma := PackedFloat64Array()    # softness, 1/(c h) for viscous rows
+var _viscous := PackedFloat64Array()  # c in N*m*s/rad, 0 for rigid rows
+var _limit := PackedFloat64Array()    # torque limit in N*m, INF for rigid rows
+var _impulse := PackedFloat64Array()  # accumulated impulse, warm-starts the next substep
+
+var _brake_rows := PackedInt32Array()
+# Clutch LSD rows and the row that feeds torque into that differential.
+var _lsd_rows := PackedInt32Array()
+var _lsd_input_rows := PackedInt32Array()
+var _lsd_carriers := PackedInt32Array()
+# Torque entering the differential = coefficient * impulse of the input row / h.
+var _lsd_input_coefficient := PackedFloat64Array()
+var _lsd_preload := PackedFloat64Array()
+var _lsd_power := PackedFloat64Array()
+var _lsd_coast := PackedFloat64Array()
+var _input_row: int = -1
+
+
+## axles: [[left, right], ...] front first. Reads the drivetrain settings of car.
+func _init(car: Node, axles: Array) -> void:
+	_add_body(0.0)  # GROUND, never moves
+	_add_body(car.output_shaft_inertia)  # OUTPUT
+
+	var driven_carriers: Array[int] = []
+	var driven_axles: Array[int] = []
+	for i in axles.size():
+		var left: Wheel = axles[i][0]
+		var right: Wheel = axles[i][1]
+		var left_body: int = _add_wheel(left)
+		var right_body: int = _add_wheel(right)
+		if not (left.is_drive and right.is_drive):
+			continue
+		var carrier: int = _add_body(car.differential_inertia)
+		driven_carriers.append(carrier)
+		driven_axles.append(i)
+		# Open differential: carrier speed is the mean of the two wheels.
+		var axle_row: int = _add_row(carrier, left_body, right_body, 1.0, -0.5, -0.5)
+		var diff_type: int = car.front_differential if i == 0 else car.rear_differential
+		_add_wheel_coupling(diff_type, left_body, right_body, axle_row, carrier, car)
+
+	var final_drive: float = maxf(car.final_drive_ratio, 0.01)
+	if driven_carriers.size() == 1:
+		_input_row = _add_row(OUTPUT, driven_carriers[0], GROUND, 1.0, -final_drive, 0.0)
+	elif driven_carriers.size() >= 2:
+		# Centre differential: output = split * front pinion + (1 - split) * rear pinion,
+		# which sends split of the torque to the front.
+		var split: float = clampf(car.center_front_split, 0.0, 1.0)
+		var front: int = driven_carriers[0]
+		var rear: int = driven_carriers[1]
+		_input_row = _add_row(
+			OUTPUT, front, rear, 1.0, -split * final_drive, -(1.0 - split) * final_drive
+		)
+		match car.center_differential:
+			DiffType.LOCKED:
+				_add_row(front, rear, GROUND, 1.0, -1.0, 0.0)
+			DiffType.VISCOUS:
+				_set_viscous(_add_row(front, rear, GROUND, 1.0, -1.0, 0.0), car.center_viscous_coefficient)
+			DiffType.CLUTCH_LSD:
+				_add_lsd(_add_row(front, rear, GROUND, 1.0, -1.0, 0.0), _input_row, OUTPUT, car)
+	for i in _lsd_input_rows.size():
+		if _lsd_input_rows[i] == -2:
+			_lsd_input_rows[i] = _input_row
+		var carrier: int = _lsd_carriers[i]
+		var row: int = _lsd_input_rows[i]
+		if row < 0:
+			_lsd_input_coefficient.append(0.0)
+		elif carrier == OUTPUT:
+			# Centre LSD: it receives what the output shaft gives away.
+			_lsd_input_coefficient.append(-1.0)
+		elif _b[row] == carrier:
+			_lsd_input_coefficient.append(_jb[row])
+		else:
+			_lsd_input_coefficient.append(_jc[row])
+
+	for wheel_index in _wheels.size():
+		_brake_rows.append(_add_row(_wheel_body[wheel_index], GROUND, GROUND, 1.0, 0.0, 0.0))
+		_limit[_brake_rows[wheel_index]] = 0.0
+
+
+## Advances the drivetrain by h seconds. output_drive_torque acts on the
+## gearbox output shaft; brake_torques[i] is the brake capacity of wheel i.
+func step(h: float, output_drive_torque: float, brake_torques: PackedFloat64Array) -> void:
+	for i in _wheels.size():
+		_speed[_wheel_body[i]] = _wheels[i].angular_speed
+		_limit[_brake_rows[i]] = maxf(brake_torques[i], 0.0)
+	_speed[OUTPUT] += h * output_drive_torque * _inverse_inertia[OUTPUT]
+
+	# Clutch LSD capacity: preload plus a ramp on the torque entering the
+	# differential (power side when driving, coast side when braking by engine).
+	for i in _lsd_rows.size():
+		var carrier_torque: float = 0.0
+		if _lsd_input_rows[i] >= 0:
+			carrier_torque = _lsd_input_coefficient[i] * _impulse[_lsd_input_rows[i]] / h
+		var driving: bool = carrier_torque * _speed[_lsd_carriers[i]] >= 0.0
+		var ratio: float = _lsd_power[i] if driving else _lsd_coast[i]
+		_limit[_lsd_rows[i]] = _lsd_preload[i] + ratio * absf(carrier_torque)
+
+	var rows: int = _a.size()
+	for row in rows:
+		_gamma[row] = 1.0 / (_viscous[row] * h) if _viscous[row] > 0.0 else 0.0
+		var max_impulse: float = _limit[row] * h
+		_impulse[row] = clampf(_impulse[row], -max_impulse, max_impulse)
+		_apply(row, _impulse[row])
+
+	for iteration in ITERATIONS:
+		for row in rows:
+			var a: int = _a[row]
+			var b: int = _b[row]
+			var c: int = _c[row]
+			var relative: float = _ja[row] * _speed[a] + _jb[row] * _speed[b] + _jc[row] * _speed[c]
+			var delta: float = -(relative + _gamma[row] * _impulse[row]) / (_k[row] + _gamma[row])
+			var max_impulse: float = _limit[row] * h
+			var total: float = clampf(_impulse[row] + delta, -max_impulse, max_impulse)
+			delta = total - _impulse[row]
+			_impulse[row] = total
+			_speed[a] += _ja[row] * _inverse_inertia[a] * delta
+			_speed[b] += _jb[row] * _inverse_inertia[b] * delta
+			_speed[c] += _jc[row] * _inverse_inertia[c] * delta
+
+	_speed[GROUND] = 0.0
+	output_torque = _impulse[_input_row] / h if _input_row >= 0 else 0.0
+	for i in _wheels.size():
+		_wheels[i].angular_speed = _speed[_wheel_body[i]]
+
+
+func get_output_speed() -> float:
+	return _speed[OUTPUT]
+
+
+func _add_body(inertia: float) -> int:
+	_speed.append(0.0)
+	_inverse_inertia.append(1.0 / maxf(inertia, 0.0001) if inertia > 0.0 else 0.0)
+	return _speed.size() - 1
+
+
+func _add_wheel(wheel: Wheel) -> int:
+	var body: int = _add_body(wheel.inertia)
+	_wheels.append(wheel)
+	_wheel_body.append(body)
+	return body
+
+
+func _add_row(a: int, b: int, c: int, ja: float, jb: float, jc: float) -> int:
+	_a.append(a)
+	_b.append(b)
+	_c.append(c)
+	_ja.append(ja)
+	_jb.append(jb)
+	_jc.append(jc)
+	_k.append(
+		ja * ja * _inverse_inertia[a] + jb * jb * _inverse_inertia[b] + jc * jc * _inverse_inertia[c]
+	)
+	_gamma.append(0.0)
+	_viscous.append(0.0)
+	_limit.append(INF)
+	_impulse.append(0.0)
+	return _a.size() - 1
+
+
+func _set_viscous(row: int, coefficient: float) -> void:
+	_viscous[row] = maxf(coefficient, 0.001)
+
+
+func _add_wheel_coupling(
+	diff_type: int, left: int, right: int, axle_row: int, carrier: int, car: Node
+) -> void:
+	match diff_type:
+		DiffType.LOCKED:
+			_add_row(left, right, GROUND, 1.0, -1.0, 0.0)
+		DiffType.VISCOUS:
+			_set_viscous(_add_row(left, right, GROUND, 1.0, -1.0, 0.0), car.lsd_viscous_coefficient)
+		DiffType.CLUTCH_LSD:
+			# The input row is created later; -2 marks it for filling in.
+			_add_lsd(_add_row(left, right, GROUND, 1.0, -1.0, 0.0), -2, carrier, car)
+
+
+func _add_lsd(row: int, input_row: int, carrier: int, car: Node) -> void:
+	_limit[row] = 0.0
+	_lsd_rows.append(row)
+	_lsd_input_rows.append(input_row)
+	_lsd_carriers.append(carrier)
+	_lsd_preload.append(car.lsd_preload_torque)
+	_lsd_power.append(car.lsd_power_ratio)
+	_lsd_coast.append(car.lsd_coast_ratio)
+
+
+func _apply(row: int, impulse: float) -> void:
+	_speed[_a[row]] += _ja[row] * _inverse_inertia[_a[row]] * impulse
+	_speed[_b[row]] += _jb[row] * _inverse_inertia[_b[row]] * impulse
+	_speed[_c[row]] += _jc[row] * _inverse_inertia[_c[row]] * impulse

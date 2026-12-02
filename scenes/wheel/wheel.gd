@@ -123,8 +123,9 @@ extends Node3D
 @onready var _suspension_ray: RayCast3D = $SuspensionRay
 @onready var _mesh: Node3D = $Mesh
 
-var drive_torque: float = 0.0
-var brake_torque: float = 0.0
+## Spin speed in rad/s. The Drivetrain adds drive, brake and differential
+## torques; the wheel itself adds the tyre reaction and rolling resistance.
+var angular_speed: float = 0.0
 ## Anti-roll bar force set by the Car each substep; positive pushes the hub down.
 var anti_roll_force: float = 0.0
 ## World-space contact point.
@@ -143,7 +144,6 @@ var current_slip_angle: float = 0.0
 var current_longitudinal_force: float = 0.0
 var current_lateral_force: float = 0.0
 
-var _angular_speed: float = 0.0
 # Tire deflection states in metres (longitudinal, lateral).
 var _deflection_x: float = 0.0
 var _deflection_y: float = 0.0
@@ -267,11 +267,6 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 	if normal_load <= 0.0:
 		contact_point = global_position - _axis * (_hub_offset + radius)
 		aligning_torque = 0.0
-		_angular_speed = move_toward(
-			_angular_speed + drive_torque * h / safe_inertia,
-			0.0,
-			maxf(brake_torque, 0.0) * h / safe_inertia
-		)
 		_deflection_x = 0.0
 		_deflection_y = 0.0
 		_set_idle_telemetry()
@@ -325,7 +320,7 @@ func _step_tire(
 	# Integrated implicitly, so it is stable at any speed and holds the car at rest.
 	var old_x: float = _deflection_x
 	var old_y: float = _deflection_y
-	_deflection_x = (old_x + h * (_angular_speed * rolling_radius - vx)) / (1.0 + h * speed / _sigma_x)
+	_deflection_x = (old_x + h * (angular_speed * rolling_radius - vx)) / (1.0 + h * speed / _sigma_x)
 	_deflection_y = (old_y - h * vy) / (1.0 + h * speed / _sigma_y)
 
 	# Near standstill a deflection past the force peak would store spring-back
@@ -360,15 +355,15 @@ func _step_tire(
 		force.y += (1.0 - blend) * damping_y * (_deflection_y - old_y) / h
 		force = _clamp_force_ellipse(force, _d_x, _d_y)
 
-	# Wheel spin: drive torque and tyre reaction, then brake and rolling
-	# resistance, which can stop the wheel but never reverse it.
+	# Wheel spin: tyre reaction, then rolling resistance, which can stop the
+	# wheel but never reverse it.
 	var rolling_torque: float = normal_load * radius * (
 		q_sy1 + q_sy3 * speed / maxf(reference_speed, 0.1)
 	)
-	_angular_speed = move_toward(
-		_angular_speed + (drive_torque - force.x * loaded_radius) * h / safe_inertia,
+	angular_speed = move_toward(
+		angular_speed - force.x * loaded_radius * h / safe_inertia,
 		0.0,
-		(maxf(brake_torque, 0.0) + rolling_torque) * h / safe_inertia
+		rolling_torque * h / safe_inertia
 	)
 
 	aligning_torque = _aligning_trail(kappa, tan_alpha) * force.y
@@ -381,7 +376,7 @@ func _step_tire(
 
 func _process(delta: float) -> void:
 	_mesh.position = Vector3(0.0, -_hub_offset, 0.0)
-	_mesh.rotate_x(-_angular_speed * delta)
+	_mesh.rotate_x(-angular_speed * delta)
 
 
 func _set_idle_telemetry() -> void:
@@ -474,4 +469,4 @@ func _clamp_force_ellipse(force: Vector2, peak_x: float, peak_y: float) -> Vecto
 
 
 func get_angular_speed() -> float:
-	return _angular_speed
+	return angular_speed

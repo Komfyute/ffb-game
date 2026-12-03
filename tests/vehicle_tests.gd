@@ -466,9 +466,11 @@ func _test_track() -> void:
 	var wall_hits := []
 	for offset in [500.0, 2500.0]:
 		var at := curve.sample_baked_with_rotation(offset, true)
+		# The curve's own frame rolls on hills; the road is built level.
+		var right := Vector3(at.basis.x.x, 0.0, at.basis.x.z).normalized()
 		for side in [-1.0, 1.0]:
 			var origin := at.origin + Vector3.UP * 0.5
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, origin + at.basis.x * side * 20.0))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, origin + right * side * 20.0))
 			wall_hits.append(snappedf(origin.distance_to(hit.position), 0.01) if hit else -1.0)
 	var road_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(line[1000] + Vector3.UP * 5.0, line[1000] + Vector3.DOWN * 5.0))
 	var wheels_down := 0

@@ -18,9 +18,11 @@ func _run() -> void:
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var errors: Array[String] = []
 
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	for i in roundi(2.0 / dt):
 		await physics_frame
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	Input.action_press("accelerate")
 	var elapsed := 0.0

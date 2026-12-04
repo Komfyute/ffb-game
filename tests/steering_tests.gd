@@ -82,9 +82,11 @@ func _test_high_speed() -> void:
 	world.add_child(fake)
 	car.arduino = fake
 	root.add_child(world)
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	for i in roundi(2.0 / dt):
 		await physics_frame
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	Input.action_press("accelerate")
 	var elapsed := 0.0

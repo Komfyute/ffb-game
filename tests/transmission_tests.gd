@@ -1,5 +1,6 @@
 extends SceneTree
 ## Run: godot --headless --fixed-fps 60 -s res://tests/transmission_tests.gd
+## Direction-only: add -- only=direction
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
 const KMH := 3.6
@@ -28,8 +29,10 @@ func _reset() -> void:
 		car.remove_child(audio)
 		audio.free()
 	root.add_child(world)
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(2.0)
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 
 
@@ -39,7 +42,7 @@ func _wait(seconds: float) -> void:
 
 
 func _release_inputs() -> void:
-	for action in ["accelerate", "brake", "toggle_gear"]:
+	for action in ["accelerate", "brake"]:
 		Input.action_release(action)
 
 
@@ -49,13 +52,17 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	await _test_pedal_cycles(80.0, 0.8)
-	await _test_pedal_cycles(80.0, 0.2)
-	await _test_pedal_cycles(120.0, 0.8)
-	await _test_full_throttle()
-	await _test_cruise_and_kickdown()
+	var direction_only := OS.get_cmdline_user_args().has("only=direction")
+	_test_pedal_mapping()
+	if not direction_only:
+		await _test_pedal_cycles(80.0, 0.8)
+		await _test_pedal_cycles(80.0, 0.2)
+		await _test_pedal_cycles(120.0, 0.8)
+		await _test_full_throttle()
+		await _test_cruise_and_kickdown()
 	await _test_reverse()
-	await _test_shift_limits()
+	if not direction_only:
+		await _test_shift_limits()
 	_release_inputs()
 	world.queue_free()
 	await process_frame
@@ -64,7 +71,7 @@ func _run() -> void:
 			printerr("FAIL: ", error)
 		quit(1)
 	else:
-		print("Transmission tests passed")
+		print("Direction tests passed" if direction_only else "Transmission tests passed")
 		quit(0)
 
 
@@ -188,33 +195,77 @@ func _test_cruise_and_kickdown() -> void:
 		await physics_frame
 		elapsed += dt
 	_check(car.get_forward_speed() <= 0.5, "Braking test did not stop")
+	Input.action_press("accelerate")
 	await _wait(2.0)
 	_check(car.transmission_gear == 1, "Transmission did not return to first after braking to a stop")
 
 
+func _test_pedal_mapping() -> void:
+	_release_inputs()
+	var test_car := Car.new()
+	var link := ArduinoLink.new()
+	test_car.arduino = link
+	test_car.wheel_connected = true
+	link.brake = 0.6
+	test_car._read_pedals(5.0)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Reverse request must brake while moving forward")
+	test_car._read_pedals(-5.0)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Direction must not change at speed while rolling backward")
+	test_car._gear_index = 3
+	test_car._shift_timer = 0.3
+	test_car._shift_cooldown_timer = 0.8
+	test_car._shift_load = 0.7
+	test_car._read_pedals(0.1)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.6) and test_car.brake_position == 0.0, "Analog brake must drive in reverse near a stop")
+	link.throttle = 0.4
+	test_car._read_pedals(0.0)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Both pedals must hold the brake in reverse")
+	_check(test_car._gear_index == 0 and test_car._shift_timer == 0.0 and test_car._shift_cooldown_timer == 0.0 and test_car._shift_load == 0.0, "Direction change must reset shift state")
+	link.brake = 0.0
+	link.throttle = 0.4
+	test_car._read_pedals(-5.0)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.4) and test_car.throttle_position == 0.0, "Forward request must brake while moving backward")
+	test_car._read_pedals(5.0)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.4) and test_car.throttle_position == 0.0, "Direction must not change at speed while rolling forward")
+	test_car._read_pedals(-0.1)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.throttle_position, 0.4) and test_car.brake_position == 0.0, "Analog accelerator must drive forward near a stop")
+	link.brake = 0.7
+	test_car._read_pedals(0.0)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.7) and test_car.throttle_position == 0.0, "Both pedals must apply the brake without changing direction")
+	link.brake = 0.0
+	link.throttle = 0.0
+	Input.action_press("brake", 0.5)
+	test_car._read_pedals(0.0)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.5), "Keyboard input must work with a connected wheel")
+	_release_inputs()
+	test_car.free()
+	link.free()
+
+
 func _test_reverse() -> void:
 	await _reset()
-	Input.action_press("toggle_gear")
-	await _wait(0.1)
-	Input.action_release("toggle_gear")
-	_check(car.transmission_gear == -1, "Could not select reverse while stopped")
 	Input.action_press("accelerate")
-	await _wait(3.0)
-	var speed := car.get_forward_speed() * KMH
-	_check(speed < -5.0 and car.transmission_gear == -1, "Reverse did not drive backward in reverse gear")
-	Input.action_press("toggle_gear")
-	await _wait(0.1)
-	Input.action_release("toggle_gear")
-	_check(car.transmission_gear == -1, "Direction changed while moving backward")
+	await _wait(2.0)
+	_check(car.get_forward_speed() > 2.0, "Forward acceleration failed")
 	Input.action_release("accelerate")
 	Input.action_press("brake")
-	await _wait(4.0)
-	_check(absf(car.get_forward_speed()) < 1.0, "Reverse braking did not stop the car")
-	Input.action_press("toggle_gear")
 	await _wait(0.1)
-	Input.action_release("toggle_gear")
-	_check(car.transmission_gear == 1, "Could not select forward after stopping")
-	print("reverse: %.1f km/h after 3s; moving direction change blocked" % speed)
+	_check(car.get_forward_speed() > 0.15 and car.transmission_gear > 0 and car.brake_position > 0.0, "Reverse request did not brake while moving forward")
+	var elapsed := 0.0
+	while car.get_forward_speed() > -2.0 and elapsed < 10.0:
+		await physics_frame
+		elapsed += dt
+	_check(car.get_forward_speed() < -2.0 and car.transmission_gear == -1, "Holding brake did not switch to reverse and drive backward")
+	Input.action_release("brake")
+	Input.action_press("accelerate")
+	await _wait(0.1)
+	_check(car.get_forward_speed() < -0.15 and car.transmission_gear == -1 and car.brake_position > 0.0, "Forward request did not brake while moving backward")
+	elapsed = 0.0
+	while car.get_forward_speed() < 2.0 and elapsed < 10.0:
+		await physics_frame
+		elapsed += dt
+	_check(car.get_forward_speed() > 2.0 and car.transmission_gear > 0, "Holding accelerator did not switch to forward and drive forward")
+	print("automatic direction changes: forward -> reverse -> forward")
 
 
 func _test_shift_limits() -> void:

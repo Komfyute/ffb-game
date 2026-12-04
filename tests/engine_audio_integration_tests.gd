@@ -26,8 +26,10 @@ func _run() -> void:
 	effects.effect_started.connect(func(kind: StringName, _stream: AudioStream): events.append(kind))
 	root.add_child(world)
 
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _ticks(120)
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	_check(audio._running and audio._idle_player.playing, "Default idle loop did not start")
 	_check(audio._limiter_player.playing, "Default limiter loop did not start")

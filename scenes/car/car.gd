@@ -2,6 +2,10 @@ class_name Car
 extends RigidBody3D
 
 
+const DIRECTION_CHANGE_SPEED := 0.15 # m/s
+const PEDAL_DEADZONE := 0.02
+
+
 @export_category("Brakes")
 ## Total service-brake torque of all four brakes at full pedal, in N*m.
 @export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 6000.0
@@ -140,7 +144,7 @@ var crank_torque: float = 0.0
 var transmission_gear: int = 1
 ## Lock-up clutch engagement, 0..1.
 var lockup_amount: float = 0.0
-## Pedal positions after the brake-over-throttle rule, 0..1.
+## Effective engine throttle and service brake after direction selection, 0..1.
 var throttle_position: float = 0.0
 var brake_position: float = 0.0
 ## Brake torque capacity of each wheel (N*m), in get_wheels() order.
@@ -170,7 +174,6 @@ var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 var _shift_load: float = 0.0
-var _last_buttons: int = 0
 ## Local derivative of road-wheel angle with respect to linear steering input.
 var _steering_sensitivity: float = 1.0
 
@@ -216,7 +219,7 @@ func _physics_process(delta: float) -> void:
 	var forward_speed: float = get_forward_speed()
 	wheel_connected = arduino != null and arduino.is_receiving()
 
-	_read_pedals_and_buttons(forward_speed)
+	_read_pedals(forward_speed)
 	_update_steering(forward_speed, delta)
 	for wheel in _wheels:
 		wheel.prepare()
@@ -250,30 +253,44 @@ func is_shifting() -> bool:
 	return _shift_timer > 0.0
 
 
-## W = throttle, S = service brake, F = forward/reverse. The Arduino pedals add
-## to the keys and its button 0 works like F.
-func _read_pedals_and_buttons(forward_speed: float) -> void:
-	var throttle: float = Input.get_action_strength("accelerate")
-	var brake: float = Input.get_action_strength("brake")
-	var toggle: bool = Input.is_action_just_pressed("toggle_gear")
+## W / accelerator requests forward, S / brake requests reverse. A request
+## opposite to the car's motion brakes first; both pedals together also brake.
+func _read_pedals(forward_speed: float) -> void:
+	var forward: float = Input.get_action_strength("accelerate")
+	var reverse: float = Input.get_action_strength("brake")
 	if wheel_connected:
-		throttle = arduino.throttle
-		brake = maxf(brake, arduino.brake)
-		toggle = toggle or ((arduino.buttons & 1) == 1 and (_last_buttons & 1) == 0)
-		_last_buttons = arduino.buttons
-	# Forward/reverse changes only while nearly stopped.
-	if toggle and absf(forward_speed) < 1.0:
-		_direction = -_direction
+		forward = maxf(forward, arduino.throttle)
+		reverse = maxf(reverse, arduino.brake)
+
+	throttle_position = 0.0
+	brake_position = 0.0
+	var requested_direction: int = 0
+	if reverse > PEDAL_DEADZONE:
+		if forward > PEDAL_DEADZONE or forward_speed > DIRECTION_CHANGE_SPEED:
+			brake_position = reverse
+		else:
+			requested_direction = -1
+			throttle_position = reverse
+	elif forward > PEDAL_DEADZONE:
+		if forward_speed < -DIRECTION_CHANGE_SPEED:
+			brake_position = forward
+		else:
+			requested_direction = 1
+			throttle_position = forward
+
+	if requested_direction != 0 and requested_direction != _direction:
+		# Do not engage the opposite gear at speed, even if the car is already
+		# rolling in the requested direction (for example, on a slope).
+		if absf(forward_speed) > DIRECTION_CHANGE_SPEED:
+			brake_position = throttle_position
+			throttle_position = 0.0
+			return
+		_direction = requested_direction
 		_gear_index = 0
 		_shift_timer = 0.0
 		_shift_cooldown_timer = 0.0
 		_shift_load = 0.0
 		transmission_gear = _direction
-	# The brake has priority.
-	if brake > 0.02:
-		throttle = 0.0
-	throttle_position = throttle
-	brake_position = brake
 
 
 ## Speed-dependent steering applies to both the physical wheel and keyboard.

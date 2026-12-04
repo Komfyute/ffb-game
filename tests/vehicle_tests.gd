@@ -55,9 +55,11 @@ func _reset(overrides: Dictionary = {}, left_friction: float = -1.0) -> void:
 		for wheel_name in ["FL", "RL"]:
 			_car.get_node(wheel_name).set("friction", left_friction)
 	add_child(_world)
-	# Hold the brake while the car settles, so an automatic does not creep away.
+	# Both pedals hold the service brake while the car settles.
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(2.0)
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 
 
@@ -128,6 +130,7 @@ func _test_tire_curve() -> void:
 
 
 func _test_settle() -> void:
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(2.0)
 	var loads := {}
@@ -148,6 +151,7 @@ func _test_settle() -> void:
 
 func _test_heave() -> void:
 	# Push the body down and watch it ring: frequency and damping of heave.
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	var y0 := _car.global_position.y
 	_car.apply_central_impulse(Vector3.DOWN * _car.mass * 0.4)
@@ -219,10 +223,12 @@ func _test_engine() -> void:
 		return
 	# Idle in drive against the brakes, then full throttle against the brakes
 	# (converter stall speed), then the throttle response after release.
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(3.0)
 	var idle_rpm: float = _car.engine_rpm
 	var idle_kpa: float = _car.engine.manifold_pressure / 1000.0
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	# Brake has priority over throttle in car.gd, so hold the car with the
 	# handbrake-like trick of zero gear: stop the wheels by freezing the body.
@@ -364,6 +370,7 @@ func _test_slope() -> void:
 		PhysicsServer3D.AREA_PARAM_GRAVITY_VECTOR,
 		Vector3(0.0, -cos(grade), -sin(grade))
 	)
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(1.0)
 	var start := _car.global_position
@@ -371,6 +378,7 @@ func _test_slope() -> void:
 	_report("slope", {
 		"creep_m_5s": snappedf((_car.global_position - start).length(), 0.0001),
 	})
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	PhysicsServer3D.area_set_param(
 		get_viewport().find_world_3d().space,
@@ -380,12 +388,9 @@ func _test_slope() -> void:
 
 
 func _test_reverse() -> void:
-	Input.action_press("toggle_gear")
-	await _ticks(2)
-	Input.action_release("toggle_gear")
-	Input.action_press("accelerate")
+	Input.action_press("brake")
 	await _wait(3.0)
-	Input.action_release("accelerate")
+	Input.action_release("brake")
 	_report("reverse", {"kmh_after_3s": snappedf(_car.get_forward_speed() * KMH, 0.1)})
 
 
@@ -457,8 +462,10 @@ func _test_track() -> void:
 	for i in int(length):
 		line.append(curve.sample_baked(length * i / int(length)))
 	var n := line.size()
+	Input.action_press("accelerate")
 	Input.action_press("brake")
 	await _wait(2.0)
+	Input.action_release("accelerate")
 	Input.action_release("brake")
 	var start_heading := (-_car.global_basis.z).dot((line[0] - line[n - 15]).normalized())
 	# Rays from the centre line to both guardrails, and down onto the road.

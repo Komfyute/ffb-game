@@ -41,6 +41,7 @@ func _draw() -> void:
 
 	_draw_pedal(Vector2(248.0, 24.0), car.throttle_position, DrivingHud.GREEN, "THR")
 	_draw_pedal(Vector2(286.0, 24.0), car.brake_position, DrivingHud.RED, "BRK")
+	_draw_steering(car)
 	_draw_force(car)
 
 
@@ -70,6 +71,19 @@ func _draw_pedal(origin: Vector2, amount: float, color: Color, label: String) ->
 	var height: float = bar.size.y * clampf(amount, 0.0, 1.0)
 	draw_rect(Rect2(bar.position + Vector2(0.0, bar.size.y - height), Vector2(bar.size.x, height)), color)
 	draw_string(font, bar.position + Vector2(-8.0, bar.size.y + 16.0), label, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x + 16.0, 11, DrivingHud.DIM)
+
+
+## Steering input, centred at zero, full width = full lock (steering left fills
+## to the left, like the FFB bar below it).
+func _draw_steering(car: Car) -> void:
+	var full_lock: float = maxf(car.max_steering_angle_degrees * car.steering_ratio, 1.0)
+	var norm: float = clampf(car.get_handwheel_degrees() / full_lock, -1.0, 1.0)
+	var bar := Rect2(Vector2(16.0, size.y - 56.0), Vector2(size.x - 32.0, 8.0))
+	var mid: float = bar.position.x + bar.size.x * 0.5
+	var amount: float = -norm * bar.size.x * 0.5
+	draw_rect(bar, DrivingHud.GRID)
+	draw_rect(Rect2(Vector2(minf(mid, mid + amount), bar.position.y), Vector2(absf(amount), bar.size.y)), DrivingHud.BLUE)
+	draw_line(Vector2(mid, bar.position.y - 3.0), Vector2(mid, bar.end.y + 3.0), DrivingHud.DIM, 1.0)
 
 
 ## Steering wheel torque from the road, centred at zero, full width = full scale.

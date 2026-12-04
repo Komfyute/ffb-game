@@ -11,39 +11,39 @@ extends Node3D
 @export var flipped: bool = false
 @export var is_steer: bool = false
 @export var is_drive: bool = false
-@export var radius: float = 0.3
+@export var radius: float = 0.315
 
 @export_category("Suspension")
 ## Total wheel travel along the node's -Y axis, from full bump to full droop (m).
-@export var length: float = 0.2
+@export var length: float = 0.21
 ## Spring wheel rate in N/m.
-@export var stiffness: float = 25000.0
+@export var stiffness: float = 27000.0
 ## Spring force at full droop in N (spring preload).
-@export var spring_preload: float = 1700.0
+@export var spring_preload: float = 2250.0
 ## Damper rate for compression (bump) and extension (rebound) below the knee, N*s/m.
-@export var bump_damping: float = 1800.0
-@export var rebound_damping: float = 3600.0
+@export var bump_damping: float = 1700.0
+@export var rebound_damping: float = 3200.0
 ## Above this shaft speed (m/s) the damper blows off to a softer slope.
-@export var damper_knee_speed: float = 0.13
-@export var damper_high_speed_ratio: float = 0.4
+@export var damper_knee_speed: float = 0.15
+@export var damper_high_speed_ratio: float = 0.35
 ## The rubber bump stop starts this far before full bump (m).
-@export var bump_stop_gap: float = 0.03
+@export var bump_stop_gap: float = 0.04
 ## Bump stop rate at first contact; it rises linearly with compression (N/m).
-@export var bump_stop_stiffness: float = 60000.0
+@export var bump_stop_stiffness: float = 50000.0
 ## Height above the contact patch where tire forces enter the body (roll and
 ## pitch centre height of the suspension geometry), in m.
-@export var roll_center_height: float = 0.08
+@export var roll_center_height: float = 0.07
 
 @export_category("Hub and Tire Carcass")
 ## Mass that moves with the wheel: wheel, tire, brake, upright (kg).
-@export var unsprung_mass: float = 40.0
+@export var unsprung_mass: float = 38.0
 ## Radial (vertical) tire stiffness in N/m and damping in N*s/m.
-@export var tire_vertical_stiffness: float = 200000.0
-@export var tire_vertical_damping: float = 150.0
+@export var tire_vertical_stiffness: float = 220000.0
+@export var tire_vertical_damping: float = 160.0
 
 @export_category("Wheel Rotational Dynamics")
 ## Wheel/tire rotational inertia in kg*m^2.
-@export var inertia: float = 1.2
+@export var inertia: float = 0.95
 
 @export_category("Tire - Magic Formula 5.2")
 ## Pacejka Magic Formula 5.2 coefficients. Defaults are the 205/60R15 91V
@@ -51,8 +51,9 @@ extends Node3D
 ## ply-steer and conicity shifts left out so left and right tyres match.
 ## Lateral signs are flipped from ISO so a positive slip angle gives a
 ## positive force along the wheel's right-hand axis.
-## Road friction multiplier (lambda_mu): 1.0 dry asphalt, about 0.7 wet, 0.3 snow.
-@export var friction: float = 1.0
+## Road friction multiplier (lambda_mu): 1.0 dry racing slick, about 0.9 dry
+## all-season, 0.7 wet, 0.3 snow.
+@export var friction: float = 0.9
 ## Nominal load Fz0 of the coefficient set (N).
 @export var nominal_load: float = 4000.0
 @export_group("Longitudinal")
@@ -97,7 +98,7 @@ extends Node3D
 @export var q_ez4: float = 0.174
 @export_group("Rolling Resistance and Radius")
 ## Rolling resistance coefficient (MF q_sy1) and its speed term (q_sy3 at V0).
-@export var q_sy1: float = 0.01
+@export var q_sy1: float = 0.011
 @export var q_sy3: float = 0.0
 @export var reference_speed: float = 16.67
 ## Effective rolling radius parameters (MF 6.1 sample.tir values).
@@ -109,8 +110,8 @@ extends Node3D
 @export_category("Tire - Transient Slip")
 ## Tread carcass stiffness in N/m. The relaxation length is slip stiffness
 ## divided by carcass stiffness, so it changes with load like a real tyre.
-@export var longitudinal_carcass_stiffness: float = 435000.0
-@export var lateral_carcass_stiffness: float = 166500.0
+@export var longitudinal_carcass_stiffness: float = 400000.0
+@export var lateral_carcass_stiffness: float = 160000.0
 ## Below this speed (m/s) carcass damping is blended in so the wheel does not
 ## ring on its tyre spring at standstill.
 @export var low_speed_damping_speed: float = 2.0

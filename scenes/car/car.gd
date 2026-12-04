@@ -8,27 +8,27 @@ const PEDAL_DEADZONE := 0.02
 
 @export_category("Brakes")
 ## Total service-brake torque of all four brakes at full pedal, in N*m.
-@export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 6000.0
+@export_range(0.0, 40000.0, 10.0) var max_brake_torque: float = 4500.0
 ## Share of the brake torque on the front axle.
-@export_range(0.0, 1.0, 0.01) var brake_front_bias: float = 0.65
+@export_range(0.0, 1.0, 0.01) var brake_front_bias: float = 0.64
 ## Anti-lock brakes, see _update_brake_torques().
 @export var abs_enabled: bool = true
 @export_range(0.01, 0.5, 0.01) var abs_slip_ratio: float = 0.12
-@export_range(0.01, 0.5, 0.01) var abs_release_time: float = 0.1
-@export_range(0.01, 1.0, 0.01) var abs_apply_time: float = 0.2
+@export_range(0.01, 0.5, 0.01) var abs_release_time: float = 0.15
+@export_range(0.01, 1.0, 0.01) var abs_apply_time: float = 0.3
 
 @export_category("Engine")
 ## Brake torque at wide-open throttle. X = rpm / redline, Y = torque in N*m.
 @export var engine_torque_curve: Curve = preload("res://resources/engine_torque.tres")
-@export_range(500.0, 2500.0, 50.0) var engine_idle_rpm: float = 800.0
-@export_range(2000.0, 12000.0, 100.0) var engine_redline_rpm: float = 6500.0
+@export_range(500.0, 2500.0, 50.0) var engine_idle_rpm: float = 750.0
+@export_range(2000.0, 12000.0, 100.0) var engine_redline_rpm: float = 6700.0
 ## Crankshaft, flywheel and converter impeller inertia (kg*m^2).
-@export_range(0.05, 2.0, 0.01) var engine_inertia: float = 0.2
-@export_range(0.5, 8.0, 0.1) var engine_displacement_liters: float = 2.4
+@export_range(0.05, 2.0, 0.01) var engine_inertia: float = 0.18
+@export_range(0.5, 8.0, 0.1) var engine_displacement_liters: float = 2.0
 @export_range(20.0, 120.0, 1.0) var throttle_diameter_mm: float = 60.0
 @export_range(0.3, 1.0, 0.01) var throttle_discharge_coefficient: float = 0.8
 @export_range(0.5, 10.0, 0.1) var intake_manifold_volume_liters: float = 3.0
-@export_range(0.5, 1.1, 0.01) var volumetric_efficiency: float = 0.9
+@export_range(0.5, 1.1, 0.01) var volumetric_efficiency: float = 0.92
 ## Friction torque = static + linear * w + quadratic * w^2 (w in rad/s).
 @export_range(0.0, 50.0, 0.5) var engine_friction_static: float = 12.0
 @export_range(0.0, 0.2, 0.001) var engine_friction_linear: float = 0.02
@@ -39,7 +39,7 @@ const PEDAL_DEADZONE := 0.02
 ## turbine stopped (stall speed).
 @export_range(1000.0, 4000.0, 50.0) var converter_stall_rpm: float = 2200.0
 ## Torque multiplication with the turbine stopped.
-@export_range(1.0, 3.0, 0.05) var converter_stall_torque_ratio: float = 2.0
+@export_range(1.0, 3.0, 0.05) var converter_stall_torque_ratio: float = 1.9
 ## Speed ratio where the stator freewheels and multiplication ends.
 @export_range(0.5, 0.98, 0.01) var converter_coupling_point: float = 0.85
 ## Capacity when the wheels drive the engine, relative to drive.
@@ -48,44 +48,50 @@ const PEDAL_DEADZONE := 0.02
 @export_range(0.005, 0.5, 0.005) var turbine_inertia: float = 0.05
 ## Lock-up clutch: engages from this gear up once the converter is coupled.
 @export_range(1, 10, 1) var lockup_min_gear: int = 3
-@export_range(0.0, 1000.0, 10.0) var lockup_capacity: float = 400.0
+@export_range(0.0, 1000.0, 10.0) var lockup_capacity: float = 300.0
 
 @export_category("Transmission")
 ## Forward gear ratios, from first gear to top gear.
-@export var forward_gear_ratios: PackedFloat32Array = PackedFloat32Array([3.50, 2.10, 1.40, 1.00, 0.80])
-@export_range(1.0, 6.0, 0.05) var reverse_gear_ratio: float = 3.20
-@export_range(1.0, 6.0, 0.05) var final_drive_ratio: float = 3.42
+@export var forward_gear_ratios: PackedFloat32Array = PackedFloat32Array([3.80, 2.20, 1.50, 1.15, 0.90, 0.70])
+@export_range(1.0, 6.0, 0.05) var reverse_gear_ratio: float = 3.50
+@export_range(1.0, 6.0, 0.05) var final_drive_ratio: float = 3.40
 ## Gear mesh efficiency of the gearbox (losses scale with transmitted torque).
-@export_range(0.5, 1.0, 0.01) var drivetrain_efficiency: float = 0.90
+@export_range(0.5, 1.0, 0.01) var drivetrain_efficiency: float = 0.92
 ## Upshift and downshift turbine speeds at full throttle and at light throttle.
-@export_range(1000.0, 12000.0, 50.0) var shift_up_rpm: float = 5800.0
+@export_range(1000.0, 12000.0, 50.0) var shift_up_rpm: float = 6000.0
 @export_range(1000.0, 12000.0, 50.0) var shift_up_rpm_light: float = 2200.0
-@export_range(500.0, 8000.0, 50.0) var shift_down_rpm: float = 3000.0
+@export_range(500.0, 8000.0, 50.0) var shift_down_rpm: float = 2500.0
 @export_range(500.0, 8000.0, 50.0) var shift_down_rpm_light: float = 1100.0
 ## Time for the oncoming clutch to reach full capacity.
-@export_range(0.05, 1.5, 0.05) var shift_duration: float = 0.4
+@export_range(0.05, 1.5, 0.05) var shift_duration: float = 0.45
 ## Minimum time between successive automatic gear changes.
 @export_range(0.1, 3.0, 0.05) var shift_cooldown: float = 1.0
 ## Time for the upshift load memory to fall from full to zero throttle.
-@export_range(0.1, 10.0, 0.1) var shift_load_release_time: float = 3.0
+@export_range(0.1, 10.0, 0.1) var shift_load_release_time: float = 2.5
 ## Torque capacity of an engaged gear clutch, at the gearbox input (N*m).
-@export_range(100.0, 3000.0, 10.0) var gear_clutch_capacity: float = 700.0
+@export_range(100.0, 3000.0, 10.0) var gear_clutch_capacity: float = 550.0
+
+@export_category("Pedals")
+## Throttle response: the pedal eases the throttle toward its demand at this
+## fraction per second (like a real cable / throttle-by-wire), so a keyboard
+## key press ramps in instead of switching straight from 0 to full throttle.
+@export_range(0.5, 50.0, 0.5) var throttle_response: float = 5.0
 
 @export_category("Drivetrain")
 ## Each axle whose two wheels have is_drive set gets a differential; with two
 ## driven axles a centre differential splits the torque between them.
 @export var front_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
-@export var rear_differential: Drivetrain.DiffType = Drivetrain.DiffType.CLUTCH_LSD
-@export var center_differential: Drivetrain.DiffType = Drivetrain.DiffType.VISCOUS
+@export var rear_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
+@export var center_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
 ## Fraction of the drive torque the centre differential sends to the front axle.
 @export_range(0.0, 1.0, 0.01) var center_front_split: float = 0.5
 ## Viscous coupling torque per rad/s of speed difference (centre / axles).
-@export_range(0.0, 500.0, 1.0) var center_viscous_coefficient: float = 30.0
-@export_range(0.0, 500.0, 1.0) var lsd_viscous_coefficient: float = 20.0
+@export_range(0.0, 500.0, 1.0) var center_viscous_coefficient: float = 0.0
+@export_range(0.0, 500.0, 1.0) var lsd_viscous_coefficient: float = 0.0
 ## Clutch LSD: locking torque = preload + ratio * torque into the differential.
-@export_range(0.0, 1000.0, 1.0) var lsd_preload_torque: float = 50.0
-@export_range(0.0, 2.0, 0.01) var lsd_power_ratio: float = 0.3
-@export_range(0.0, 2.0, 0.01) var lsd_coast_ratio: float = 0.15
+@export_range(0.0, 1000.0, 1.0) var lsd_preload_torque: float = 0.0
+@export_range(0.0, 2.0, 0.01) var lsd_power_ratio: float = 0.0
+@export_range(0.0, 2.0, 0.01) var lsd_coast_ratio: float = 0.0
 ## Gearbox output shaft and propeller shaft inertia, at output speed (kg*m^2).
 @export_range(0.001, 1.0, 0.001) var output_shaft_inertia: float = 0.05
 ## Differential carrier and ring gear inertia, at carrier speed (kg*m^2).
@@ -99,34 +105,34 @@ const PEDAL_DEADZONE := 0.02
 @export_range(1, 32, 1) var substeps: int = 4
 
 @export_category("Aerodynamics")
-## Drag coefficient times frontal area, in m^2 (a compact car is about 0.65).
-@export_range(0.0, 3.0, 0.01) var drag_area: float = 0.65
+## Drag coefficient times frontal area, in m^2 (a mid-size sedan is about 0.68).
+@export_range(0.0, 3.0, 0.01) var drag_area: float = 0.68
 @export_range(0.0, 2.0, 0.001) var air_density: float = 1.225
 
 @export_category("Anti-roll Bars")
 ## Anti-roll bar rate at the wheels, in N per metre of left/right travel difference.
-@export_range(0.0, 100000.0, 100.0) var front_anti_roll_stiffness: float = 12000.0
-@export_range(0.0, 100000.0, 100.0) var rear_anti_roll_stiffness: float = 6000.0
+@export_range(0.0, 100000.0, 100.0) var front_anti_roll_stiffness: float = 9000.0
+@export_range(0.0, 100000.0, 100.0) var rear_anti_roll_stiffness: float = 3500.0
 
 @export_category("Steering")
 ## Steering wheel and pedals on an Arduino. While it sends data, its wheel
 ## steers directly and its pedals add to the keyboard.
 @export var arduino: ArduinoLink
-@export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 32.0
+@export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 36.0
 ## Steering wheel angle / road wheel angle.
-@export_range(5.0, 25.0, 0.1) var steering_ratio: float = 14.0
+@export_range(5.0, 25.0, 0.1) var steering_ratio: float = 15.5
 ## Mechanical trail from caster (m); adds to the tyre pneumatic trail.
-@export_range(0.0, 0.1, 0.001) var caster_trail: float = 0.02
+@export_range(0.0, 0.1, 0.001) var caster_trail: float = 0.025
 ## Share of the kingpin torque taken by power steering.
-@export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.75
+@export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.85
 ## Speed in m/s at which the steering angle reaches high_speed_steering_ratio.
-@export_range(1.0, 100.0, 1.0) var steering_reduction_speed: float = 30.0
+@export_range(1.0, 100.0, 1.0) var steering_reduction_speed: float = 35.0
 ## Remaining steering fraction at steering_reduction_speed; it keeps decreasing above it.
-@export_range(0.1, 1.0, 0.01) var high_speed_steering_ratio: float = 0.28
+@export_range(0.1, 1.0, 0.01) var high_speed_steering_ratio: float = 0.30
 ## Reduces sensitivity near the centre as speed increases; 0 keeps a linear input.
-@export_range(0.0, 0.9, 0.05) var high_speed_steering_curve: float = 0.55
+@export_range(0.0, 0.9, 0.05) var high_speed_steering_curve: float = 0.60
 ## Maximum keyboard steering-angle change in radians per second.
-@export_range(0.1, 20.0, 0.1) var steering_response: float = 5.0
+@export_range(0.1, 20.0, 0.1) var steering_response: float = 4.0
 
 
 var drivetrain: Drivetrain
@@ -219,7 +225,7 @@ func _physics_process(delta: float) -> void:
 	var forward_speed: float = get_forward_speed()
 	wheel_connected = arduino != null and arduino.is_receiving()
 
-	_read_pedals(forward_speed)
+	_read_pedals(forward_speed, delta)
 	_update_steering(forward_speed, delta)
 	for wheel in _wheels:
 		wheel.prepare()
@@ -254,43 +260,64 @@ func is_shifting() -> bool:
 
 
 ## W / accelerator requests forward, S / brake requests reverse. A request
-## opposite to the car's motion brakes first; both pedals together also brake.
-func _read_pedals(forward_speed: float) -> void:
+## opposite to the car's motion brakes first; holding both pedals together
+## applies the throttle and the brake at once (left-foot / power braking) while
+## keeping the current direction. Pressing the throttle eases it in at
+## throttle_response (like a real cable or throttle-by-wire), so a keyboard
+## press ramps in rather than switching straight from 0 to full throttle;
+## releasing follows the pedal at once. The brakes stay immediate.
+func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 	var forward: float = Input.get_action_strength("accelerate")
 	var reverse: float = Input.get_action_strength("brake")
 	if wheel_connected:
 		forward = maxf(forward, arduino.throttle)
 		reverse = maxf(reverse, arduino.brake)
 
-	throttle_position = 0.0
-	brake_position = 0.0
+	var forward_pressed: bool = forward > PEDAL_DEADZONE
+	var brake_pressed: bool = reverse > PEDAL_DEADZONE
+	var demand_throttle: float = 0.0
+	var demand_brake: float = 0.0
 	var requested_direction: int = 0
-	if reverse > PEDAL_DEADZONE:
-		if forward > PEDAL_DEADZONE or forward_speed > DIRECTION_CHANGE_SPEED:
-			brake_position = reverse
-		else:
-			requested_direction = -1
-			throttle_position = reverse
-	elif forward > PEDAL_DEADZONE:
+	if forward_pressed and brake_pressed:
+		# Both pedals: accelerate and brake together, keeping the current direction.
+		demand_throttle = forward
+		demand_brake = reverse
+	elif forward_pressed:
 		if forward_speed < -DIRECTION_CHANGE_SPEED:
-			brake_position = forward
+			demand_brake = forward
 		else:
 			requested_direction = 1
-			throttle_position = forward
+			demand_throttle = forward
+	elif brake_pressed:
+		if forward_speed > DIRECTION_CHANGE_SPEED:
+			demand_brake = reverse
+		else:
+			requested_direction = -1
+			demand_throttle = reverse
 
 	if requested_direction != 0 and requested_direction != _direction:
 		# Do not engage the opposite gear at speed, even if the car is already
 		# rolling in the requested direction (for example, on a slope).
 		if absf(forward_speed) > DIRECTION_CHANGE_SPEED:
-			brake_position = throttle_position
-			throttle_position = 0.0
-			return
-		_direction = requested_direction
-		_gear_index = 0
-		_shift_timer = 0.0
-		_shift_cooldown_timer = 0.0
-		_shift_load = 0.0
-		transmission_gear = _direction
+			demand_brake = demand_throttle
+			demand_throttle = 0.0
+		else:
+			_direction = requested_direction
+			_gear_index = 0
+			_shift_timer = 0.0
+			_shift_cooldown_timer = 0.0
+			_shift_load = 0.0
+			transmission_gear = _direction
+
+	# Ease the throttle in like a real pedal: a key press ramps toward the demand
+	# over time instead of jumping straight from 0 to full throttle. Releasing
+	# follows the pedal at once, so lifting off keeps the drivetrain behaviour
+	# identical to the pedal.
+	if demand_throttle > throttle_position:
+		throttle_position = minf(demand_throttle, throttle_position + throttle_response * delta)
+	else:
+		throttle_position = demand_throttle
+	brake_position = demand_brake
 
 
 ## Speed-dependent steering applies to both the physical wheel and keyboard.

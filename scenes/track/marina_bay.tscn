@@ -254,24 +254,7 @@ material = SubResource("StandardMaterial3D_rail")
 
 [node name="Car" parent="." unique_id=66668385 node_paths=PackedStringArray("arduino") instance=ExtResource("1_car")]
 transform = Transform3D(0.9915703, 0, 0.12956996, 0, 1, 0, -0.12956996, 0, 0.9915703, 1.928, 0.1, 14.728)
-mass = 1500.0
-engine_redline_rpm = 6500.0
-engine_displacement_liters = 2.4
-throttle_diameter_mm = 60.0
-intake_manifold_volume_liters = 3.0
-converter_stall_rpm = 2200.0
-lockup_capacity = 400.0
-forward_gear_ratios = null
-final_drive_ratio = 3.42
-shift_up_rpm = 5800.0
-shift_up_rpm_light = 2200.0
-shift_down_rpm = 3000.0
-shift_duration = 0.4
-gear_clutch_capacity = 700.0
-front_anti_roll_stiffness = 12000.0
-rear_anti_roll_stiffness = 6000.0
 arduino = NodePath("../ArduinoLink")
-max_steering_angle_degrees = 40.0
 
 [node name="ArduinoLink" type="Node" parent="." unique_id=1409858486]
 script = ExtResource("3_ardu")

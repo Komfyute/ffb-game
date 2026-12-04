@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run from the project folder:
-## godot --headless --fixed-fps 60 -s res://tests/sport_setup_tests.gd
+## godot --headless --fixed-fps 60 -s res://tests/passenger_setup_tests.gd
 
 
 func _initialize() -> void:
@@ -27,7 +27,7 @@ func _run() -> void:
 	Input.action_press("accelerate")
 	var elapsed := 0.0
 	var max_rpm := 0.0
-	while car.get_forward_speed() * 3.6 < 100.0 and elapsed < 10.0:
+	while car.get_forward_speed() * 3.6 < 100.0 and elapsed < 15.0:
 		await physics_frame
 		elapsed += dt
 		max_rpm = maxf(max_rpm, car.engine_rpm)
@@ -37,8 +37,8 @@ func _run() -> void:
 	var acceleration_time := elapsed
 	if car.get_forward_speed() * 3.6 < 100.0:
 		errors.append("Failed to reach 100 km/h")
-	elif acceleration_time < 3.5 or acceleration_time > 6.5:
-		errors.append("0–100 km/h time is outside the sport setup range: %.2f s" % acceleration_time)
+	elif acceleration_time < 8.5 or acceleration_time > 12.5:
+		errors.append("0–100 km/h time is outside the passenger car setup range: %.2f s" % acceleration_time)
 	if max_rpm > car.engine_redline_rpm + 400.0:
 		errors.append("Engine RPM overshot the redline by over 400 RPM")
 
@@ -50,7 +50,7 @@ func _run() -> void:
 		await physics_frame
 		elapsed += dt
 	var braking_distance := (car.global_position - start_position).length()
-	if car.get_forward_speed() > 0.05 or braking_distance < 25.0 or braking_distance > 55.0:
+	if car.get_forward_speed() > 0.05 or braking_distance < 32.0 or braking_distance > 55.0:
 		errors.append("Unexpected 100–0 km/h braking distance: %.2f m" % braking_distance)
 	Input.action_release("brake")
 
@@ -61,6 +61,6 @@ func _run() -> void:
 			printerr("FAIL: ", error)
 		quit(1)
 		return
-	print("Sport setup tests passed: 0–100 %.2f s, 100–0 %.2f m, max %.0f RPM" % [
+	print("Passenger car setup tests passed: 0–100 %.2f s, 100–0 %.2f m, max %.0f RPM" % [
 		acceleration_time, braking_distance, max_rpm])
 	quit()

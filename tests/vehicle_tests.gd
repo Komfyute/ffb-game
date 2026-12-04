@@ -221,15 +221,11 @@ func _test_engine() -> void:
 	if not "engine" in _car:
 		_report("engine", {"skipped": "no engine model"})
 		return
-	# Idle in drive against the brakes, then full throttle against the brakes
-	# (converter stall speed), then the throttle response after release.
-	Input.action_press("accelerate")
-	Input.action_press("brake")
+	# Idle in drive (no pedal), then full throttle against the brakes (converter
+	# stall speed) with the body frozen, then the throttle response after release.
 	await _wait(3.0)
 	var idle_rpm: float = _car.engine_rpm
 	var idle_kpa: float = _car.engine.manifold_pressure / 1000.0
-	Input.action_release("accelerate")
-	Input.action_release("brake")
 	# Brake has priority over throttle in car.gd, so hold the car with the
 	# handbrake-like trick of zero gear: stop the wheels by freezing the body.
 	_car.freeze = true

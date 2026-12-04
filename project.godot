@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="FFB Game"
-run/main_scene="res://scenes/track/marina_bay.tscn"
+run/main_scene="res://scenes/menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://scripts/game_manager.gd"
 
 [display]
 

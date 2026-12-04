@@ -139,6 +139,11 @@ var drivetrain: Drivetrain
 var engine: CarEngine
 
 # Telemetry, updated every physics tick (read by the HUD and the tests).
+## When false the car keeps simulating (suspension, engine idle) but ignores all
+## pedal and steering input and holds the brakes. Used to hold the car still on
+## the briefing screen without pausing physics (pausing let the chassis drop and
+## bounce when the lesson started).
+var controls_enabled: bool = true
 ## True while the Arduino sends steering wheel and pedal data.
 var wheel_connected: bool = false
 var engine_rpm: float = 800.0
@@ -164,6 +169,9 @@ var steering_angle: float = 0.0
 var steering_feedback_torque: float = 0.0
 ## Microseconds spent in the last _physics_process call (profiling aid).
 var step_usec: int = 0
+## Derived handling state (slip, grip use, under/oversteer, ...), refreshed each
+## physics tick for the HUD and driving lessons.
+var telemetry: VehicleTelemetry
 
 # Wheels in axle order: front axle first, left then right in each axle.
 var _wheels: Array[Wheel] = []
@@ -216,6 +224,7 @@ func _ready() -> void:
 	drivetrain = Drivetrain.new(self, _axles)
 	engine = CarEngine.new(self)
 	engine_rpm = engine_idle_rpm
+	telemetry = VehicleTelemetry.new()
 
 
 func _physics_process(delta: float) -> void:
@@ -236,6 +245,7 @@ func _physics_process(delta: float) -> void:
 
 	engine_rpm = drivetrain.get_engine_speed() * 60.0 / TAU
 	_update_steering_feedback()
+	telemetry.update(self, delta)
 	step_usec = Time.get_ticks_usec() - start_usec
 
 
@@ -267,6 +277,12 @@ func is_shifting() -> bool:
 ## press ramps in rather than switching straight from 0 to full throttle;
 ## releasing follows the pedal at once. The brakes stay immediate.
 func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
+	if not controls_enabled:
+		# Briefing hold: no drive torque and full brakes, while the suspension
+		# keeps simulating so the car neither creeps nor drops.
+		throttle_position = 0.0
+		brake_position = 1.0
+		return
 	var forward: float = Input.get_action_strength("accelerate")
 	var reverse: float = Input.get_action_strength("brake")
 	if wheel_connected:
@@ -323,8 +339,8 @@ func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 ## Speed-dependent steering applies to both the physical wheel and keyboard.
 func _update_steering(forward_speed: float, delta: float) -> void:
 	var limit: float = deg_to_rad(max_steering_angle_degrees)
-	var input: float = Input.get_axis("steer_right", "steer_left")
-	if wheel_connected:
+	var input: float = Input.get_axis("steer_right", "steer_left") if controls_enabled else 0.0
+	if wheel_connected and controls_enabled:
 		var handwheel: float = arduino.steering * arduino.steering_range_degrees * 0.5
 		input = clampf(handwheel / maxf(max_steering_angle_degrees * steering_ratio, 0.001), -1.0, 1.0)
 	var speed_scale: float = _steering_scale(forward_speed)

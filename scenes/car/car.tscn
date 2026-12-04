@@ -4,8 +4,8 @@
 [ext_resource type="Script" uid="uid://jc3inm0ciarg" path="res://scenes/car/car.gd" id="2_rytg7"]
 [ext_resource type="PackedScene" uid="uid://ctipjmqur1vx" path="res://scenes/wheel/wheel.tscn" id="2_yhfra"]
 [ext_resource type="Script" uid="uid://bfhsquni37brd" path="res://scenes/car/engine_audio.gd" id="3_engine_audio"]
-[ext_resource type="Resource" path="res://resources/base_car_engine_audio.tres" id="4_engine_profile"]
-[ext_resource type="Script" path="res://scenes/car/engine_audio_effects.gd" id="5_engine_effects"]
+[ext_resource type="Resource" uid="uid://bjo3m7plq7sd" path="res://resources/base_car_engine_audio.tres" id="4_engine_profile"]
+[ext_resource type="Script" uid="uid://dwveasb8x7ef6" path="res://scenes/car/engine_audio_effects.gd" id="5_engine_effects"]
 [ext_resource type="Resource" path="res://resources/base_car_engine_effects.tres" id="6_effects_profile"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_rytg7"]
@@ -83,11 +83,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, -1.25)
 script = ExtResource("3_engine_audio")
 profile = ExtResource("4_engine_profile")
 
-[node name="Effects" type="Node3D" parent="EngineAudio"]
+[node name="Effects" type="Node3D" parent="EngineAudio" unique_id=921037640]
 script = ExtResource("5_engine_effects")
 profile = ExtResource("6_effects_profile")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=886643500]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35695386, 1.028165, 0.13041121)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25762427, 1.0622815, -0.037138402)
 current = true
-fov = 90.0

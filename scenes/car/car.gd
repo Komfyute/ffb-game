@@ -257,7 +257,7 @@ func _read_pedals_and_buttons(forward_speed: float) -> void:
 	var brake: float = Input.get_action_strength("brake")
 	var toggle: bool = Input.is_action_just_pressed("toggle_gear")
 	if wheel_connected:
-		throttle = maxf(throttle, arduino.throttle)
+		throttle = arduino.throttle
 		brake = maxf(brake, arduino.brake)
 		toggle = toggle or ((arduino.buttons & 1) == 1 and (_last_buttons & 1) == 0)
 		_last_buttons = arduino.buttons

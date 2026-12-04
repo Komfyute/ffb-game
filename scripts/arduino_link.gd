@@ -42,15 +42,15 @@ const RECONNECT_INTERVAL := 2.0
 ## multiply by the gear ratio if the sensor turns faster than the wheel).
 @export var counts_per_degree: float = 2.844
 ## Steering ADC reading at the straight-ahead position at startup.
-@export_range(0, 1023, 1) var steering_raw_center: int = 512
+@export_range(0, 1023, 1) var steering_raw_center: int = 330
 ## Lock-to-lock rotation of the steering wheel in degrees.
-@export_range(90.0, 1440.0, 10.0) var steering_range_degrees: float = 900.0
+@export_range(90.0, 1440.0, 10.0) var steering_range_degrees: float = 450
 @export var invert_steering: bool = false
 ## Raw ADC values (0..1023) of the pedals at rest and fully pressed.
-@export var throttle_raw_min: int = 100
-@export var throttle_raw_max: int = 900
-@export var brake_raw_min: int = 100
-@export var brake_raw_max: int = 900
+@export var throttle_raw_min: int = 999
+@export var throttle_raw_max: int = 1100
+@export var brake_raw_min: int = 710
+@export var brake_raw_max: int = 800
 
 @export_category("Force Feedback")
 ## Steering-wheel torque (N*m) that maps to full motor output.
@@ -217,12 +217,14 @@ func feed(data: PackedByteArray) -> int:
 
 ## Converts steering counts and pedal ADC readings into normalized inputs.
 func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> void:
+	if throttle_raw < 512:
+		throttle_raw += 1024
 	var degrees: float = steering_counts / maxf(counts_per_degree, 0.001)
 	var direction: float = 1.0 if invert_steering else -1.0
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
 	steering = clampf(direction * degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
-	throttle = _pedal(throttle_raw, throttle_raw_min, throttle_raw_max)
-	brake = _pedal(brake_raw, brake_raw_min, brake_raw_max)
+	throttle = 1.0 - remap(throttle_raw, throttle_raw_min, throttle_raw_max, 0.0, 1.0)
+	brake = 1.0 - remap(brake_raw, brake_raw_min, brake_raw_max, 0.0, 1.0)
 
 
 func _read_state(start: int) -> void:

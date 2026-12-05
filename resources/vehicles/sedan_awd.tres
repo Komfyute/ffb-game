@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VehiclePreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_preset.gd" id="1_wrm3g"]
+
+[resource]
+script = ExtResource("1_wrm3g")
+id = "sedan_awd"
+display_name = "중형 세단 (사륜)"
+description = "2.5 자연흡기 상시 사륜구동 세단. 네 바퀴로 구동해 미끄러운 길의 출발·가속이 안정적이지만, 더 무거워 멈추고 도는 능력은 다른 차와 같거나 못합니다."
+order = 1
+drive_layout = 2
+curb_mass_kg = 1560.0
+front_weight_share = 0.585
+yaw_gyration_m = 1.24
+pitch_gyration_m = 1.19
+roll_gyration_m = 0.57
+drag_coefficient = 0.3
+frontal_area_m2 = 2.25
+front_ride_hz = 1.3
+rear_ride_hz = 1.45
+bump_damping_ratio = 0.27
+rebound_damping_ratio = 0.42
+roll_gradient_deg_per_g = 4.2
+rear_roll_center_m = 0.12
+front_unsprung_kg = 45.0
+rear_unsprung_kg = 42.0
+tyre_width_mm = 225.0
+tyre_aspect = 50.0
+rim_inch = 17.0
+tyre_grip = 0.92
+tyre_stiffness_scale = 1.1
+tyre_vertical_stiffness = 235000.0
+wheel_inertia = 1.15
+displacement_l = 2.5
+idle_rpm = 650.0
+redline_rpm = 6300.0
+torque_curve = PackedVector2Array(1000, 185, 1500, 203, 2000, 216, 2500, 226, 3000, 233, 3750, 240, 4500, 236, 5000, 231, 5800, 224, 6300, 206)
+engine_inertia = 0.21
+throttle_diameter_mm = 64.0
+gear_ratios = PackedFloat32Array(4.459, 2.508, 1.556, 1.142, 0.851, 0.672)
+final_drive = 3.7
+reverse_ratio = 3.185
+shift_up_rpm_light = 1800.0
+shift_down_rpm_light = 1050.0
+shift_duration_s = 0.4
+converter_torque_ratio = 2.0
+center_differential = 3
+center_front_split = 0.6
+center_viscous = 40.0
+brake_front_bias = 0.66
+steering_ratio = 14.5
+turning_circle_m = 11.0

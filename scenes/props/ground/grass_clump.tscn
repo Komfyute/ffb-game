@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/ground/meshes/grass_clump.res" id="1_8n8ne"]
+
+[node name="GrassClump" type="Node3D" unique_id=1157570150]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1606894829]
+cast_shadow = 0
+visibility_range_end = 45.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_8n8ne")

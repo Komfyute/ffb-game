@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/bush_a.res" id="1_4slvf"]
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/bush_a_impostor.res" id="2_ur8bi"]
+
+[node name="BushA" type="Node3D" unique_id=342295641]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1555724115]
+visibility_range_end = 40.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_4slvf")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=692106051]
+cast_shadow = 0
+visibility_range_begin = 40.0
+visibility_range_begin_margin = 10.0
+visibility_range_end = 500.0
+visibility_range_end_margin = 50.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("2_ur8bi")

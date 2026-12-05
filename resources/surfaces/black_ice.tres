@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_ljn5j"]
+
+[resource]
+script = ExtResource("1_ljn5j")
+id = "black_ice"
+display_name = "블랙아이스"
+friction_multiplier = 0.1
+description = "눈에 잘 보이지 않는 얇은 얼음. 접지력이 마른 노면의 1/10입니다."
+debug_color = Color(0.25, 0.3, 0.38, 1)
+zone_visibility = 0.14
+zone_tint = Color(0.7, 0.8, 0.95, 1)

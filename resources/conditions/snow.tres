@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="RoadConditions" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_11oao"]
+[ext_resource type="Script" path="res://scripts/surface/road_conditions.gd" id="2_n0jbm"]
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="3_yqdxe"]
+[ext_resource type="Resource" path="res://resources/surfaces/black_ice.tres" id="4_5xtyv"]
+[ext_resource type="Resource" path="res://resources/surfaces/asphalt_snow.tres" id="5_k7bu1"]
+[ext_resource type="Resource" path="res://resources/surfaces/snow_deep.tres" id="6_41gtn"]
+[ext_resource type="Resource" path="res://resources/surfaces/sidewalk_snow.tres" id="7_06q33"]
+
+[resource]
+script = ExtResource("2_n0jbm")
+id = "snow"
+display_name = "눈 · 눈길"
+description = "도로에 눈이 다져져 있습니다. 그늘과 다리 위는 얼어 있습니다."
+surfaces = Dictionary[String, ExtResource("3_yqdxe")]({
+"asphalt": ExtResource("5_k7bu1"),
+"concrete": ExtResource("5_k7bu1"),
+"grass": ExtResource("6_41gtn"),
+"gravel": ExtResource("6_41gtn"),
+"sidewalk": ExtResource("7_06q33")
+})
+spot_surfaces = Dictionary[String, ExtResource("3_yqdxe")]({
+"bridge": ExtResource("4_5xtyv"),
+"shade": ExtResource("4_5xtyv"),
+"skidpan": ExtResource("4_5xtyv")
+})
+parent = ExtResource("1_11oao")
+weather = 3
+snow_cover = 1.0
+road_snow = 0.75
+fog_density = 0.006
+precipitation_rate = 2500.0
+sun_energy = 0.4
+sky_top_color = Color(0.55, 0.58, 0.63, 1)
+sky_horizon_color = Color(0.78, 0.8, 0.83, 1)

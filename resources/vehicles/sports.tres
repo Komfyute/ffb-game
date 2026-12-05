@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="VehiclePreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_preset.gd" id="1_cjbl0"]
+
+[resource]
+script = ExtResource("1_cjbl0")
+id = "sports"
+display_name = "스포츠 쿠페 (후륜)"
+description = "가벼운 2.4 고회전 자연흡기 후륜구동 쿠페. 무게중심이 낮고 하체가 단단해 반응이 빠르고, 기계식 LSD로 액셀로 뒤를 돌릴 수 있습니다. 젖은 길에서는 액셀을 조심하세요."
+order = 2
+drive_layout = 1
+curb_mass_kg = 1290.0
+front_weight_share = 0.53
+cg_height_m = 0.47
+yaw_gyration_m = 1.12
+pitch_gyration_m = 1.08
+roll_gyration_m = 0.5
+drag_coefficient = 0.28
+frontal_area_m2 = 1.98
+front_ride_hz = 1.65
+rear_ride_hz = 1.8
+bump_damping_ratio = 0.32
+rebound_damping_ratio = 0.52
+roll_gradient_deg_per_g = 2.8
+front_roll_share = 0.55
+bump_travel_m = 0.07
+front_roll_center_m = 0.05
+rear_roll_center_m = 0.09
+front_unsprung_kg = 37.0
+rear_unsprung_kg = 38.0
+tyre_width_mm = 215.0
+tyre_aspect = 40.0
+rim_inch = 18.0
+tyre_grip = 1.06
+tyre_stiffness_scale = 1.2
+tyre_vertical_stiffness = 260000.0
+wheel_inertia = 1.05
+displacement_l = 2.4
+idle_rpm = 750.0
+redline_rpm = 7400.0
+torque_curve = PackedVector2Array(1000, 170, 1500, 195, 2000, 212, 2500, 228, 3000, 240, 3700, 250, 4500, 245, 5000, 243, 6000, 241, 7000, 238, 7400, 222)
+engine_inertia = 0.14
+throttle_diameter_mm = 70.0
+gear_ratios = PackedFloat32Array(3.538, 2.06, 1.404, 1, 0.713, 0.582)
+final_drive = 4.1
+reverse_ratio = 3.168
+shift_up_rpm = 7100.0
+shift_up_rpm_light = 2400.0
+shift_down_rpm = 3200.0
+shift_down_rpm_light = 1300.0
+shift_duration_s = 0.25
+converter_stall_rpm = 2600.0
+converter_torque_ratio = 1.9
+rear_differential = 2
+lsd_preload = 30.0
+lsd_power_ratio = 0.45
+lsd_coast_ratio = 0.45
+brake_capacity_g = 1.45
+brake_front_bias = 0.62
+steering_ratio = 13.5
+power_steering_assist = 0.75

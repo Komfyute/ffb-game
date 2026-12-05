@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_146ut"]
+[ext_resource type="Texture2D" path="res://assets/textures/water/water_normal.tres" id="2_w5thb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_146ut")
+shader_parameter/shallow_color = Color(0.16, 0.3, 0.3, 1)
+shader_parameter/deep_color = Color(0.04, 0.12, 0.16, 1)
+shader_parameter/depth_fade = null
+shader_parameter/flow = null
+shader_parameter/wave_normal = ExtResource("2_w5thb")
+shader_parameter/wave_tile = 14.0
+shader_parameter/wave_strength = 0.45

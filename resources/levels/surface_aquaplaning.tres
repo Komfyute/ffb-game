@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="1_cyj2h"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_um4j8"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_bsfa0"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_yy30n"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_n7v0h"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_6mvpx"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_a1nvx"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_b7idr"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="9_jyi3p"]
+[ext_resource type="Script" path="res://scripts/level/events/message_event.gd" id="10_rhb4d"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="11_3ox5e"]
+
+[sub_resource type="Resource" id="Resource_ufl4g"]
+script = ExtResource("5_n7v0h")
+
+[sub_resource type="Resource" id="Resource_k4p8d"]
+script = ExtResource("9_jyi3p")
+target_s = 2250.0
+min_kmh = 70.0
+label = "웅덩이 구간 전까지"
+
+[sub_resource type="Resource" id="Resource_ir2l7"]
+script = ExtResource("7_a1nvx")
+title = "가속"
+instruction = "80 km/h까지 가속하세요."
+objective = SubResource("Resource_k4p8d")
+
+[sub_resource type="Resource" id="Resource_ban66"]
+script = ExtResource("10_rhb4d")
+text = "전방 물웅덩이!"
+kind = "warning"
+at_s = 2260.0
+
+[sub_resource type="Resource" id="Resource_qd6nv"]
+script = ExtResource("9_jyi3p")
+target_s = 2560.0
+label = "구간 끝까지"
+
+[sub_resource type="Resource" id="Resource_hmhth"]
+script = ExtResource("11_3ox5e")
+max_kmh = 60.0
+from_s = 2300.0
+to_s = 2545.0
+notice = "물웅덩이 구간 — 60 km/h 이하"
+
+[sub_resource type="Resource" id="Resource_kk6p2"]
+script = ExtResource("7_a1nvx")
+title = "웅덩이 통과"
+instruction = "60 km/h 이하로 줄여 웅덩이 두 곳을 지나세요."
+objective = SubResource("Resource_qd6nv")
+rules = Array[ExtResource("4_yy30n")]([SubResource("Resource_hmhth")])
+events = Array[ExtResource("8_b7idr")]([SubResource("Resource_ban66")])
+
+[sub_resource type="Resource" id="Resource_0ae6p"]
+script = ExtResource("9_jyi3p")
+target_s = 2700.0
+
+[sub_resource type="Resource" id="Resource_njwo2"]
+script = ExtResource("7_a1nvx")
+title = "주행 계속"
+instruction = "차선을 지키며 코너 전까지 주행하세요."
+objective = SubResource("Resource_0ae6p")
+
+[resource]
+script = ExtResource("6_6mvpx")
+id = "surface_aquaplaning"
+title = "수막현상 — 고속 빗길"
+category = "노면"
+order = 2
+summary = "고속에서 물웅덩이를 만나면 타이어가 물 위에 뜹니다."
+briefing = "비 오는 순환도로입니다. 앞쪽에 차선 전체를 덮는 물웅덩이가 있습니다. 빠른 속도로 들어가면 타이어가 물 위에 떠서 핸들과 브레이크가 거의 듣지 않습니다(수막현상).
+
+웅덩이 전에 60 km/h 이하로 줄이고, 웅덩이 위에서는 아무것도 하지 말고 직진하세요."
+tips = PackedStringArray("수막현상이 생기면 핸들이 갑자기 가벼워집니다.", "웅덩이 위에서 급제동·급조향 금지 — 액셀만 떼세요.", "타이어가 다시 노면에 닿으면 부드럽게 자세를 잡으세요.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_cyj2h")
+recommended_vehicle = ExtResource("3_bsfa0")
+route = &"route_ring"
+spawn_s = 2040.0
+spawn_lateral = 5.25
+stages = Array[ExtResource("7_a1nvx")]([SubResource("Resource_ir2l7"), SubResource("Resource_kk6p2"), SubResource("Resource_njwo2")])
+rules = Array[ExtResource("4_yy30n")]([SubResource("Resource_ufl4g")])

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/office_dark/office_dark.res" id="1_deo5b"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_igtjm"]
+size = Vector3(35.80001, 10.659466, 26.690517)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_8dnrn"]
+size = Vector3(30.43001, 9.593519, 22.686941)
+
+[node name="OfficeDark" type="StaticBody3D" unique_id=1085061305]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=20772648]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_deo5b")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=17732924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.329733, 0)
+shape = SubResource("BoxShape3D_igtjm")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=2031912522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7967596, 0)
+occluder = SubResource("BoxOccluder3D_8dnrn")

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/shrub_b/shrub_b.res" id="1_bnnab"]
+
+[node name="ShrubB" type="Node3D" unique_id=1428317687]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1261995702]
+visibility_range_end = 120.0
+visibility_range_end_margin = 12.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_bnnab")

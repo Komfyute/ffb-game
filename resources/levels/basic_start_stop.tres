@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_8fr2t"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_p370r"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_53s1n"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_1jsa6"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_yh100"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_tnoru"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_8j1xa"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_038r5"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="9_xg5l5"]
+[ext_resource type="Script" path="res://scripts/level/objectives/stop_objective.gd" id="10_inghw"]
+
+[sub_resource type="Resource" id="Resource_sgv0i"]
+script = ExtResource("5_yh100")
+corridor_half_width = 4.0
+
+[sub_resource type="Resource" id="Resource_ghcga"]
+script = ExtResource("9_xg5l5")
+target_s = 110.0
+min_kmh = 40.0
+label = "가속 구간 끝까지"
+done_on_speed = true
+
+[sub_resource type="Resource" id="Resource_ef5iy"]
+script = ExtResource("7_8j1xa")
+title = "40 km/h까지 가속"
+instruction = "액셀을 부드럽게 밟아 40 km/h에 도달하세요."
+objective = SubResource("Resource_ghcga")
+
+[sub_resource type="Resource" id="Resource_sw6o7"]
+script = ExtResource("10_inghw")
+line_s = 158.0
+
+[sub_resource type="Resource" id="Resource_son8w"]
+script = ExtResource("7_8j1xa")
+title = "정지선에 정지"
+instruction = "정지선 표지 아래에 차를 세우세요. 화면의 남은 거리를 보세요."
+objective = SubResource("Resource_sw6o7")
+
+[resource]
+script = ExtResource("6_tnoru")
+id = "basic_start_stop"
+title = "출발과 정지"
+category = "기초"
+order = 1
+summary = "가속과 제동을 부드럽게 다루는 기본기."
+briefing = "연습장 직선 코스입니다. 40 km/h까지 부드럽게 가속한 뒤, 정지선 표지 아래에 차를 세우세요. 화면에 정지선까지 남은 거리가 표시됩니다.
+
+급가속·급제동 없이 일정하게 페달을 다루는 것이 모든 상황 대처의 기본입니다."
+tips = PackedStringArray("페달은 지그시 밟고 지그시 뗍니다.", "정지선이 가까워지면 미리, 점점 약하게 브레이크를 밟으세요.", "멈춘 뒤 브레이크를 계속 밟고 있어도 후진하지 않습니다.", "차선(흰 선) 밖으로 나가지 마세요.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_8fr2t")
+recommended_vehicle = ExtResource("3_53s1n")
+route = &"route_pad_straight"
+spawn_s = 5.0
+spawn_lateral = 0.0
+stages = Array[ExtResource("7_8j1xa")]([SubResource("Resource_ef5iy"), SubResource("Resource_son8w")])
+rules = Array[ExtResource("4_1jsa6")]([SubResource("Resource_sgv0i")])
+star3_time = 30.0

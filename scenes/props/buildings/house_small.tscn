@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/house_small/house_small.res" id="1_tda04"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hvdxo"]
+size = Vector3(11.035246, 6.3291287, 10.427591)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_y8cvu"]
+size = Vector3(9.379959, 5.6962156, 8.863453)
+
+[node name="HouseSmall" type="StaticBody3D" unique_id=1626923658]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=130121047]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_tda04")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1620450033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1645644, 0)
+shape = SubResource("BoxShape3D_hvdxo")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=1045349661]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8481078, 0)
+occluder = SubResource("BoxOccluder3D_y8cvu")

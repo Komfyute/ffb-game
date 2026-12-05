@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/fire_hydrant/fire_hydrant.res" id="1_lpkr6"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_8shp5"]
+height = 0.8004396
+radius = 0.15
+
+[node name="FireHydrant" type="StaticBody3D" unique_id=1534753793]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=977009808]
+visibility_range_end = 70.0
+visibility_range_end_margin = 7.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_lpkr6")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=723922314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4002198, 0)
+shape = SubResource("CylinderShape3D_8shp5")

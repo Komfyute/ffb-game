@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/sign_speed/sign_speed.res" id="1_q531f"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_r82v1"]
+height = 2.9463365
+radius = 0.04
+
+[node name="SignSpeed" type="StaticBody3D" unique_id=759875748]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=467472754]
+visibility_range_end = 250.0
+visibility_range_end_margin = 25.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_q531f")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=419906346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4731683, 0)
+shape = SubResource("CylinderShape3D_r82v1")

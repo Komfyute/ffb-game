@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/house_wood/house_wood.res" id="1_4dvar"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q5els"]
+size = Vector3(37.52854, 7.3558855, 16.44008)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_ia35p"]
+size = Vector3(31.899261, 6.620297, 13.974069)
+
+[node name="HouseWood" type="StaticBody3D" unique_id=400105055]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1330231383]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_4dvar")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1557438008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6779428, 0)
+shape = SubResource("BoxShape3D_q5els")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=873136830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3101485, 0)
+occluder = SubResource("BoxOccluder3D_ia35p")

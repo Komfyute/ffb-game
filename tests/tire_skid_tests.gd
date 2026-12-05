@@ -70,9 +70,10 @@ func _test_car_integration() -> void:
 	var world: Node = TEST_SCENE.instantiate()
 	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
 	var car: Car = world.get_node("Car")
-	var surface := SurfaceProfile.new()
-	surface.friction_multiplier = 0.15
-	surface.apply_to(car)
+	# Ice: scale the tyres' grip (surfaces are resolved per contact in levels).
+	for child in car.get_children():
+		if child is Wheel:
+			(child as Wheel).friction *= 0.15
 	root.add_child(world)
 	for i in 5:
 		await process_frame

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/dandelion/dandelion.res" id="1_74jdx"]
+
+[node name="Dandelion" type="Node3D" unique_id=860372618]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2041228667]
+cast_shadow = 0
+visibility_range_end = 30.0
+visibility_range_end_margin = 3.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_74jdx")

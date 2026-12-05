@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/pine_b.res" id="1_tpd4r"]
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/pine_b_impostor.res" id="2_rjgox"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ebkfv"]
+height = 4.0
+radius = 0.25
+
+[node name="PineB" type="StaticBody3D" unique_id=1526150897]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=859732095]
+visibility_range_end = 70.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_tpd4r")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=1571343775]
+cast_shadow = 0
+visibility_range_begin = 70.0
+visibility_range_begin_margin = 10.0
+visibility_range_end = 500.0
+visibility_range_end_margin = 50.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("2_rjgox")
+
+[node name="Trunk" type="CollisionShape3D" parent="." unique_id=628446472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_ebkfv")

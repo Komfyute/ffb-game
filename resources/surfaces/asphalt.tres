@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_ahu0q"]
+
+[resource]
+script = ExtResource("1_ahu0q")
+description = "기준 접지력."
+debug_color = Color(0.3, 0.3, 0.32, 1)

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_wc22n"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_dt6ud"]
+[ext_resource type="Resource" path="res://resources/vehicles/sports.tres" id="3_3dg4c"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_lhguk"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="5_6lo8y"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_e4uvl"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="7_muwrv"]
+[ext_resource type="Script" path="res://scripts/level/objectives/gate_objective.gd" id="8_k8fop"]
+[ext_resource type="Script" path="res://scripts/level/rules/spin_rule.gd" id="9_wre4u"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="10_nsjdj"]
+
+[sub_resource type="Resource" id="Resource_adlct"]
+script = ExtResource("8_k8fop")
+gate_s = PackedFloat32Array(47.125, 94.25, 141.375, 188.5, 235.625, 282.75, 329.875, 377)
+gate_lateral = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+gate_width = 9.0
+
+[sub_resource type="Resource" id="Resource_3gql0"]
+script = ExtResource("9_wre4u")
+
+[sub_resource type="Resource" id="Resource_a13x4"]
+script = ExtResource("10_nsjdj")
+corridor_half_width = 8.5
+
+[sub_resource type="Resource" id="Resource_xoo33"]
+script = ExtResource("6_e4uvl")
+title = "두 바퀴"
+instruction = "원을 따라 게이트를 통과하며 두 바퀴 도세요."
+objective = SubResource("Resource_adlct")
+rules = Array[ExtResource("4_lhguk")]([SubResource("Resource_3gql0"), SubResource("Resource_a13x4")])
+
+[resource]
+script = ExtResource("5_6lo8y")
+id = "surface_skidpad"
+title = "오버스티어 컨트롤 (스키드 패드)"
+category = "노면"
+order = 5
+summary = "미끄러운 원형 패드에서 뒤가 흐를 때 자세를 잡는 연습."
+briefing = "물을 뿌린 저마찰 원형 패드를 두 바퀴 도세요. 후륜구동 차로 액셀을 너무 밟으면 뒤가 바깥으로 흐릅니다(오버스티어).
+
+뒤가 흐르면 미끄러지는 방향으로 핸들을 살짝 돌리고(카운터스티어) 액셀을 부드럽게 줄이세요. 놀라서 브레이크를 밟으면 스핀합니다."
+tips = PackedStringArray("원의 선(가운데)을 따라 일정한 속도로.", "뒤가 흐르면: 카운터스티어 + 액셀 조금 떼기.", "차가 돌면(스핀) 실패입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_wc22n")
+recommended_vehicle = ExtResource("3_3dg4c")
+route = &"route_pad_circle"
+spawn_s = 2.0
+spawn_lateral = 0.0
+stages = Array[ExtResource("6_e4uvl")]([SubResource("Resource_xoo33")])
+star3_time = 60.0
+penalize_harsh_inputs = false
+traction_control = 2

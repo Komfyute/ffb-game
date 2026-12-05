@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/office_concrete/office_concrete.res" id="1_8ywu3"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bjmvb"]
+size = Vector3(60, 87.4, 35.79949)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_cxtjy"]
+size = Vector3(51, 78.659996, 30.42957)
+
+[node name="OfficeConcrete" type="StaticBody3D" unique_id=1166811720]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1608721384]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_8ywu3")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1544217777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 43.7, 0)
+shape = SubResource("BoxShape3D_bjmvb")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=1698283348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.329998, 0)
+occluder = SubResource("BoxOccluder3D_cxtjy")

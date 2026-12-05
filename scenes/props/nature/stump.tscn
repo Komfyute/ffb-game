@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/stump/stump.res" id="1_860j7"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_4iofo"]
+height = 0.5753009
+radius = 0.4
+
+[node name="Stump" type="StaticBody3D" unique_id=1776839477]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=601468195]
+visibility_range_end = 90.0
+visibility_range_end_margin = 9.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_860j7")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=554801992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28765044, 0)
+shape = SubResource("CylinderShape3D_4iofo")

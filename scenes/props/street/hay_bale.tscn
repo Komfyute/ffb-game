@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/hay_bale/hay_bale.res" id="1_kx2nq"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_p6tm2"]
+size = Vector3(1.0639833, 0.64225805, 1.5053532)
+
+[node name="HayBale" type="StaticBody3D" unique_id=1617506467]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1003780819]
+visibility_range_end = 200.0
+visibility_range_end_margin = 20.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_kx2nq")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1113179799]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9729137e-05, 0.32112902, 0)
+shape = SubResource("BoxShape3D_p6tm2")

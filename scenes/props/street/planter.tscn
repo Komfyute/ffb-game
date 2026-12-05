@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/planter/planter.res" id="1_mp6ge"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e61my"]
+size = Vector3(1.2558655, 0.4550471, 0.47484556)
+
+[node name="Planter" type="StaticBody3D" unique_id=351738684]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1832169655]
+visibility_range_end = 90.0
+visibility_range_end_margin = 9.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_mp6ge")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=985251267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22752355, 0)
+shape = SubResource("BoxShape3D_e61my")

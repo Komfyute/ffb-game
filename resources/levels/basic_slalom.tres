@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_0qhx4"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_u0g5q"]
+[ext_resource type="Script" path="res://scripts/level/props/cone_prop.gd" id="3_0hg2m"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_he331"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_1ycba"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_wtu6u"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="7_ecwco"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_w3cer"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_oycrp"]
+[ext_resource type="Script" path="res://scripts/level/objectives/gate_objective.gd" id="10_2gnk3"]
+[ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="11_v417l"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="12_mrrpl"]
+
+[sub_resource type="Resource" id="Resource_cdn0k"]
+script = ExtResource("3_0hg2m")
+s = PackedFloat32Array(50, 68, 86, 104, 122, 140, 158)
+lateral = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="Resource_mdnxs"]
+script = ExtResource("6_wtu6u")
+corridor_half_width = 4.6
+
+[sub_resource type="Resource" id="Resource_unhe8"]
+script = ExtResource("10_2gnk3")
+gate_s = PackedFloat32Array(50, 68, 86, 104, 122, 140, 158)
+gate_lateral = PackedFloat32Array(2.1, -2.1, 2.1, -2.1, 2.1, -2.1, 2.1)
+gate_width = 3.4
+
+[sub_resource type="Resource" id="Resource_lh2k0"]
+script = ExtResource("11_v417l")
+
+[sub_resource type="Resource" id="Resource_k0cb8"]
+script = ExtResource("8_w3cer")
+title = "슬라럼"
+instruction = "콘 옆의 게이트를 순서대로 통과하세요."
+objective = SubResource("Resource_unhe8")
+rules = Array[ExtResource("5_1ycba")]([SubResource("Resource_lh2k0")])
+
+[sub_resource type="Resource" id="Resource_e0p74"]
+script = ExtResource("12_mrrpl")
+target_s = 200.0
+label = "코스 끝까지"
+
+[sub_resource type="Resource" id="Resource_ijhdw"]
+script = ExtResource("8_w3cer")
+title = "마무리"
+instruction = "슬라럼을 마쳤으면 코스 끝까지 가세요."
+objective = SubResource("Resource_e0p74")
+
+[resource]
+script = ExtResource("7_ecwco")
+id = "basic_slalom"
+title = "슬라럼 — 하중 이동과 언더스티어"
+category = "기초"
+order = 2
+summary = "콘 사이를 지그재그로 통과하며 하중 이동을 익힙니다."
+briefing = "콘 7개를 좌우로 번갈아 지나가세요. 너무 빠르면 앞바퀴가 밀려(언더스티어) 원하는 만큼 돌지 않습니다.
+
+밀린다고 핸들을 더 꺾으면 더 밀립니다. 속도를 줄여야 앞바퀴가 다시 잡힙니다."
+tips = PackedStringArray("콘에 들어가기 전에 속도를 정하고, 슬라럼 중에는 일정하게.", "앞이 밀리면 액셀을 살짝 떼서 앞바퀴에 하중을 실어 주세요.", "콘을 건드리면 감점입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_0qhx4")
+recommended_vehicle = ExtResource("4_he331")
+route = &"route_pad_straight"
+spawn_s = 5.0
+spawn_lateral = 0.0
+props = Array[ExtResource("2_u0g5q")]([SubResource("Resource_cdn0k")])
+stages = Array[ExtResource("8_w3cer")]([SubResource("Resource_k0cb8"), SubResource("Resource_ijhdw")])
+rules = Array[ExtResource("5_1ycba")]([SubResource("Resource_mdnxs")])
+star3_time = 30.0

@@ -1,0 +1,10 @@
+{
+  "name": "ffb-tree-generator",
+  "private": true,
+  "type": "module",
+  "description": "Headless EZ-Tree (MIT) generator for the game's tree models. npm install && node gen_trees.mjs",
+  "dependencies": {
+    "@dgreenheck/ez-tree": "1.1.0",
+    "three": "^0.170.0"
+  }
+}

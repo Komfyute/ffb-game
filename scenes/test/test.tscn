@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://cruiqv77i3vc6"]
 
 [ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="1_m7npr"]
-[ext_resource type="Texture2D" uid="uid://dcjs2vck5hj60" path="res://assets/texture.png" id="1_st4qh"]
-[ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scripts/camera.gd" id="2_da6vm"]
-[ext_resource type="Script" path="res://scripts/arduino_link.gd" id="3_ardu"]
+[ext_resource type="Texture2D" uid="uid://dcjs2vck5hj60" path="res://assets/textures/dev/texture.png" id="1_st4qh"]
+[ext_resource type="Script" uid="uid://dvvcgkmbdppp2" path="res://scenes/car/camera.gd" id="2_da6vm"]
+[ext_resource type="Script" path="res://scripts/input/arduino_link.gd" id="3_ardu"]
 [ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="4_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcr0w"]

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="VehiclePreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_preset.gd" id="1_gy1jx"]
+
+[resource]
+script = ExtResource("1_gy1jx")
+id = "sedan"
+display_name = "중형 세단 (전륜)"
+description = "평범한 2.0 자연흡기 전륜구동 세단. 앞이 무거워 한계에서는 앞바퀴부터 밀리며(언더스티어), 부드러운 하체로 승차감 위주입니다."
+curb_mass_kg = 1345.0
+front_weight_share = 0.61
+cg_height_m = 0.54
+yaw_gyration_m = 1.22
+pitch_gyration_m = 1.17
+roll_gyration_m = 0.56
+rear_ride_hz = 1.42
+roll_gradient_deg_per_g = 4.8
+front_roll_share = 0.62
+front_unsprung_kg = 41.0
+torque_curve = PackedVector2Array(1000, 138, 1500, 150, 2000, 160, 2500, 166, 3000, 170, 3500, 174, 4000, 177, 4500, 180, 5000, 179, 5500, 176, 6200, 170, 6500, 160)
+engine_inertia = 0.17
+throttle_diameter_mm = 58.0
+gear_ratios = PackedFloat32Array(4.212, 2.637, 1.8, 1.386, 1, 0.772)
+final_drive = 3.648
+reverse_ratio = 3.425
+shift_up_rpm = 6200.0
+shift_up_rpm_light = 1900.0
+shift_down_rpm = 2600.0
+converter_stall_rpm = 2350.0
+brake_front_bias = 0.7
+steering_ratio = 14.8
+turning_circle_m = 10.6

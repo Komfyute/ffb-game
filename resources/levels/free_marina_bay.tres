@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_gkypd"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_fe0e5"]
+[ext_resource type="Resource" path="res://resources/vehicles/sports.tres" id="3_fgmme"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_a8xs8"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="5_558fe"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_efpty"]
+
+[resource]
+script = ExtResource("5_558fe")
+id = "free_marina_bay"
+title = "마리나베이 서킷"
+category = "자유 주행"
+order = 2
+summary = "마리나베이 시가지 서킷을 자유롭게 달립니다."
+briefing = "싱가포르 시가지 서킷(4.9 km)을 목표 없이 달립니다. 날씨를 바꿔 같은 코너가 어떻게 달라지는지 느껴 보세요."
+tips = PackedStringArray()
+world_path = "res://scenes/world/marina_bay/marina_bay.tscn"
+conditions = ExtResource("1_gkypd")
+recommended_vehicle = ExtResource("3_fgmme")
+spawn_lateral = 0.0

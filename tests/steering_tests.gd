@@ -17,6 +17,8 @@ func _check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_mapping()
+	_test_center_calibration()
+	await _test_gives_up_connecting()
 	await _test_high_speed()
 	if not errors.is_empty():
 		for error in errors:
@@ -25,6 +27,50 @@ func _run() -> void:
 	else:
 		print("Steering tests passed")
 		quit()
+
+
+## "중앙 보정": the sensor reading at the moment of calibration becomes
+## straight ahead, also for the next connection (steering_raw_center).
+func _test_center_calibration() -> void:
+	var link := ArduinoLink.new()
+	var frame := func(raw: int) -> PackedByteArray:
+		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0])
+		bytes.encode_u16(1, raw)
+		bytes.encode_u16(3, 1050)
+		bytes.encode_u16(5, 750)
+		return bytes
+	_check(not link.calibrate_center(), "calibration without a wheel reading should fail")
+	link.feed(frame.call(600))
+	_check(absf(link.steering) > 0.1, "an off-centre reading should steer before calibration")
+	_check(link.calibrate_center(), "calibration with a reading should succeed")
+	_check(link.steering_raw_center == 600, "calibration should store the current reading as centre")
+	_check(is_zero_approx(link.steering), "steering should be centred right after calibration")
+	link.feed(frame.call(600 + roundi(link.counts_per_degree * 30.0)))
+	_check(absf(link.steering_degrees() + 30.0) < 0.5, "30 degrees clockwise after calibration should read -30, got %.1f" % link.steering_degrees())
+	link.free()
+
+
+## Switched on with no wheel present, the link tries a few times without
+## opening anything, then switches itself off (connect_failed).
+func _test_gives_up_connecting() -> void:
+	var link := ArduinoLink.new()
+	link.port = "/dev/no-such-wheel"
+	var failed: Array[bool] = [false]
+	link.connect_failed.connect(func() -> void: failed[0] = true)
+	root.add_child(link)
+	var frames: int = 0
+	while not failed[0] and frames < 60 * 10:
+		await physics_frame
+		frames += 1
+	_check(failed[0], "connecting should give up without a wheel")
+	_check(not link.enabled, "the link should switch itself off after failing")
+	_check(frames >= 60 * ArduinoLink.RECONNECT_INTERVAL * (ArduinoLink.CONNECT_ATTEMPTS - 1) - 2, "should try %d times before giving up" % ArduinoLink.CONNECT_ATTEMPTS)
+	for i in 200:
+		await physics_frame
+	_check(not link.is_link_open() and not link.enabled, "a switched-off link stays off")
+	link.enabled = true
+	_check(link.attempts_left() == ArduinoLink.CONNECT_ATTEMPTS and link.is_connecting(), "switching on should start new tries")
+	link.queue_free()
 
 
 func _test_mapping() -> void:

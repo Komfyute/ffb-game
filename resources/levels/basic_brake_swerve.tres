@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_qwhmx"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_elp2d"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_ntodr"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_2nicc"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_x1y7h"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_efvr1"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_cpvi2"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_on4nk"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="9_f3y7u"]
+[ext_resource type="Script" path="res://scripts/level/events/crossing_obstacle_event.gd" id="10_vrarl"]
+[ext_resource type="Script" path="res://scripts/level/objectives/gate_objective.gd" id="11_gdkqh"]
+
+[sub_resource type="Resource" id="Resource_fnqlq"]
+script = ExtResource("5_x1y7h")
+corridor_half_width = 4.6
+
+[sub_resource type="Resource" id="Resource_yv7gu"]
+script = ExtResource("9_f3y7u")
+min_kmh = 48.0
+label = "가속 구간 끝까지"
+
+[sub_resource type="Resource" id="Resource_uioef"]
+script = ExtResource("7_cpvi2")
+title = "50 km/h까지 가속"
+instruction = "50 km/h에 도달하세요."
+objective = SubResource("Resource_yv7gu")
+
+[sub_resource type="Resource" id="Resource_13gyb"]
+script = ExtResource("10_vrarl")
+obstacle_name = &"block"
+kind = 1
+obstacle_s = 132.0
+from_lateral = 1.2
+to_lateral = 1.2
+cross_seconds = 0.01
+message = "장애물! 왼쪽으로 피하세요!"
+at_s = 105.0
+
+[sub_resource type="Resource" id="Resource_c3kxq"]
+script = ExtResource("11_gdkqh")
+gate_s = PackedFloat32Array(132)
+gate_lateral = PackedFloat32Array(-2.3)
+gate_width = 3.2
+
+[sub_resource type="Resource" id="Resource_us84m"]
+script = ExtResource("7_cpvi2")
+title = "회피"
+instruction = "제동하면서 왼쪽 게이트로 피하세요."
+objective = SubResource("Resource_c3kxq")
+events = Array[ExtResource("8_on4nk")]([SubResource("Resource_13gyb")])
+
+[sub_resource type="Resource" id="Resource_1heao"]
+script = ExtResource("9_f3y7u")
+target_s = 195.0
+label = "코스 끝까지"
+
+[sub_resource type="Resource" id="Resource_2i37e"]
+script = ExtResource("7_cpvi2")
+title = "마무리"
+instruction = "원래 차로로 돌아와 코스 끝까지 가세요."
+objective = SubResource("Resource_1heao")
+
+[resource]
+script = ExtResource("6_efvr1")
+id = "basic_brake_swerve"
+title = "제동하며 회피"
+category = "기초"
+order = 4
+summary = "ABS 덕분에 제동 중에도 조향할 수 있다는 것을 익힙니다."
+briefing = "50 km/h로 달리는 중 오른쪽 앞에 장애물이 튀어나옵니다. 멈추기에는 너무 가깝습니다.
+
+브레이크를 꽉 밟은 상태에서 왼쪽 게이트로 핸들을 돌려 피하세요. ABS가 바퀴 잠김을 막아 주기 때문에 제동과 조향을 함께 할 수 있습니다."
+tips = PackedStringArray("브레이크는 꽉, 핸들은 필요한 만큼만.", "피한 뒤에는 핸들을 바로 풀어 차를 똑바로.", "피한 뒤에는 원래 차로로 돌아오세요.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_qwhmx")
+recommended_vehicle = ExtResource("3_ntodr")
+route = &"route_pad_straight"
+spawn_s = 5.0
+spawn_lateral = 0.0
+stages = Array[ExtResource("7_cpvi2")]([SubResource("Resource_uioef"), SubResource("Resource_us84m"), SubResource("Resource_2i37e")])
+rules = Array[ExtResource("4_2nicc")]([SubResource("Resource_fnqlq")])
+penalize_harsh_inputs = false

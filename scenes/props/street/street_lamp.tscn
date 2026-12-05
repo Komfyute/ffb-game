@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/street_lamp/street_lamp.res" id="1_vpjmg"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_l4rw7"]
+height = 8.943352
+radius = 0.12
+
+[node name="StreetLamp" type="StaticBody3D" unique_id=176306470]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1801708314]
+visibility_range_end = 400.0
+visibility_range_end_margin = 40.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_vpjmg")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1063887835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.471676, 0)
+shape = SubResource("CylinderShape3D_l4rw7")

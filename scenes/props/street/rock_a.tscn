@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/rock_a/rock_a.res" id="1_8c0kx"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_opbrm"]
+size = Vector3(1.3483863, 1.1495494, 2.5605001)
+
+[node name="RockA" type="StaticBody3D" unique_id=226725476]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1276389619]
+visibility_range_end = 400.0
+visibility_range_end_margin = 40.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_8c0kx")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=860791692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5747747, 0)
+shape = SubResource("BoxShape3D_opbrm")

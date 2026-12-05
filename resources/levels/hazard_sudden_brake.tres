@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_woebd"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_3tjju"]
+[ext_resource type="Script" path="res://scripts/level/props/traffic_prop.gd" id="3_itead"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_hewbe"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_jyuxl"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_r2yls"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="7_85u0g"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_retvl"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_e7ly2"]
+[ext_resource type="Script" path="res://scripts/level/objectives/follow_objective.gd" id="10_kdd7w"]
+[ext_resource type="Script" path="res://scripts/level/events/traffic_command_event.gd" id="11_ksrk4"]
+[ext_resource type="Script" path="res://scripts/level/objectives/halt_objective.gd" id="12_hj8rc"]
+
+[sub_resource type="Resource" id="Resource_t0i6d"]
+script = ExtResource("3_itead")
+start_s = 2080.0
+lateral = 5.25
+speed_kmh = 70.0
+
+[sub_resource type="Resource" id="Resource_1aail"]
+script = ExtResource("6_r2yls")
+
+[sub_resource type="Resource" id="Resource_de6mo"]
+script = ExtResource("10_kdd7w")
+min_gap_m = 8.0
+wait_gap_m = 44.0
+max_gap_m = 80.0
+until_s = 2420.0
+
+[sub_resource type="Resource" id="Resource_4uvl3"]
+script = ExtResource("8_retvl")
+title = "따라가기"
+instruction = "앞차와 2초 이상 거리를 두고 따라가세요."
+objective = SubResource("Resource_de6mo")
+
+[sub_resource type="Resource" id="Resource_cae3m"]
+script = ExtResource("11_ksrk4")
+rate = 8.5
+message = "앞차 급정거!"
+after_seconds = 1.0
+
+[sub_resource type="Resource" id="Resource_sha6e"]
+script = ExtResource("12_hj8rc")
+
+[sub_resource type="Resource" id="Resource_jmbrq"]
+script = ExtResource("8_retvl")
+title = "급정거!"
+instruction = "앞차가 급정거합니다. 부딪히지 말고 멈추세요."
+objective = SubResource("Resource_sha6e")
+events = Array[ExtResource("9_e7ly2")]([SubResource("Resource_cae3m")])
+
+[sub_resource type="Resource" id="Resource_4d7i4"]
+script = ExtResource("11_ksrk4")
+speed_kmh = 60.0
+rate = 2.5
+after_seconds = 2.0
+
+[sub_resource type="Resource" id="Resource_6gy04"]
+script = ExtResource("10_kdd7w")
+wait_gap_m = 49.50000000000001
+until_s = 2700.0
+
+[sub_resource type="Resource" id="Resource_o48mk"]
+script = ExtResource("8_retvl")
+title = "다시 출발"
+instruction = "앞차가 출발하면 거리를 두고 따라가세요."
+objective = SubResource("Resource_6gy04")
+events = Array[ExtResource("9_e7ly2")]([SubResource("Resource_4d7i4")])
+
+[resource]
+script = ExtResource("7_85u0g")
+id = "hazard_sudden_brake"
+title = "앞차 급정거"
+category = "돌발 상황"
+order = 2
+summary = "안전거리를 지키면 앞차가 급정거해도 멈출 수 있습니다."
+briefing = "순환도로에서 앞차를 따라갑니다. 앞차와의 거리를 2초 이상 유지하세요(앞차가 지나간 지점을 내가 2초 뒤에 지나가는 거리).
+
+앞차가 갑자기 급정거하면 바로 브레이크를 꽉 밟아 멈추세요. 안전거리를 지켰다면 충분히 멈출 수 있습니다."
+tips = PackedStringArray("70 km/h에서 2초는 약 40 m입니다.", "앞차 브레이크등이 켜지면 바로 반응하세요.", "멈춘 뒤 앞차가 출발하면 다시 거리를 두고 따라가세요.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_woebd")
+recommended_vehicle = ExtResource("4_hewbe")
+route = &"route_ring"
+spawn_s = 2040.0
+spawn_lateral = 5.25
+props = Array[ExtResource("2_3tjju")]([SubResource("Resource_t0i6d")])
+stages = Array[ExtResource("8_retvl")]([SubResource("Resource_4uvl3"), SubResource("Resource_jmbrq"), SubResource("Resource_o48mk")])
+rules = Array[ExtResource("5_jyuxl")]([SubResource("Resource_1aail")])
+penalize_harsh_inputs = false

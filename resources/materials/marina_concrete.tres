@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_normal.jpg" id="1_omcpj"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_roughness.jpg" id="2_sc6yl"]
+
+[resource]
+albedo_color = Color(0.5, 0.5, 0.5, 1)
+roughness_texture = ExtResource("2_sc6yl")
+normal_enabled = true
+normal_texture = ExtResource("1_omcpj")
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+uv1_world_triplanar = true

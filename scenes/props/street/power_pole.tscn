@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/power_pole/power_pole.res" id="1_hri3w"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_t0jsk"]
+height = 9.195001
+radius = 0.15
+
+[node name="PowerPole" type="StaticBody3D" unique_id=2045184452]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1024638240]
+visibility_range_end = 600.0
+visibility_range_end_margin = 60.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_hri3w")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=758155225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5975003, 0)
+shape = SubResource("CylinderShape3D_t0jsk")

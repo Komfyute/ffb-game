@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_wt2t1"]
+
+[resource]
+script = ExtResource("1_wt2t1")
+id = "sidewalk_wet"
+display_name = "젖은 보도"
+friction_multiplier = 0.65
+rolling_resistance_multiplier = 1.1
+is_road = false
+description = "젖은 보도."
+debug_color = Color(0.5, 0.5, 0.5, 1)

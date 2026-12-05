@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_217ay"]
+
+[resource]
+script = ExtResource("1_217ay")
+id = "puddle"
+display_name = "물웅덩이"
+friction_multiplier = 0.62
+rolling_resistance_multiplier = 1.8
+aquaplane_start_kmh = 55.0
+aquaplane_full_kmh = 95.0
+aquaplane_grip = 0.22
+description = "고인 물. 속도가 높을수록 타이어가 물 위에 뜹니다(수막현상)."
+debug_color = Color(0.2, 0.35, 0.6, 1)
+zone_visibility = 0.75
+zone_tint = Color(0.35, 0.42, 0.5, 1)

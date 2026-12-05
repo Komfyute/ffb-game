@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_excvi"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_mx810"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_ylchl"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_jly15"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_svx5c"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_k3lpe"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_fjgvp"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_fvjtr"]
+[ext_resource type="Script" path="res://scripts/level/events/spawn_traffic_event.gd" id="9_7mvis"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="10_uvj6t"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="11_oxw34"]
+
+[sub_resource type="Resource" id="Resource_ecen2"]
+script = ExtResource("5_svx5c")
+
+[sub_resource type="Resource" id="Resource_kj1vk"]
+script = ExtResource("9_7mvis")
+traffic_name = &"runner"
+route = &"route_cross_west"
+start_s = 40.0
+speed_kmh = 50.0
+color = Color(0.2, 0.35, 0.72, 1)
+at_s = 128.0
+
+[sub_resource type="Resource" id="Resource_qs3li"]
+script = ExtResource("10_uvj6t")
+target_s = 470.0
+
+[sub_resource type="Resource" id="Resource_4di46"]
+script = ExtResource("11_oxw34")
+to_s = 940.0
+
+[sub_resource type="Resource" id="Resource_gj3b2"]
+script = ExtResource("7_fjgvp")
+title = "대로 주행"
+instruction = "50 km/h 이하로 도심 교차로들을 지나가세요."
+objective = SubResource("Resource_qs3li")
+rules = Array[ExtResource("4_jly15")]([SubResource("Resource_4di46")])
+events = Array[ExtResource("8_fvjtr")]([SubResource("Resource_kj1vk")])
+
+[resource]
+script = ExtResource("6_k3lpe")
+id = "hazard_intersection"
+title = "교차로 신호 위반 차량"
+category = "돌발 상황"
+order = 3
+summary = "초록불이어도 교차로에서는 좌우를 확인하세요."
+briefing = "연습장에서 도심으로 들어가는 대로입니다. 신호는 초록불이지만, 도심 첫 교차로에 왼쪽에서 신호를 무시한 차가 빠르게 다가옵니다.
+
+교차로에 다가갈 때는 좌우를 훑어보고, 발을 브레이크 위에 준비하세요. 초록불이라도 내가 먼저 갈 권리가 안전을 보장하지는 않습니다."
+tips = PackedStringArray("교차로 진입 전에는 좌우를 훑어보세요.", "위험이 보이면 즉시 제동하고, 지나갈 때까지 기다리세요.", "충돌하면 실패입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_excvi")
+recommended_vehicle = ExtResource("3_ylchl")
+route = &"route_avenue"
+spawn_s = 15.0
+stages = Array[ExtResource("7_fjgvp")]([SubResource("Resource_gj3b2")])
+rules = Array[ExtResource("4_jly15")]([SubResource("Resource_ecen2")])
+penalize_harsh_inputs = false

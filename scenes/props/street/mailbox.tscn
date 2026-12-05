@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/mailbox/mailbox.res" id="1_qno1i"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_7wh3y"]
+height = 1.5337687
+radius = 0.08
+
+[node name="Mailbox" type="StaticBody3D" unique_id=785491792]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1617700423]
+visibility_range_end = 80.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_qno1i")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1198124314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7668843, 0)
+shape = SubResource("CylinderShape3D_7wh3y")

@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="1_t3cs4"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_spf3k"]
+[ext_resource type="Script" path="res://scripts/level/props/sign_prop.gd" id="3_iryho"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_dwouh"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_tjghy"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="6_c54pf"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="7_2tggo"]
+[ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="8_w7vyp"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="9_eqncx"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="10_3lg6j"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="11_4plhc"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="12_ghexc"]
+[ext_resource type="Script" path="res://scripts/level/events/message_event.gd" id="13_m08cc"]
+
+[sub_resource type="Resource" id="Resource_fxa1k"]
+script = ExtResource("3_iryho")
+at_s = 280.0
+lateral = 5.5
+text = "물웅덩이 주의"
+
+[sub_resource type="Resource" id="Resource_l7trx"]
+script = ExtResource("3_iryho")
+at_s = 40.0
+lateral = 5.5
+text = "빗길 60"
+
+[sub_resource type="Resource" id="Resource_rm13l"]
+script = ExtResource("6_c54pf")
+max_kmh = 60.0
+to_s = 939.0
+notice = "빗길 제한 60 km/h"
+
+[sub_resource type="Resource" id="Resource_v0jbl"]
+script = ExtResource("7_2tggo")
+
+[sub_resource type="Resource" id="Resource_j6nvq"]
+script = ExtResource("8_w7vyp")
+
+[sub_resource type="Resource" id="Resource_35156"]
+script = ExtResource("12_ghexc")
+target_s = 290.0
+label = "웅덩이 구간까지"
+
+[sub_resource type="Resource" id="Resource_hno6j"]
+script = ExtResource("10_3lg6j")
+title = "빗길 굽은 길"
+instruction = "제한 속도 60 km/h를 지키며 커브를 지나세요."
+objective = SubResource("Resource_35156")
+
+[sub_resource type="Resource" id="Resource_m187s"]
+script = ExtResource("13_m08cc")
+text = "전방 물웅덩이 — 감속!"
+kind = "warning"
+at_s = 270.0
+
+[sub_resource type="Resource" id="Resource_cgcwm"]
+script = ExtResource("12_ghexc")
+target_s = 370.0
+label = "구간 끝까지"
+
+[sub_resource type="Resource" id="Resource_kcrgd"]
+script = ExtResource("6_c54pf")
+from_s = 295.0
+to_s = 360.0
+notice = "웅덩이 구간 — 50 km/h 이하"
+
+[sub_resource type="Resource" id="Resource_h610d"]
+script = ExtResource("10_3lg6j")
+title = "물웅덩이 구간"
+instruction = "50 km/h 이하로 웅덩이를 지나세요."
+objective = SubResource("Resource_cgcwm")
+rules = Array[ExtResource("5_tjghy")]([SubResource("Resource_kcrgd")])
+events = Array[ExtResource("11_4plhc")]([SubResource("Resource_m187s")])
+
+[sub_resource type="Resource" id="Resource_tvaw3"]
+script = ExtResource("12_ghexc")
+target_s = 905.0
+label = "순환도로까지"
+
+[sub_resource type="Resource" id="Resource_hewiu"]
+script = ExtResource("10_3lg6j")
+title = "다리와 언덕길"
+instruction = "다리를 건너 언덕을 넘어 순환도로까지 가세요."
+objective = SubResource("Resource_tvaw3")
+
+[resource]
+script = ExtResource("9_eqncx")
+id = "surface_wet_country"
+title = "빗길 국도"
+category = "노면"
+order = 1
+summary = "빗길 굽은 길과 물웅덩이, 다리를 지나는 국도 주행."
+briefing = "비가 와서 노면 접지력이 약 30% 줄었습니다. 굽은 길을 평소보다 천천히 돌고, 다리 앞 웅덩이 구간에서는 수막현상에 대비하세요.
+
+빗길 제한 속도는 평소의 80%입니다. 이 도로는 60 km/h입니다."
+tips = PackedStringArray("커브 전에 직선에서 미리 감속하세요.", "웅덩이에서는 액셀을 떼고 핸들을 똑바로.", "급제동·급조향을 피하세요 — 미끄러지기 쉽습니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_t3cs4")
+recommended_vehicle = ExtResource("4_dwouh")
+route = &"route_country"
+spawn_s = 12.0
+props = Array[ExtResource("2_spf3k")]([SubResource("Resource_fxa1k"), SubResource("Resource_l7trx")])
+stages = Array[ExtResource("10_3lg6j")]([SubResource("Resource_hno6j"), SubResource("Resource_h610d"), SubResource("Resource_hewiu")])
+rules = Array[ExtResource("5_tjghy")]([SubResource("Resource_rm13l"), SubResource("Resource_v0jbl"), SubResource("Resource_j6nvq")])
+star3_time = 85.0

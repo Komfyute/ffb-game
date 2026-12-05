@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/black_ice.tres" id="1_6oac1"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_ywfb6"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_tu6p2"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_k0tmm"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_g6wyl"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_mmpou"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_h6oc3"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_ls05h"]
+[ext_resource type="Script" path="res://scripts/level/events/message_event.gd" id="9_xd0x3"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="10_bi7qc"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="11_2fk66"]
+
+[sub_resource type="Resource" id="Resource_scx5g"]
+script = ExtResource("5_g6wyl")
+
+[sub_resource type="Resource" id="Resource_f83h4"]
+script = ExtResource("9_xd0x3")
+text = "다리 위 결빙 주의"
+kind = "warning"
+at_s = 3300.0
+
+[sub_resource type="Resource" id="Resource_ox7tl"]
+script = ExtResource("10_bi7qc")
+target_s = 3530.0
+label = "다리 끝까지"
+
+[sub_resource type="Resource" id="Resource_1xvex"]
+script = ExtResource("11_2fk66")
+from_s = 3365.0
+to_s = 3510.0
+notice = "다리 위 결빙 — 50 km/h 이하"
+
+[sub_resource type="Resource" id="Resource_nd4r5"]
+script = ExtResource("7_h6oc3")
+title = "다리 위 결빙"
+instruction = "다리 전에 50 km/h 이하로 줄이고 직진으로 건너세요."
+objective = SubResource("Resource_ox7tl")
+rules = Array[ExtResource("4_k0tmm")]([SubResource("Resource_1xvex")])
+events = Array[ExtResource("8_ls05h")]([SubResource("Resource_f83h4")])
+
+[sub_resource type="Resource" id="Resource_rx6vk"]
+script = ExtResource("9_xd0x3")
+text = "커브 안 그늘 — 결빙 가능성"
+kind = "warning"
+at_s = 3700.0
+
+[sub_resource type="Resource" id="Resource_eyevq"]
+script = ExtResource("10_bi7qc")
+target_s = 4000.0
+label = "커브 끝까지"
+
+[sub_resource type="Resource" id="Resource_6y3ph"]
+script = ExtResource("11_2fk66")
+max_kmh = 40.0
+from_s = 3780.0
+to_s = 3960.0
+notice = "그늘진 커브 — 40 km/h 이하"
+
+[sub_resource type="Resource" id="Resource_6se86"]
+script = ExtResource("7_h6oc3")
+title = "그늘진 커브"
+instruction = "커브 전에 40 km/h 이하로 줄이세요. 커브 안은 얼어 있습니다."
+objective = SubResource("Resource_eyevq")
+rules = Array[ExtResource("4_k0tmm")]([SubResource("Resource_6y3ph")])
+events = Array[ExtResource("8_ls05h")]([SubResource("Resource_rx6vk")])
+
+[sub_resource type="Resource" id="Resource_b4408"]
+script = ExtResource("10_bi7qc")
+target_s = 4130.0
+
+[sub_resource type="Resource" id="Resource_tpws5"]
+script = ExtResource("7_h6oc3")
+title = "마무리"
+instruction = "교차로 전까지 주행하세요."
+objective = SubResource("Resource_b4408")
+
+[resource]
+script = ExtResource("6_mmpou")
+id = "surface_black_ice"
+title = "블랙아이스"
+category = "노면"
+order = 4
+summary = "말라 보이는 도로의 다리 위와 그늘진 커브가 얼어 있습니다."
+briefing = "영하의 새벽입니다. 도로는 대부분 말라 있지만 다리 위와 그늘진 곳은 얇은 얼음으로 덮여 있습니다(블랙아이스). 눈으로는 거의 보이지 않습니다.
+
+얼음 위에서는 접지력이 1/10입니다. 얼음에 들어가기 전에 감속을 끝내고, 얼음 위에서는 핸들·브레이크·액셀을 모두 최소로 하세요."
+tips = PackedStringArray("다리, 터널 출입구, 그늘진 커브는 먼저 업니다.", "얼음 위에서 미끄러지면 브레이크를 밟지 말고 가려는 방향을 보세요.", "감속은 얼음 전 마른 노면에서.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_6oac1")
+recommended_vehicle = ExtResource("3_tu6p2")
+route = &"route_ring"
+spawn_s = 3150.0
+stages = Array[ExtResource("7_h6oc3")]([SubResource("Resource_nd4r5"), SubResource("Resource_6se86"), SubResource("Resource_tpws5")])
+rules = Array[ExtResource("4_k0tmm")]([SubResource("Resource_scx5g")])

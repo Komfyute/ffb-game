@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/apartment_tall/apartment_tall.res" id="1_w7hoi"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cun5j"]
+size = Vector3(17.248148, 31.711945, 11.664202)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_0acl5"]
+size = Vector3(14.660926, 28.540749, 9.914572)
+
+[node name="ApartmentTall" type="StaticBody3D" unique_id=1594950515]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1058124269]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_w7hoi")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1147978238]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15.855972, 0)
+shape = SubResource("BoxShape3D_cun5j")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=323618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.270374, 0)
+occluder = SubResource("BoxOccluder3D_0acl5")

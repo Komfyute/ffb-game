@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/guardrail/guardrail.res" id="1_fuqxe"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5s4w4"]
+size = Vector3(2.038396, 0.7528165, 0.2316772)
+
+[node name="Guardrail" type="StaticBody3D" unique_id=1944195954]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=926361274]
+visibility_range_end = 300.0
+visibility_range_end_margin = 30.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_fuqxe")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=413037305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.37640825, 0)
+shape = SubResource("BoxShape3D_5s4w4")

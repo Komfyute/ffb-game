@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_albedo.jpg" id="1_iq4oq"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_normal.jpg" id="2_x6pg4"]
+
+[resource]
+albedo_texture = ExtResource("1_iq4oq")
+normal_enabled = true
+normal_texture = ExtResource("2_x6pg4")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true

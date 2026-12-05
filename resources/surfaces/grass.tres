@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_wrjbh"]
+
+[resource]
+script = ExtResource("1_wrjbh")
+id = "grass"
+display_name = "잔디"
+friction_multiplier = 0.48
+rolling_resistance_multiplier = 3.5
+is_road = false
+description = "도로 밖 잔디."
+debug_color = Color(0.25, 0.45, 0.2, 1)

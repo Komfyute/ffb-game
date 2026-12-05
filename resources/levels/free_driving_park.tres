@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_6r0to"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_naker"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_simbb"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_5t5g5"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="5_fxgjw"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_qc4ko"]
+
+[resource]
+script = ExtResource("5_fxgjw")
+id = "free_driving_park"
+title = "도로주행 연습장"
+category = "자유 주행"
+order = 1
+summary = "연습장 전체를 자유롭게 달립니다. 날씨를 골라 보세요."
+briefing = "연습장, 도심, 국도, 순환도로가 모두 이어져 있습니다. 메뉴에서 고른 날씨에 따라 다리 위·그늘·물웅덩이의 상태가 달라집니다."
+tips = PackedStringArray("연습장 원형 패드는 항상 미끄럽습니다.", "다리와 그늘진 곳은 추운 날 먼저 업니다.", "비가 오면 웅덩이를 조심하세요.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_6r0to")
+recommended_vehicle = ExtResource("3_simbb")
+route = &"route_pad_straight"
+spawn_s = 5.0
+spawn_lateral = 0.0

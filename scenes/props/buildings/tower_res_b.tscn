@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/tower_res_b/tower_res_b.res" id="1_77tyg"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1su6y"]
+size = Vector3(29.188555, 98.46423, 26.274263)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_juh03"]
+size = Vector3(24.810272, 88.617805, 22.333124)
+
+[node name="TowerResB" type="StaticBody3D" unique_id=1057651983]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1836874868]
+visibility_range_end = 3000.0
+visibility_range_end_margin = 300.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_77tyg")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1261837686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 49.232117, 0)
+shape = SubResource("BoxShape3D_1su6y")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=1265228057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44.308903, 0)
+occluder = SubResource("BoxOccluder3D_juh03")

@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/ash_a.res" id="1_dktjq"]
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/ash_a_impostor.res" id="2_q2xk6"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_6pwdy"]
+height = 4.0
+radius = 0.3
+
+[node name="AshA" type="StaticBody3D" unique_id=1146747490]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1199929333]
+visibility_range_end = 70.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_dktjq")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=989409165]
+cast_shadow = 0
+visibility_range_begin = 70.0
+visibility_range_begin_margin = 10.0
+visibility_range_end = 500.0
+visibility_range_end_margin = 50.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("2_q2xk6")
+
+[node name="Trunk" type="CollisionShape3D" parent="." unique_id=1183636976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_6pwdy")

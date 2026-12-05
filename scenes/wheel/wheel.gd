@@ -51,8 +51,9 @@ extends Node3D
 ## ply-steer and conicity shifts left out so left and right tyres match.
 ## Lateral signs are flipped from ISO so a positive slip angle gives a
 ## positive force along the wheel's right-hand axis.
-## Road friction multiplier (lambda_mu): 1.0 dry racing slick, about 0.9 dry
-## all-season, 0.7 wet, 0.3 snow.
+## Tyre compound grip (lambda_mu) on dry asphalt: 1.0 racing slick, about 0.9
+## dry all-season. The road under the tyre multiplies it each tick
+## (SurfaceResolver: wet, snow, ice, zones), see `surface`.
 @export var friction: float = 0.9
 ## Nominal load Fz0 of the coefficient set (N).
 @export var nominal_load: float = 4000.0
@@ -136,6 +137,9 @@ var torque_about_com: Vector3
 var compression: float = 0.0
 ## Tyre self-aligning moment about the contact normal (N*m), for force feedback.
 var aligning_torque: float = 0.0
+## Road under the tyre, refreshed every tick in prepare(). The tyre uses
+## friction * surface.friction and q_sy1 * surface.rolling.
+var surface := SurfaceSample.new()
 
 ## Telemetry for a debug HUD.
 var current_normal_load: float = 0.0
@@ -205,6 +209,10 @@ func prepare() -> void:
 	_forward -= _normal * _forward.dot(_normal)
 	_forward = _forward.normalized()
 	_lateral = _forward.cross(_normal)
+
+	var body := get_parent() as RigidBody3D
+	var ground_speed: float = body.linear_velocity.length() if body != null else 0.0
+	SurfaceResolver.resolve(_suspension_ray.get_collider(), hit, ground_speed, surface)
 
 
 ## Advances this wheel by h seconds against the chassis state (v, w about com)
@@ -359,7 +367,7 @@ func _step_tire(
 
 	# Wheel spin: tyre reaction, then rolling resistance, which can stop the
 	# wheel but never reverse it.
-	var rolling_torque: float = normal_load * radius * (
+	var rolling_torque: float = normal_load * radius * surface.rolling * (
 		q_sy1 + q_sy3 * speed / maxf(reference_speed, 0.1)
 	)
 	angular_speed = move_toward(
@@ -393,11 +401,12 @@ func _set_idle_telemetry() -> void:
 func _update_tire_constants(normal_load: float) -> void:
 	var fz0: float = maxf(nominal_load, 1.0)
 	var dfz: float = (normal_load - fz0) / fz0
-	_d_x = maxf((p_dx1 + p_dx2 * dfz) * friction * normal_load, 0.0)
+	var mu: float = friction * surface.friction
+	_d_x = maxf((p_dx1 + p_dx2 * dfz) * mu * normal_load, 0.0)
 	_k_x = maxf(normal_load * (p_kx1 + p_kx2 * dfz) * exp(p_kx3 * dfz), 1.0)
 	_b_x = _k_x / maxf(p_cx1 * _d_x, 0.001)
 	_e_x = minf(p_ex1 + p_ex2 * dfz + p_ex3 * dfz * dfz, 1.0)
-	_d_y = maxf((p_dy1 + p_dy2 * dfz) * friction * normal_load, 0.0)
+	_d_y = maxf((p_dy1 + p_dy2 * dfz) * mu * normal_load, 0.0)
 	# Cornering stiffness saturates with load.
 	_k_y = maxf(p_ky1 * fz0 * sin(2.0 * atan(normal_load / (p_ky2 * fz0))), 1.0)
 	_b_y = _k_y / maxf(p_cy1 * _d_y, 0.001)
@@ -479,3 +488,8 @@ func get_peak_forces() -> Vector2:
 ## True while the tyre touches the road.
 func is_in_contact() -> bool:
 	return _in_contact
+
+
+## Tyre grip on the current road: compound friction times the surface multiplier.
+func effective_friction() -> float:
+	return friction * surface.friction

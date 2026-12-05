@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SurfaceProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="1_7pbuq"]
+
+[resource]
+script = ExtResource("1_7pbuq")
+id = "skid_pan"
+display_name = "저마찰 연습 노면"
+friction_multiplier = 0.4
+description = "물을 뿌린 매끈한 코팅 노면. 미끄러짐을 안전하게 연습하는 곳입니다."
+debug_color = Color(0.55, 0.3, 0.2, 1)
+zone_visibility = 0.55
+zone_tint = Color(0.55, 0.22, 0.15, 1)

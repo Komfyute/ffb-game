@@ -5,6 +5,9 @@ extends RigidBody3D
 const DIRECTION_CHANGE_SPEED := 0.15 # m/s
 const PEDAL_DEADZONE := 0.02
 
+@export_category("Controls")
+## Holding the brake this long at a standstill selects reverse.
+@export_range(0.1, 3.0, 0.05) var reverse_engage_seconds: float = 0.8
 
 @export_category("Brakes")
 ## Total service-brake torque of all four brakes at full pedal, in N*m.
@@ -17,9 +20,18 @@ const PEDAL_DEADZONE := 0.02
 @export_range(0.01, 0.5, 0.01) var abs_release_time: float = 0.15
 @export_range(0.01, 1.0, 0.01) var abs_apply_time: float = 0.3
 
+@export_category("Traction Control")
+## Cuts engine torque while a driven wheel spins faster than the road
+## (slip ratio above tcs_slip_target), like a production TCS.
+@export var tcs_enabled: bool = true
+@export_range(0.02, 0.5, 0.01) var tcs_slip_target: float = 0.12
+## How fast the torque is cut (per second at twice the target slip) and restored.
+@export_range(0.5, 30.0, 0.5) var tcs_cut_rate: float = 8.0
+@export_range(0.1, 10.0, 0.1) var tcs_restore_rate: float = 1.5
+
 @export_category("Engine")
 ## Brake torque at wide-open throttle. X = rpm / redline, Y = torque in N*m.
-@export var engine_torque_curve: Curve = preload("res://resources/engine_torque.tres")
+@export var engine_torque_curve: Curve = preload("res://resources/engine/engine_torque.tres")
 @export_range(500.0, 2500.0, 50.0) var engine_idle_rpm: float = 750.0
 @export_range(2000.0, 12000.0, 100.0) var engine_redline_rpm: float = 6700.0
 ## Crankshaft, flywheel and converter impeller inertia (kg*m^2).
@@ -146,6 +158,9 @@ var engine: CarEngine
 var controls_enabled: bool = true
 ## True while the Arduino sends steering wheel and pedal data.
 var wheel_connected: bool = false
+## Scripted driver (tests, demos, AI). While set, its pedals and steering replace
+## the keyboard and the Arduino; the force feedback is still sent.
+var autopilot: CarControls
 var engine_rpm: float = 800.0
 ## True if the rev limiter engaged during any substep of the last physics tick.
 var limiter_active_this_tick: bool = false
@@ -155,6 +170,8 @@ var crank_torque: float = 0.0
 var transmission_gear: int = 1
 ## Lock-up clutch engagement, 0..1.
 var lockup_amount: float = 0.0
+## True while traction control is holding the throttle back.
+var tcs_active: bool = false
 ## Effective engine throttle and service brake after direction selection, 0..1.
 var throttle_position: float = 0.0
 var brake_position: float = 0.0
@@ -184,6 +201,12 @@ var _brake_share := PackedFloat64Array()
 var _abs_pressure := PackedFloat64Array()
 # +1 = forward, -1 = reverse.
 var _direction: int = 1
+# Seconds the brake has been held at a standstill in drive, and whether the
+# current press began while moving (then it only holds the car).
+var _reverse_hold: float = 0.0
+var _brake_from_motion: bool = false
+# Throttle ceiling set by traction control, 0..1.
+var _tcs_limit: float = 1.0
 var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
@@ -235,6 +258,7 @@ func _physics_process(delta: float) -> void:
 	wheel_connected = arduino != null and arduino.is_receiving()
 
 	_read_pedals(forward_speed, delta)
+	_update_traction_control(delta)
 	_update_steering(forward_speed, delta)
 	for wheel in _wheels:
 		wheel.prepare()
@@ -247,6 +271,27 @@ func _physics_process(delta: float) -> void:
 	_update_steering_feedback()
 	telemetry.update(self, delta)
 	step_usec = Time.get_ticks_usec() - start_usec
+
+
+## Traction control: lowers a throttle ceiling while the most-slipping driven
+## wheel spins past tcs_slip_target (from the last tick's tyre state) and
+## raises it back gradually once it grips.
+func _update_traction_control(delta: float) -> void:
+	var slip: float = 0.0
+	for wheel in _wheels:
+		if wheel.is_drive and wheel.is_in_contact():
+			slip = maxf(slip, wheel.current_slip_ratio * float(_direction))
+	if not tcs_enabled or throttle_position <= 0.0:
+		_tcs_limit = 1.0
+		tcs_active = false
+		return
+	var excess: float = (slip - tcs_slip_target) / tcs_slip_target
+	if excess > 0.0:
+		_tcs_limit = maxf(_tcs_limit - tcs_cut_rate * delta * minf(excess, 3.0), 0.0)
+	else:
+		_tcs_limit = minf(_tcs_limit + tcs_restore_rate * delta, 1.0)
+	tcs_active = throttle_position > _tcs_limit + 0.01
+	throttle_position = minf(throttle_position, _tcs_limit)
 
 
 func get_wheels() -> Array[Wheel]:
@@ -269,7 +314,10 @@ func is_shifting() -> bool:
 	return _shift_timer > 0.0
 
 
-## W / accelerator requests forward, S / brake requests reverse. A request
+## W / accelerator drives forward; S / brake brakes. At a standstill in drive
+## the brake holds the car; a press that starts at a standstill and is held for
+## reverse_engage_seconds selects reverse, after which it works as the reverse
+## accelerator (braking to a stop and keeping the pedal down never reverses). A request
 ## opposite to the car's motion brakes first; holding both pedals together
 ## applies the throttle and the brake at once (left-foot / power braking) while
 ## keeping the current direction. Pressing the throttle eases it in at
@@ -285,7 +333,10 @@ func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 		return
 	var forward: float = Input.get_action_strength("accelerate")
 	var reverse: float = Input.get_action_strength("brake")
-	if wheel_connected:
+	if autopilot != null:
+		forward = autopilot.throttle
+		reverse = autopilot.brake
+	elif wheel_connected:
 		forward = maxf(forward, arduino.throttle)
 		reverse = maxf(reverse, arduino.brake)
 
@@ -305,11 +356,28 @@ func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 			requested_direction = 1
 			demand_throttle = forward
 	elif brake_pressed:
-		if forward_speed > DIRECTION_CHANGE_SPEED:
+		if forward_speed > DIRECTION_CHANGE_SPEED or (_direction > 0 and forward_speed < -DIRECTION_CHANGE_SPEED):
+			# Moving (or rolling back in drive): plain braking. A press that
+			# brings the car to a stop keeps holding it (waiting at a light).
 			demand_brake = reverse
+			_reverse_hold = 0.0
+			_brake_from_motion = true
+		elif _direction > 0:
+			# Stopped in drive: the brake holds the car. A fresh press held for
+			# reverse_engage_seconds selects reverse, like moving the selector to R.
+			demand_brake = reverse
+			if not _brake_from_motion:
+				_reverse_hold += delta
+			if _reverse_hold >= reverse_engage_seconds:
+				requested_direction = -1
+				demand_brake = 0.0
+				demand_throttle = reverse
 		else:
 			requested_direction = -1
 			demand_throttle = reverse
+	if not brake_pressed:
+		_reverse_hold = 0.0
+		_brake_from_motion = false
 
 	if requested_direction != 0 and requested_direction != _direction:
 		# Do not engage the opposite gear at speed, even if the car is already
@@ -340,7 +408,9 @@ func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 func _update_steering(forward_speed: float, delta: float) -> void:
 	var limit: float = deg_to_rad(max_steering_angle_degrees)
 	var input: float = Input.get_axis("steer_right", "steer_left") if controls_enabled else 0.0
-	if wheel_connected and controls_enabled:
+	if autopilot != null and controls_enabled:
+		input = clampf(autopilot.steer, -1.0, 1.0)
+	elif wheel_connected and controls_enabled:
 		var handwheel: float = arduino.steering * arduino.steering_range_degrees * 0.5
 		input = clampf(handwheel / maxf(max_steering_angle_degrees * steering_ratio, 0.001), -1.0, 1.0)
 	var speed_scale: float = _steering_scale(forward_speed)
@@ -348,7 +418,7 @@ func _update_steering(forward_speed: float, delta: float) -> void:
 	var curved_input: float = lerpf(input, input * absf(input), curve)
 	var target: float = limit * speed_scale * curved_input
 	_steering_sensitivity = speed_scale * (1.0 - curve + 2.0 * curve * absf(input))
-	if wheel_connected:
+	if wheel_connected and autopilot == null:
 		_set_steering_angle(target)
 	else:
 		_set_steering_angle(move_toward(steering_angle, target, steering_response * delta))

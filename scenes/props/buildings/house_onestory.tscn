@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/house_onestory/house_onestory.res" id="1_c4cvk"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7hjlq"]
+size = Vector3(21.669426, 5.4, 19.01435)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_7vdyg"]
+size = Vector3(18.419012, 4.86, 16.162199)
+
+[node name="HouseOnestory" type="StaticBody3D" unique_id=1576131208]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2054410742]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_c4cvk")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1780133276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+shape = SubResource("BoxShape3D_7hjlq")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=640190845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.43, 0)
+occluder = SubResource("BoxOccluder3D_7vdyg")

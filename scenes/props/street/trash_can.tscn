@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/trash_can/trash_can.res" id="1_nggll"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iajnp"]
+size = Vector3(1.7771578, 0.9062424, 0.5576596)
+
+[node name="TrashCan" type="StaticBody3D" unique_id=539572760]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1920269037]
+visibility_range_end = 100.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_nggll")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1634975722]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4531212, 0)
+shape = SubResource("BoxShape3D_iajnp")

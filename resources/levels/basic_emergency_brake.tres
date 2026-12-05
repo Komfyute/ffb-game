@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_3jgpw"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_il6a5"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_a21sp"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_xg54h"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_2416f"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="6_4k8es"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_g11tl"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_uwv0x"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="9_5rg2d"]
+[ext_resource type="Script" path="res://scripts/level/events/crossing_obstacle_event.gd" id="10_6fomw"]
+[ext_resource type="Script" path="res://scripts/level/objectives/halt_objective.gd" id="11_xlovj"]
+
+[sub_resource type="Resource" id="Resource_tkc6p"]
+script = ExtResource("5_2416f")
+corridor_half_width = 4.6
+
+[sub_resource type="Resource" id="Resource_sn5sh"]
+script = ExtResource("9_5rg2d")
+target_s = 110.0
+min_kmh = 58.0
+label = "가속 구간 끝까지"
+
+[sub_resource type="Resource" id="Resource_4hkkl"]
+script = ExtResource("7_g11tl")
+title = "60 km/h까지 가속"
+instruction = "60 km/h에 도달하고 그 속도를 유지하세요."
+objective = SubResource("Resource_sn5sh")
+
+[sub_resource type="Resource" id="Resource_5dq1s"]
+script = ExtResource("10_6fomw")
+obstacle_name = &"block"
+kind = 1
+obstacle_s = 152.0
+from_lateral = 0.0
+cross_seconds = 0.01
+message = "장애물! 제동!"
+at_s = 112.0
+
+[sub_resource type="Resource" id="Resource_oyeyc"]
+script = ExtResource("11_xlovj")
+label = "장애물 앞에서 멈추세요"
+
+[sub_resource type="Resource" id="Resource_thsnx"]
+script = ExtResource("7_g11tl")
+title = "긴급 제동"
+instruction = "장애물에 닿지 않고 멈추세요."
+objective = SubResource("Resource_oyeyc")
+events = Array[ExtResource("8_uwv0x")]([SubResource("Resource_5dq1s")])
+
+[resource]
+script = ExtResource("6_4k8es")
+id = "basic_emergency_brake"
+title = "긴급 제동 (ABS)"
+category = "기초"
+order = 3
+summary = "갑자기 나타난 장애물 앞에서 최대로 제동합니다."
+briefing = "60 km/h로 달리다 앞에 장애물이 나타나면 브레이크를 한 번에 끝까지 밟고 유지하세요.
+
+ABS가 작동하면 페달이 떨리고 소리가 나지만 정상입니다. 페달을 놓지 마세요 — 바퀴가 잠기지 않아 핸들도 듣습니다."
+tips = PackedStringArray("망설이지 말고 한 번에 꽉, 멈출 때까지 유지.", "페달을 여러 번 나눠 밟지 마세요(ABS가 대신 합니다).", "장애물에 닿으면 실패입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_3jgpw")
+recommended_vehicle = ExtResource("3_a21sp")
+route = &"route_pad_straight"
+spawn_s = 5.0
+spawn_lateral = 0.0
+stages = Array[ExtResource("7_g11tl")]([SubResource("Resource_4hkkl"), SubResource("Resource_thsnx")])
+rules = Array[ExtResource("4_xg54h")]([SubResource("Resource_tkc6p")])
+penalize_harsh_inputs = false

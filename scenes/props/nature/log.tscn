@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/log/log.res" id="1_6ffyh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6eus3"]
+size = Vector3(3.042179, 0.29031774, 0.2749716)
+
+[node name="Log" type="StaticBody3D" unique_id=1962889391]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=401814609]
+visibility_range_end = 110.0
+visibility_range_end_margin = 11.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_6ffyh")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=730455060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14515887, 0)
+shape = SubResource("BoxShape3D_6eus3")

@@ -217,13 +217,24 @@ func _test_pedal_mapping() -> void:
 	link.brake = 0.6
 	test_car._read_pedals(5.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Reverse request must brake while moving forward")
+	test_car._read_pedals(0.0, 2.0)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6), "Braking to a stop and holding the pedal must not engage reverse")
+	link.brake = 0.0
+	test_car._read_pedals(0.0, 0.1)
+	link.brake = 0.6
 	test_car._read_pedals(-5.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Direction must not change at speed while rolling backward")
+	# Release, then a fresh press at a standstill.
+	link.brake = 0.0
+	test_car._read_pedals(0.0, 0.1)
+	link.brake = 0.6
 	test_car._gear_index = 3
 	test_car._shift_timer = 0.3
 	test_car._shift_cooldown_timer = 0.8
 	test_car._shift_load = 0.7
-	test_car._read_pedals(0.1)
+	test_car._read_pedals(0.1, 0.1)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Brake at a standstill must hold the car before reverse engages")
+	test_car._read_pedals(0.1, test_car.reverse_engage_seconds)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.6) and test_car.brake_position == 0.0, "Analog brake must drive in reverse near a stop")
 	link.throttle = 0.4
 	test_car._read_pedals(0.0)
@@ -260,10 +271,20 @@ func _test_reverse() -> void:
 	await _wait(0.1)
 	_check(car.get_forward_speed() > 0.15 and car.transmission_gear > 0 and car.brake_position > 0.0, "Reverse request did not brake while moving forward")
 	var elapsed := 0.0
+	while car.get_forward_speed() > 0.05 and elapsed < 10.0:
+		await physics_frame
+		elapsed += dt
+	await _wait(2.0)
+	_check(car.transmission_gear == 1 and absf(car.get_forward_speed()) < 0.2, "Holding the brake after stopping must keep the car stopped in drive")
+	# A fresh press at a standstill, held, selects reverse.
+	Input.action_release("brake")
+	await physics_frame
+	Input.action_press("brake")
+	elapsed = 0.0
 	while car.get_forward_speed() > -2.0 and elapsed < 10.0:
 		await physics_frame
 		elapsed += dt
-	_check(car.get_forward_speed() < -2.0 and car.transmission_gear == -1, "Holding brake did not switch to reverse and drive backward")
+	_check(car.get_forward_speed() < -2.0 and car.transmission_gear == -1, "Holding a fresh brake press did not switch to reverse and drive backward")
 	Input.action_release("brake")
 	Input.action_press("accelerate")
 	await _wait(0.1)

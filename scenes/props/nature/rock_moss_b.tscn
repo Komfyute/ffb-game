@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/rock_moss_b/rock_moss_b.res" id="1_m027w"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_81orv"]
+size = Vector3(1.8143436, 1.2120125, 3.0034628)
+
+[node name="RockMossB" type="StaticBody3D" unique_id=403719831]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1586211394]
+visibility_range_end = 220.0
+visibility_range_end_margin = 22.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_m027w")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=22032438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.60600626, 0)
+shape = SubResource("BoxShape3D_81orv")

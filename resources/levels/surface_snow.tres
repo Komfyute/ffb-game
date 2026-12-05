@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/snow.tres" id="1_a33pb"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_ojxbo"]
+[ext_resource type="Script" path="res://scripts/level/props/sign_prop.gd" id="3_34e7d"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan_awd.tres" id="4_w20b2"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_s7dnj"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_vtm2a"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="7_lp3tk"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_5aq3i"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_sk1qw"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="10_arhgh"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="11_4o1ly"]
+[ext_resource type="Script" path="res://scripts/level/events/message_event.gd" id="12_7pa8o"]
+
+[sub_resource type="Resource" id="Resource_ghhkw"]
+script = ExtResource("3_34e7d")
+at_s = 330.0
+lateral = 5.5
+text = "다리 위 결빙"
+
+[sub_resource type="Resource" id="Resource_17bg4"]
+script = ExtResource("6_vtm2a")
+
+[sub_resource type="Resource" id="Resource_pk85s"]
+script = ExtResource("10_arhgh")
+target_s = 80.0
+min_kmh = 20.0
+label = "출발 구간"
+done_on_speed = true
+
+[sub_resource type="Resource" id="Resource_w0sms"]
+script = ExtResource("8_5aq3i")
+title = "눈길 출발"
+instruction = "바퀴가 헛돌지 않게 출발해 20 km/h까지."
+objective = SubResource("Resource_pk85s")
+
+[sub_resource type="Resource" id="Resource_7dm3r"]
+script = ExtResource("10_arhgh")
+target_s = 260.0
+label = "언덕 위까지"
+
+[sub_resource type="Resource" id="Resource_yhtf2"]
+script = ExtResource("11_4o1ly")
+max_kmh = 35.0
+to_s = 260.0
+
+[sub_resource type="Resource" id="Resource_w16fi"]
+script = ExtResource("8_5aq3i")
+title = "오르막"
+instruction = "35 km/h 이하로 언덕을 오르세요."
+objective = SubResource("Resource_7dm3r")
+rules = Array[ExtResource("5_s7dnj")]([SubResource("Resource_yhtf2")])
+
+[sub_resource type="Resource" id="Resource_4d3cm"]
+script = ExtResource("12_7pa8o")
+text = "다리 위는 얼어 있습니다 — 미리 감속!"
+kind = "warning"
+at_s = 340.0
+
+[sub_resource type="Resource" id="Resource_mesxo"]
+script = ExtResource("10_arhgh")
+target_s = 510.0
+label = "다리 끝까지"
+
+[sub_resource type="Resource" id="Resource_a753y"]
+script = ExtResource("11_4o1ly")
+max_kmh = 30.0
+from_s = 300.0
+to_s = 500.0
+notice = "내리막·결빙 구간 — 30 km/h 이하"
+
+[sub_resource type="Resource" id="Resource_joc4l"]
+script = ExtResource("8_5aq3i")
+title = "내리막과 다리"
+instruction = "30 km/h 이하로 내려가 얼어붙은 다리를 건너세요."
+objective = SubResource("Resource_mesxo")
+rules = Array[ExtResource("5_s7dnj")]([SubResource("Resource_a753y")])
+events = Array[ExtResource("9_sk1qw")]([SubResource("Resource_4d3cm")])
+
+[resource]
+script = ExtResource("7_lp3tk")
+id = "surface_snow"
+title = "눈길 출발과 언덕길"
+category = "노면"
+order = 3
+summary = "눈 덮인 국도에서 출발, 오르막, 내리막, 얼어붙은 다리."
+briefing = "밤새 눈이 내려 길이 다져졌습니다. 접지력은 마른 노면의 1/3입니다. 그늘과 다리 위는 얼어 있습니다.
+
+출발은 액셀을 아주 살짝, 오르막은 멈추지 않을 만큼 일정하게, 내리막과 다리 위는 미리 감속한 속도 그대로 지나가세요."
+tips = PackedStringArray("바퀴가 헛돌면 액셀을 더 밟지 말고 떼세요.", "내리막 커브 전에 충분히 감속 — 커브 안에서의 제동은 위험합니다.", "다리 위에서는 브레이크도 핸들도 최소한으로.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_a33pb")
+recommended_vehicle = ExtResource("4_w20b2")
+route = &"route_country"
+spawn_s = 12.0
+props = Array[ExtResource("2_ojxbo")]([SubResource("Resource_ghhkw")])
+stages = Array[ExtResource("8_5aq3i")]([SubResource("Resource_w0sms"), SubResource("Resource_w16fi"), SubResource("Resource_joc4l")])
+rules = Array[ExtResource("5_s7dnj")]([SubResource("Resource_17bg4")])

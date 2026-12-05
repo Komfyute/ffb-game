@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/oak_b.res" id="1_y46pb"]
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/oak_b_impostor.res" id="2_xnnc6"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_w1rnt"]
+height = 4.0
+radius = 0.3
+
+[node name="OakB" type="StaticBody3D" unique_id=1579670992]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=218080531]
+visibility_range_end = 70.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_y46pb")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=1110276290]
+cast_shadow = 0
+visibility_range_begin = 70.0
+visibility_range_begin_margin = 10.0
+visibility_range_end = 500.0
+visibility_range_end_margin = 50.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("2_xnnc6")
+
+[node name="Trunk" type="CollisionShape3D" parent="." unique_id=326467426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_w1rnt")

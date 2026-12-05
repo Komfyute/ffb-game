@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/office_flat/office_flat.res" id="1_h2b05"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4mkxc"]
+size = Vector3(36.200012, 9.590666, 24.690516)
+
+[sub_resource type="BoxOccluder3D" id="BoxOccluder3D_8wxds"]
+size = Vector3(30.770012, 8.631599, 20.986938)
+
+[node name="OfficeFlat" type="StaticBody3D" unique_id=296260607]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1026891230]
+visibility_range_end = 1500.0
+visibility_range_end_margin = 150.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_h2b05")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1541992479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.795333, 0)
+shape = SubResource("BoxShape3D_4mkxc")
+
+[node name="Occluder" type="OccluderInstance3D" parent="." unique_id=1479273137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3157997, 0)
+occluder = SubResource("BoxOccluder3D_8wxds")

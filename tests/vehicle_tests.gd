@@ -5,7 +5,7 @@ extends Node
 ## for any version of car.gd that reads the project input actions.
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
-const TRACK_SCENE := preload("res://scenes/track/marina_bay.tscn")
+const TRACK_SCENE := preload("res://scenes/world/marina_bay/marina_bay.tscn")
 const KMH := 3.6
 
 var _world: Node

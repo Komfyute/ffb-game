@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/kerb.gdshader" id="1_600w8"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_albedo.jpg" id="2_gac6f"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_normal.jpg" id="3_l4pqr"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_albedo.jpg" id="4_3khpu"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_600w8")
+shader_parameter/red_paint = null
+shader_parameter/white_paint = null
+shader_parameter/block_length = null
+shader_parameter/concrete_albedo = ExtResource("2_gac6f")
+shader_parameter/concrete_normal = ExtResource("3_l4pqr")
+shader_parameter/snow_albedo = ExtResource("4_3khpu")

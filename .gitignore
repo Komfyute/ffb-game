@@ -1,3 +1,12 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+tools/assets/trees/node_modules/
+
+# Raw downloads: re-fetched by tools/assets/fetch_assets.py (licences stay tracked)
+assets/third_party/*
+!assets/third_party/CREDITS.md
+!assets/third_party/.gdignore
+# BlenderKit add-on downloads and its client binaries
+bk_assets/
+addons/blendkit/client/

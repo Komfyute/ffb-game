@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/boulder/boulder.res" id="1_pqh5b"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mkf8f"]
+size = Vector3(1.2736373, 1.0027573, 1.8126256)
+
+[node name="Boulder" type="StaticBody3D" unique_id=1715138320]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1779342367]
+visibility_range_end = 220.0
+visibility_range_end_margin = 22.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_pqh5b")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1139804738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.50137866, 0)
+shape = SubResource("BoxShape3D_mkf8f")

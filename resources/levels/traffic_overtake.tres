@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_ykevk"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_egatw"]
+[ext_resource type="Script" path="res://scripts/level/props/traffic_prop.gd" id="3_xislk"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_vu4nh"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_y6n16"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_qxms4"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="7_20mvx"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="8_3ijps"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_kihuy"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_jpooh"]
+[ext_resource type="Script" path="res://scripts/level/objectives/overtake_objective.gd" id="11_xlt0l"]
+
+[sub_resource type="Resource" id="Resource_24h6m"]
+script = ExtResource("3_xislk")
+traffic_name = &"slow1"
+start_s = 120.0
+lateral = 5.25
+speed_kmh = 55.0
+
+[sub_resource type="Resource" id="Resource_s4c5n"]
+script = ExtResource("3_xislk")
+traffic_name = &"slow2"
+start_s = 280.0
+lateral = 5.25
+speed_kmh = 55.0
+color = Color(0.86, 0.87, 0.88, 1)
+
+[sub_resource type="Resource" id="Resource_y3awy"]
+script = ExtResource("3_xislk")
+traffic_name = &"slow3"
+start_s = 440.0
+lateral = 5.25
+speed_kmh = 55.0
+color = Color(0.4, 0.42, 0.45, 1)
+
+[sub_resource type="Resource" id="Resource_rasib"]
+script = ExtResource("6_qxms4")
+
+[sub_resource type="Resource" id="Resource_u2xls"]
+script = ExtResource("7_20mvx")
+max_kmh = 100.0
+to_s = 99999.0
+
+[sub_resource type="Resource" id="Resource_bixw5"]
+script = ExtResource("11_xlt0l")
+traffic = Array[StringName]([&"slow1", &"slow2", &"slow3"])
+return_lateral = 5.25
+before_s = 1500.0
+
+[sub_resource type="Resource" id="Resource_myaf8"]
+script = ExtResource("9_kihuy")
+title = "추월"
+instruction = "느린 차 세 대를 모두 추월하고 바깥 차로로 돌아오세요."
+objective = SubResource("Resource_bixw5")
+
+[resource]
+script = ExtResource("8_3ijps")
+id = "traffic_overtake"
+title = "추월"
+category = "교통"
+order = 1
+summary = "느린 차를 왼쪽 차로로 안전하게 추월합니다."
+briefing = "순환도로 바깥 차로에 느린 차 3대가 있습니다. 왼쪽(안쪽) 차로로 나가 추월한 뒤, 충분히 앞섰을 때 원래 차로로 돌아오세요.
+
+차로를 바꿀 때는 핸들을 천천히, 추월한 차가 룸미러에 다 보일 만큼 앞선 뒤에 돌아옵니다."
+tips = PackedStringArray("차로 변경은 부드럽게 — 고속에서 급조향은 위험합니다.", "추월은 왼쪽으로, 돌아올 때는 충분한 거리를 두고.", "추월 후 바깥 차로로 복귀해야 인정됩니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_ykevk")
+recommended_vehicle = ExtResource("4_vu4nh")
+route = &"route_ring"
+spawn_s = 40.0
+spawn_lateral = 5.25
+props = Array[ExtResource("2_egatw")]([SubResource("Resource_24h6m"), SubResource("Resource_s4c5n"), SubResource("Resource_y3awy")])
+stages = Array[ExtResource("9_kihuy")]([SubResource("Resource_myaf8")])
+rules = Array[ExtResource("5_y6n16")]([SubResource("Resource_rasib"), SubResource("Resource_u2xls")])
+star3_time = 60.0

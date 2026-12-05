@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/sign_gantry/sign_gantry.res" id="1_bole4"]
+
+[node name="SignGantry" type="Node3D" unique_id=568297041]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1743028954]
+visibility_range_end = 900.0
+visibility_range_end_margin = 90.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_bole4")

@@ -10,6 +10,12 @@ class TestLimiterEngine extends CarEngine:
 
 
 func _initialize() -> void:
+	# The audio mixer runs in real time; with --fixed-fps the game clock races
+	# ahead of it and the captured buffers come back empty.
+	if OS.get_cmdline_args().has("--fixed-fps"):
+		printerr("FAIL: run audio tests in real time, without --fixed-fps")
+		quit(1)
+		return
 	_run.call_deferred()
 
 

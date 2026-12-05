@@ -1,0 +1,154 @@
+class_name RouteTracker
+extends RefCounted
+## Position of something along a directed route (a Path3D whose points run in
+## the driving direction). `s` is metres along the route from its first point;
+## on a closed route it keeps counting past the end, so lap two starts at one
+## route length. `lateral` is metres right of the centreline.
+
+## After begin(), the closest point is searched only this far (m) either side
+## of the last one, so a route that passes near itself (a crossing, a parallel
+## return leg) never snaps to the other strand.
+const LOCAL_WINDOW := 40.0
+
+var path: Path3D
+var curve: Curve3D
+var length: float = 0.0
+var closed: bool = false
+
+var s: float = 0.0
+var lateral: float = 0.0
+
+var _offset: float = 0.0
+var _started: bool = false
+
+
+func _init(route_path: Path3D = null) -> void:
+	path = route_path
+	if path != null and path.curve != null:
+		curve = path.curve
+		length = curve.get_baked_length()
+		closed = curve.closed
+
+
+func is_valid() -> bool:
+	return curve != null and length > 0.0
+
+
+## Starts tracking at a world position. `hint_s` picks the right lap or branch
+## when the route passes near itself.
+func begin(world_pos: Vector3, hint_s: float = -1.0) -> void:
+	if not is_valid():
+		return
+	_offset = curve.get_closest_offset(path.to_local(world_pos))
+	if hint_s >= 0.0:
+		var lap: float = floorf(hint_s / length) * length if closed else 0.0
+		s = lap + _offset
+	else:
+		s = _offset
+	_started = true
+	_update_lateral(world_pos)
+
+
+## Advances to a new world position. Progress is the change of curve offset, so
+## on a closed route s keeps counting across the start line.
+func update(world_pos: Vector3) -> void:
+	if not is_valid():
+		return
+	if not _started:
+		begin(world_pos)
+		return
+	var offset: float = _local_closest_offset(path.to_local(world_pos))
+	var delta: float = offset - _offset
+	if closed:
+		delta = wrap_pm(delta, length)
+	s += delta
+	_offset = offset
+	_update_lateral(world_pos)
+
+
+## Route-relative frame at distance s: origin on the centreline, -Z forward,
+## X to the right of travel, Y up.
+func transform_at(at_s: float, lateral_offset: float = 0.0) -> Transform3D:
+	return frame_at(path, at_s, lateral_offset)
+
+
+## Closest curve offset within LOCAL_WINDOW of the last one: a 1 m scan, then
+## a 5 cm refinement around the best sample.
+func _local_closest_offset(local_pos: Vector3) -> float:
+	var best: float = _offset
+	var best_d2: float = INF
+	var step: float = 1.0
+	var count: int = int(LOCAL_WINDOW / step)
+	for i in range(-count, count + 1):
+		var candidate: float = _wrap_offset(_offset + i * step)
+		var d2: float = curve.sample_baked(candidate).distance_squared_to(local_pos)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = candidate
+	var coarse: float = best
+	for i in range(-20, 21):
+		var candidate: float = _wrap_offset(coarse + i * 0.05)
+		var d2: float = curve.sample_baked(candidate).distance_squared_to(local_pos)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = candidate
+	return best
+
+
+func _wrap_offset(offset: float) -> float:
+	return fposmod(offset, length) if closed else clampf(offset, 0.0, length)
+
+
+func remaining() -> float:
+	return length - s if not closed else INF
+
+
+func _update_lateral(world_pos: Vector3) -> void:
+	var frame: Transform3D = frame_at(path, _offset, 0.0)
+	lateral = (world_pos - frame.origin).dot(frame.basis.x)
+
+
+## Frame on any route path at distance s (wrapped on closed paths, clamped on
+## open ones).
+static func frame_at(route_path: Path3D, at_s: float, lateral_offset: float = 0.0) -> Transform3D:
+	if route_path == null or route_path.curve == null:
+		return Transform3D.IDENTITY
+	var c: Curve3D = route_path.curve
+	var total: float = c.get_baked_length()
+	var xform: Transform3D = path_transform(route_path)
+	if total <= 0.0:
+		return xform
+	var offset: float = fposmod(at_s, total) if c.closed else clampf(at_s, 0.0, total)
+	var ahead_offset: float = fposmod(offset + 1.0, total) if c.closed else minf(offset + 1.0, total)
+	var behind_offset: float = fposmod(offset - 1.0, total) if c.closed else maxf(offset - 1.0, 0.0)
+	var point: Vector3 = xform * c.sample_baked(offset, true)
+	var ahead: Vector3 = xform * c.sample_baked(ahead_offset, true)
+	var behind: Vector3 = xform * c.sample_baked(behind_offset, true)
+	var forward: Vector3 = ahead - behind
+	forward.y = 0.0
+	if forward.length_squared() < 1e-8:
+		forward = Vector3.FORWARD
+	forward = forward.normalized()
+	var right: Vector3 = forward.cross(Vector3.UP).normalized()
+	var basis := Basis(right, Vector3.UP, -forward)
+	return Transform3D(basis, point + right * lateral_offset)
+
+
+## Global transform of a path, also before its scene is in the tree.
+static func path_transform(node: Node3D) -> Transform3D:
+	if node.is_inside_tree():
+		return node.global_transform
+	var xform: Transform3D = node.transform
+	var parent: Node = node.get_parent()
+	while parent != null:
+		if parent is Node3D:
+			xform = (parent as Node3D).transform * xform
+		parent = parent.get_parent()
+	return xform
+
+
+## Signed shortest difference on a loop of the given length, in [-length/2, length/2].
+static func wrap_pm(x: float, loop_length: float) -> float:
+	if loop_length <= 0.0:
+		return x
+	return fposmod(x + loop_length * 0.5, loop_length) - loop_length * 0.5

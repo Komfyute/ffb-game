@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/aspen_a.res" id="1_cugqx"]
+[ext_resource type="ArrayMesh" path="res://scenes/props/trees/meshes/aspen_a_impostor.res" id="2_hbj0i"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ibocl"]
+height = 4.0
+radius = 0.2
+
+[node name="AspenA" type="StaticBody3D" unique_id=1032608106]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1866885617]
+visibility_range_end = 70.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_cugqx")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=1208965448]
+cast_shadow = 0
+visibility_range_begin = 70.0
+visibility_range_begin_margin = 10.0
+visibility_range_end = 500.0
+visibility_range_end_margin = 50.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("2_hbj0i")
+
+[node name="Trunk" type="CollisionShape3D" parent="." unique_id=1746055315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_ibocl")

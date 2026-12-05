@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RoadConditions" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_mw06s"]
+[ext_resource type="Script" path="res://scripts/surface/road_conditions.gd" id="2_dkku3"]
+[ext_resource type="Script" path="res://scripts/surface/surface_profile.gd" id="3_s7kun"]
+[ext_resource type="Resource" path="res://resources/surfaces/puddle.tres" id="4_oc4aq"]
+[ext_resource type="Resource" path="res://resources/surfaces/asphalt_wet.tres" id="5_kacsq"]
+[ext_resource type="Resource" path="res://resources/surfaces/grass_wet.tres" id="6_x215a"]
+[ext_resource type="Resource" path="res://resources/surfaces/sidewalk_wet.tres" id="7_ndv3u"]
+
+[resource]
+script = ExtResource("2_dkku3")
+id = "wet"
+display_name = "비 · 젖은 노면"
+description = "비가 내려 노면이 젖었습니다. 곳곳에 물웅덩이가 있고, 고속에서는 수막현상이 생깁니다."
+surfaces = Dictionary[String, ExtResource("3_s7kun")]({
+"asphalt": ExtResource("5_kacsq"),
+"concrete": ExtResource("5_kacsq"),
+"grass": ExtResource("6_x215a"),
+"sidewalk": ExtResource("7_ndv3u")
+})
+spot_surfaces = Dictionary[String, ExtResource("3_s7kun")]({
+"puddle": ExtResource("4_oc4aq")
+})
+parent = ExtResource("1_mw06s")
+weather = 2
+wetness = 0.9
+fog_density = 0.004
+precipitation_rate = 7000.0
+sun_energy = 0.25
+sky_top_color = Color(0.32, 0.35, 0.4, 1)
+sky_horizon_color = Color(0.5, 0.53, 0.57, 1)

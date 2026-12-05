@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="1_y4gjj"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_7sel7"]
+[ext_resource type="Script" path="res://scripts/level/props/traffic_prop.gd" id="3_tbx8r"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_8vx8n"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_k5wf7"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_xyes1"]
+[ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="7_5x8bf"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="8_adpcr"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_h4s4k"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_ky7a1"]
+[ext_resource type="Script" path="res://scripts/level/events/traffic_command_event.gd" id="11_817it"]
+[ext_resource type="Script" path="res://scripts/level/objectives/follow_objective.gd" id="12_bq2vd"]
+
+[sub_resource type="Resource" id="Resource_y0i3n"]
+script = ExtResource("3_tbx8r")
+start_s = 48.0
+color = Color(0.2, 0.35, 0.72, 1)
+
+[sub_resource type="Resource" id="Resource_tua36"]
+script = ExtResource("6_xyes1")
+
+[sub_resource type="Resource" id="Resource_bkw68"]
+script = ExtResource("7_5x8bf")
+
+[sub_resource type="Resource" id="Resource_8dgv5"]
+script = ExtResource("11_817it")
+speed_kmh = 15.0
+rate = 3.0
+message = "앞차 감속"
+at_s = 480.0
+
+[sub_resource type="Resource" id="Resource_bbsmh"]
+script = ExtResource("11_817it")
+speed_kmh = 40.0
+rate = 2.0
+at_s = 560.0
+
+[sub_resource type="Resource" id="Resource_x6l7v"]
+script = ExtResource("12_bq2vd")
+min_time_gap = 3.0
+min_gap_m = 10.0
+wait_gap_m = 38.5
+max_gap_m = 70.0
+until_s = 880.0
+
+[sub_resource type="Resource" id="Resource_0nmcu"]
+script = ExtResource("9_h4s4k")
+title = "빗길 따라가기"
+instruction = "앞차와 3초 이상 거리를 두고 따라가세요."
+objective = SubResource("Resource_x6l7v")
+events = Array[ExtResource("10_ky7a1")]([SubResource("Resource_8dgv5"), SubResource("Resource_bbsmh")])
+
+[resource]
+script = ExtResource("8_adpcr")
+id = "traffic_following_rain"
+title = "빗길 안전거리"
+category = "교통"
+order = 2
+summary = "빗길에서는 제동거리가 길어지므로 안전거리를 늘립니다."
+briefing = "비 오는 도심 대로에서 앞차를 따라갑니다. 젖은 노면에서는 제동거리가 길어지므로 평소의 1.5배인 3초 거리를 유지하세요.
+
+앞차가 중간에 속도를 크게 줄입니다. 급제동 없이 부드럽게 거리를 맞추는 것이 목표입니다."
+tips = PackedStringArray("40 km/h에서 3초는 약 33 m입니다.", "앞차가 느려지면 일찍, 부드럽게 감속하세요.", "급제동은 감점입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_y4gjj")
+recommended_vehicle = ExtResource("4_8vx8n")
+route = &"route_avenue"
+spawn_s = 10.0
+props = Array[ExtResource("2_7sel7")]([SubResource("Resource_y0i3n")])
+stages = Array[ExtResource("9_h4s4k")]([SubResource("Resource_0nmcu")])
+rules = Array[ExtResource("5_k5wf7")]([SubResource("Resource_tua36"), SubResource("Resource_bkw68")])

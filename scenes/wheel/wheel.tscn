@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ctipjmqur1vx"]
 
 [ext_resource type="Script" uid="uid://dk3h8muv8kamt" path="res://scenes/wheel/wheel.gd" id="1_6rwn0"]
-[ext_resource type="PackedScene" uid="uid://b45fcpgmexdxu" path="res://assets/wheel.glb" id="1_io6p5"]
+[ext_resource type="PackedScene" uid="uid://b45fcpgmexdxu" path="res://assets/vehicles/sedan/wheel.glb" id="1_io6p5"]
 
 [node name="Wheel" type="Node3D" unique_id=1382873229]
 script = ExtResource("1_6rwn0")

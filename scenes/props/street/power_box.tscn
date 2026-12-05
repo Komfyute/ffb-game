@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/power_box/power_box.res" id="1_235iq"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xujhd"]
+size = Vector3(0.46130028, 0.503362, 0.39912936)
+
+[node name="PowerBox" type="StaticBody3D" unique_id=739231503]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1922553788]
+visibility_range_end = 120.0
+visibility_range_end_margin = 12.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_235iq")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=262579807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.251681, 0)
+shape = SubResource("BoxShape3D_xujhd")

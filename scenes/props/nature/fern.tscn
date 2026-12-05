@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/fern/fern.res" id="1_oqqff"]
+
+[node name="Fern" type="Node3D" unique_id=985807557]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=806429120]
+cast_shadow = 0
+visibility_range_end = 40.0
+visibility_range_end_margin = 4.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_oqqff")

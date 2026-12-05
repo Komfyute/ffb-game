@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/bench/bench.res" id="1_oa3a0"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qyj6n"]
+size = Vector3(1.9994925, 0.6017726, 0.6018168)
+
+[node name="Bench" type="StaticBody3D" unique_id=1096818886]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=394025805]
+visibility_range_end = 90.0
+visibility_range_end_margin = 9.0
+visibility_range_fade_mode = 1
+mesh = ExtResource("1_oa3a0")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1538265572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3008863, -0.00018760562)
+shape = SubResource("BoxShape3D_qyj6n")

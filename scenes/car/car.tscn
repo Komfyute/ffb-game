@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://egj7lxdtl8nd"]
 
-[ext_resource type="ArrayMesh" uid="uid://2rtlwmb5axwo" path="res://assets/body.glb" id="1_yr3gr"]
+[ext_resource type="ArrayMesh" uid="uid://2rtlwmb5axwo" path="res://assets/vehicles/sedan/body.glb" id="1_yr3gr"]
 [ext_resource type="Script" uid="uid://jc3inm0ciarg" path="res://scenes/car/car.gd" id="2_rytg7"]
 [ext_resource type="PackedScene" uid="uid://ctipjmqur1vx" path="res://scenes/wheel/wheel.tscn" id="2_yhfra"]
 [ext_resource type="Script" uid="uid://bfhsquni37brd" path="res://scenes/car/engine_audio.gd" id="3_engine_audio"]
-[ext_resource type="Resource" uid="uid://bjo3m7plq7sd" path="res://resources/base_car_engine_audio.tres" id="4_engine_profile"]
+[ext_resource type="Resource" uid="uid://bjo3m7plq7sd" path="res://resources/engine/base_car_engine_audio.tres" id="4_engine_profile"]
 [ext_resource type="Script" uid="uid://dwveasb8x7ef6" path="res://scenes/car/engine_audio_effects.gd" id="5_engine_effects"]
-[ext_resource type="Resource" uid="uid://b34xyqpwr7qxq" path="res://resources/base_car_engine_effects.tres" id="6_effects_profile"]
+[ext_resource type="Resource" uid="uid://b34xyqpwr7qxq" path="res://resources/engine/base_car_engine_effects.tres" id="6_effects_profile"]
 [ext_resource type="Script" uid="uid://so2em01r12um" path="res://scenes/car/tire_skid_audio.gd" id="7_skid_audio"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_rytg7"]

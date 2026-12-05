@@ -1,0 +1,152 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_4mxsv"]
+[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_wfe26"]
+[ext_resource type="Script" path="res://scripts/level/props/box_prop.gd" id="3_v3tfn"]
+[ext_resource type="Script" path="res://scripts/level/props/sign_prop.gd" id="4_7xbcd"]
+[ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="5_y4ygu"]
+[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="6_s8xlm"]
+[ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="7_mocmj"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="8_vq005"]
+[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_he2cr"]
+[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_qaw5u"]
+[ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="11_m4y8w"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="12_k23kf"]
+[ext_resource type="Script" path="res://scripts/level/events/crossing_obstacle_event.gd" id="13_qgldb"]
+
+[sub_resource type="Resource" id="Resource_a3ejp"]
+script = ExtResource("3_v3tfn")
+at_s = 300.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.86, 0.87, 0.88, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_aaenb"]
+script = ExtResource("3_v3tfn")
+at_s = 308.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.2, 0.35, 0.72, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_uciqw"]
+script = ExtResource("3_v3tfn")
+at_s = 324.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.86, 0.87, 0.88, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_yqee5"]
+script = ExtResource("3_v3tfn")
+at_s = 332.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.2, 0.35, 0.72, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_wxaen"]
+script = ExtResource("3_v3tfn")
+at_s = 340.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.4, 0.42, 0.45, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_tb44j"]
+script = ExtResource("3_v3tfn")
+at_s = 356.0
+lateral = 4.6
+size = Vector3(1.84, 1.4, 4.4)
+color = Color(0.2, 0.35, 0.72, 1)
+car_shape = true
+
+[sub_resource type="Resource" id="Resource_q4jt7"]
+script = ExtResource("4_7xbcd")
+at_s = 255.0
+lateral = 5.6
+text = "어린이보호구역 30"
+board_color = Color(0.95, 0.85, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_mccug"]
+script = ExtResource("7_mocmj")
+
+[sub_resource type="Resource" id="Resource_1j3qr"]
+script = ExtResource("11_m4y8w")
+target_s = 250.0
+label = "보호구역까지"
+
+[sub_resource type="Resource" id="Resource_853fk"]
+script = ExtResource("12_k23kf")
+to_s = 250.0
+
+[sub_resource type="Resource" id="Resource_jyacu"]
+script = ExtResource("9_he2cr")
+title = "도심 주행"
+instruction = "50 km/h 이하로 주행하세요."
+objective = SubResource("Resource_1j3qr")
+rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_853fk")])
+
+[sub_resource type="Resource" id="Resource_me6xi"]
+script = ExtResource("13_qgldb")
+obstacle_name = &"child"
+obstacle_s = 345.0
+from_lateral = 5.8
+to_lateral = -1.5
+cross_seconds = 3.0
+linger_seconds = 2.5
+message = "보행자!"
+at_s = 327.0
+
+[sub_resource type="Resource" id="Resource_j1lmh"]
+script = ExtResource("11_m4y8w")
+target_s = 420.0
+label = "보호구역 끝까지"
+
+[sub_resource type="Resource" id="Resource_ktkoy"]
+script = ExtResource("12_k23kf")
+max_kmh = 30.0
+from_s = 260.0
+to_s = 400.0
+notice = "어린이보호구역 — 30 km/h"
+
+[sub_resource type="Resource" id="Resource_io6u1"]
+script = ExtResource("9_he2cr")
+title = "어린이보호구역"
+instruction = "30 km/h 이하로 지나가세요. 보행자를 주의하세요."
+objective = SubResource("Resource_j1lmh")
+rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_ktkoy")])
+events = Array[ExtResource("10_qaw5u")]([SubResource("Resource_me6xi")])
+
+[sub_resource type="Resource" id="Resource_jo2yr"]
+script = ExtResource("11_m4y8w")
+target_s = 545.0
+label = "교차로까지"
+
+[sub_resource type="Resource" id="Resource_5uxsa"]
+script = ExtResource("9_he2cr")
+title = "교차로까지"
+instruction = "다음 교차로까지 주행하세요."
+objective = SubResource("Resource_jo2yr")
+
+[resource]
+script = ExtResource("8_vq005")
+id = "hazard_pedestrian"
+title = "어린이보호구역 — 보행자 돌발"
+category = "돌발 상황"
+order = 1
+summary = "주차된 차 사이에서 아이가 뛰어나옵니다."
+briefing = "도심 도로의 어린이보호구역(30 km/h)입니다. 길가에 주차된 차 사이로 보행자가 갑자기 나올 수 있습니다.
+
+제한 속도를 지키면 멈출 수 있습니다. 보행자가 보이면 바로 제동하고, 길을 완전히 건널 때까지 기다리세요."
+tips = PackedStringArray("보호구역에서는 30 km/h 이하, 언제든 멈출 준비.", "주차된 차 앞뒤는 보이지 않는 곳입니다.", "보행자와 부딪히면 실패입니다.")
+world_path = "res://scenes/world/driving_park.tscn"
+conditions = ExtResource("1_4mxsv")
+recommended_vehicle = ExtResource("5_y4ygu")
+route = &"route_avenue"
+spawn_s = 10.0
+props = Array[ExtResource("2_wfe26")]([SubResource("Resource_a3ejp"), SubResource("Resource_aaenb"), SubResource("Resource_uciqw"), SubResource("Resource_yqee5"), SubResource("Resource_wxaen"), SubResource("Resource_tb44j"), SubResource("Resource_q4jt7")])
+stages = Array[ExtResource("9_he2cr")]([SubResource("Resource_jyacu"), SubResource("Resource_io6u1"), SubResource("Resource_5uxsa")])
+rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_mccug")])
+penalize_harsh_inputs = false

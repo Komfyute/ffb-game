@@ -7,12 +7,12 @@ project. The shift and backfire recordings in `../effects/` come from its
 the recordings' individual origin or distribution rights; verify those rights
 before distributing them.
 
-The car uses `res://resources/base_car_engine_audio.tres`. To use different
+The car uses `res://resources/engine/base_car_engine_audio.tres`. To use different
 recordings, create or duplicate an `EngineAudioProfile` resource and assign it
 10	to the `EngineAudio` node in the car scene. Import the ACC/DCC WAVs and optional
 idle/limiter loops as uncompressed 8-bit or 16-bit PCM; mono is recommended for
 3D audio. ACC/DCC recordings must be at least 0.45 seconds long. The separate
-`res://resources/base_car_engine_effects.tres` profile assigns shift and backfire
+`res://resources/engine/base_car_engine_effects.tres` profile assigns shift and backfire
 sample banks, effect levels, and backfire conditions to `EngineAudio/Effects`.
 
 The profile maps normalized engine RPM (`engine_rpm / engine_redline_rpm`)

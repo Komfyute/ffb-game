@@ -21,6 +21,8 @@ var current_preset: VehiclePreset = null
 var current_conditions: RoadConditions = null
 var session: DrivingSession = null
 var settings: GameSettings = GameSettings.new()
+## Time-trial top tens.
+var lap_records := LapRecords.new()
 ## Graphics preset (GraphicsQuality.Quality), saved with the settings.
 var graphics_quality: GraphicsQuality.Quality = GraphicsQuality.Quality.HIGH:
 	set = set_graphics_quality
@@ -135,6 +137,7 @@ func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadCon
 		level.world_scene = null
 	var hud := LevelHud.new()
 	hud.session = session
+	hud.records = lap_records
 	hud.pause_requested.connect(toggle_pause)
 	hud.menu_requested.connect(go_to_menu)
 	hud.restart_requested.connect(restart_level)
@@ -147,6 +150,7 @@ func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadCon
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame
 	screen.finish()
+	hud.shown()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_loading = false
 	level_started.emit(session)
@@ -240,7 +244,7 @@ func best_result(level_id: String) -> Dictionary:
 
 
 func _record_result(passed: bool) -> void:
-	if not passed or session == null:
+	if not passed or session == null or session.level.time_trial:
 		return
 	var runner: LevelRunner = session.runner
 	var level_id: String = session.level.id

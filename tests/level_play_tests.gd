@@ -96,6 +96,10 @@ func _plan(level_id: String, pilot: RouteAutopilot, runner: LevelRunner) -> void
 			pilot.lateral = 5.25
 			pilot.target_kmh = 90.0
 			pilot.hazard_distance = Callable()
+		"time_trial_marina_bay":
+			pilot.lateral = 0.0
+			pilot.target_kmh = 140.0
+			pilot.hazard_distance = Callable()
 		"traffic_following_rain":
 			pilot.target_kmh = 50.0
 			pilot.expected_mu = 0.6
@@ -174,7 +178,14 @@ func _play(level: Level) -> void:
 		"cones": runner.metrics.cone_hits,
 	})])
 	_check(passed, "%s: not passed (%s, stage %d, s=%.0f)" % [level.id, runner.result_reason, runner.stage_index, runner.car_s()])
-	_check(not passed or runner.stars >= 2, "%s: a careful drive earned only %d star(s), score %d" % [level.id, runner.stars, runner.score])
+	if level.time_trial:
+		# One lap from the grid: the line crossing at the start, then a full lap.
+		var lap_from_grid: float = runner.route.length + absf(level.spawn_s)
+		_check(absf(runner.car_s() - runner.finish_s) < 5.0 and runner.finish_s > lap_from_grid - 30.0,
+			"%s: lap ended at s=%.0f, finish %.0f, route %.0f" % [level.id, runner.car_s(), runner.finish_s, runner.route.length])
+		print("LAP %s %s" % [level.id, LapRecords.format_time(runner.elapsed)])
+	else:
+		_check(not passed or runner.stars >= 2, "%s: a careful drive earned only %d star(s), score %d" % [level.id, runner.stars, runner.score])
 	session.world.queue_free()
 	await process_frame
 	SurfaceResolver.reset()

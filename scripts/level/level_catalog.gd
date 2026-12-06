@@ -6,7 +6,7 @@ extends RefCounted
 const FOLDER := "res://resources/levels"
 const CONDITIONS_FOLDER := "res://resources/conditions"
 ## Category display order; unknown categories follow in name order.
-const CATEGORY_ORDER := ["기초", "노면", "돌발 상황", "교통", "자유 주행"]
+const CATEGORY_ORDER := ["기초", "노면", "돌발 상황", "교통", "자유 주행", "타임 트라이얼"]
 
 
 static func all() -> Array[Level]:

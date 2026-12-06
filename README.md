@@ -13,6 +13,12 @@ for this drive, and the steering wheel: port, live wheel and pedal readout
 and centre calibration (the current sensor reading becomes straight ahead). Graphics and wheel settings persist in `user://settings.cfg`
 (`scripts/game_settings.gd`).
 
+A level with `time_trial` set (타임 트라이얼, e.g. `time_trial_marina_bay`) has
+no briefing, traffic or grading: a 3-2-1 countdown, then one timed lap of its
+closed route from the grid to the start line after a full lap. The ten best
+laps per level (time, car, weather, date) are kept in
+`user://lap_records.cfg` (`scripts/level/lap_records.gd`).
+
 ## Folders
 
 | Folder | Contents |

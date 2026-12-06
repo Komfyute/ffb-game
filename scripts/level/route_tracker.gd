@@ -2,8 +2,8 @@ class_name RouteTracker
 extends RefCounted
 ## Position of something along a directed route (a Path3D whose points run in
 ## the driving direction). `s` is metres along the route from its first point;
-## on a closed route it keeps counting past the end, so lap two starts at one
-## route length. `lateral` is metres right of the centreline.
+## on a closed route (see is_loop) it keeps counting past the end, so lap two
+## starts at one route length. `lateral` is metres right of the centreline.
 
 ## After begin(), the closest point is searched only this far (m) either side
 ## of the last one, so a route that passes near itself (a crossing, a parallel
@@ -27,7 +27,7 @@ func _init(route_path: Path3D = null) -> void:
 	if path != null and path.curve != null:
 		curve = path.curve
 		length = curve.get_baked_length()
-		closed = curve.closed
+		closed = is_loop(curve)
 
 
 func is_valid() -> bool:
@@ -118,9 +118,10 @@ static func frame_at(route_path: Path3D, at_s: float, lateral_offset: float = 0.
 	var xform: Transform3D = path_transform(route_path)
 	if total <= 0.0:
 		return xform
-	var offset: float = fposmod(at_s, total) if c.closed else clampf(at_s, 0.0, total)
-	var ahead_offset: float = fposmod(offset + 1.0, total) if c.closed else minf(offset + 1.0, total)
-	var behind_offset: float = fposmod(offset - 1.0, total) if c.closed else maxf(offset - 1.0, 0.0)
+	var loop: bool = is_loop(c)
+	var offset: float = fposmod(at_s, total) if loop else clampf(at_s, 0.0, total)
+	var ahead_offset: float = fposmod(offset + 1.0, total) if loop else minf(offset + 1.0, total)
+	var behind_offset: float = fposmod(offset - 1.0, total) if loop else maxf(offset - 1.0, 0.0)
 	var point: Vector3 = xform * c.sample_baked(offset, true)
 	var ahead: Vector3 = xform * c.sample_baked(ahead_offset, true)
 	var behind: Vector3 = xform * c.sample_baked(behind_offset, true)
@@ -132,6 +133,14 @@ static func frame_at(route_path: Path3D, at_s: float, lateral_offset: float = 0.
 	var right: Vector3 = forward.cross(Vector3.UP).normalized()
 	var basis := Basis(right, Vector3.UP, -forward)
 	return Transform3D(basis, point + right * lateral_offset)
+
+
+## A closed curve, or an open one whose last point is back on its first (the
+## Marina Bay centreline): either way a lap.
+static func is_loop(c: Curve3D) -> bool:
+	if c.closed:
+		return true
+	return c.point_count > 2 and c.get_point_position(0).distance_to(c.get_point_position(c.point_count - 1)) < 0.5
 
 
 ## Global transform of a path, also before its scene is in the tree.

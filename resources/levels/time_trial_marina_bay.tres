@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Level" format=3]
+
+[ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_dry"]
+[ext_resource type="Resource" path="res://resources/vehicles/sports.tres" id="2_sports"]
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="3_level"]
+
+[resource]
+script = ExtResource("3_level")
+id = "time_trial_marina_bay"
+title = "마리나베이 랩 타임"
+category = "타임 트라이얼"
+order = 1
+summary = "카운트다운 후 출발해 한 바퀴 기록을 잽니다."
+briefing = "그리드 맨 앞에서 정지 상태로 출발해, 출발선을 지나 한 바퀴(4.9 km)를 돌아 다시 출발선을 통과할 때까지의 시간을 잽니다. 다른 차는 없고, 벽에 부딪혀도 실격되지 않습니다. 상위 10개 기록이 남습니다."
+world_path = "res://scenes/world/marina_bay/marina_bay.tscn"
+conditions = ExtResource("1_dry")
+recommended_vehicle = ExtResource("2_sports")
+route = &"Centerline"
+spawn_s = -18.0
+spawn_lateral = 2.8
+time_trial = true

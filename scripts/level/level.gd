@@ -49,6 +49,10 @@ var world_scene: PackedScene:
 
 ## Things placed for this level: cones, surface patches, barriers, signs.
 @export var props: Array[LevelProp] = []
+## Time trial: one timed lap of the (closed) route from a countdown start,
+## crossing the line at s = 0. No briefing, no grading; the best ten lap times
+## are kept (LapRecords). Leave stages empty.
+@export var time_trial: bool = false
 ## Driven in order. Empty = free driving (no goals, no grading).
 @export var stages: Array[LevelStage] = []
 ## Rules that apply during every stage (on top of each stage's own rules).
@@ -87,8 +91,10 @@ func validate() -> PackedStringArray:
 			problems.append("stage %d is empty" % i)
 		elif stages[i].objective == null:
 			problems.append("stage %d (%s) has no objective" % [i, stages[i].title])
+	if time_trial and not stages.is_empty():
+		problems.append("a time trial has no stages")
 	return problems
 
 
 func is_free_drive() -> bool:
-	return stages.is_empty()
+	return stages.is_empty() and not time_trial

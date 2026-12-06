@@ -202,7 +202,10 @@ func _level_button(level: Level) -> Button:
 	button.toggle_mode = true
 	var best: Dictionary = Game.best_result(level.id) if not level.is_free_drive() else {"stars": 0}
 	var stars: String = ""
-	if not level.is_free_drive():
+	if level.time_trial:
+		var laps: Array[Dictionary] = Game.lap_records.top(level.id)
+		stars = "   " + LapRecords.format_time(float(laps[0].time)) if not laps.is_empty() else ""
+	elif not level.is_free_drive():
 		stars = "   " + "★".repeat(best.stars) + "☆".repeat(3 - best.stars)
 	button.text = level.title + stars
 	button.pressed.connect(func() -> void: _select(level))
@@ -216,7 +219,7 @@ func _select(level: Level) -> void:
 	_title.text = level.title
 	var weather_name: String = level.conditions.display_name if level.conditions != null else "맑음"
 	_meta.text = "%s   ·   날씨: %s" % [level.category, weather_name]
-	if not level.is_free_drive():
+	if not level.is_free_drive() and not level.time_trial:
 		var best: Dictionary = Game.best_result(level.id)
 		if best.stars > 0:
 			_meta.text += "   ·   최고 %s  %d점" % ["★".repeat(best.stars), best.score]
@@ -224,6 +227,14 @@ func _select(level: Level) -> void:
 	var text := level.briefing
 	if not level.tips.is_empty():
 		text += "\n\n· " + "\n· ".join(level.tips)
+	if level.time_trial:
+		text += "\n\nTOP 10"
+		var laps: Array[Dictionary] = Game.lap_records.top(level.id)
+		for i in laps.size():
+			text += "\n%2d.  %s   %s · %s · %s" % [i + 1, LapRecords.format_time(float(laps[i].time)),
+				laps[i].car, laps[i].weather, laps[i].date]
+		if laps.is_empty():
+			text += "\n아직 기록이 없습니다."
 	_briefing.text = text
 
 	_vehicle.clear()

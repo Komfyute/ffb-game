@@ -22,9 +22,11 @@ func _run() -> void:
 	_test_presets()
 	_test_level_files()
 	_test_conditions()
+	_test_lap_records()
 	await _test_zones()
 	await _test_black_ice_bridge()
 	await _test_briefing_and_flow()
+	await _test_time_trial_flow()
 	if _failures == 0:
 		print("Level system tests passed")
 	quit(1 if _failures > 0 else 0)
@@ -93,6 +95,27 @@ func _test_conditions() -> void:
 	_check(dry.spot_surface(&"bridge") == null, "dry day: bridges are ordinary road")
 	var puddle: SurfaceProfile = wet.spot_surface(&"puddle")
 	_check(puddle != null and puddle.friction_at(25.0) < puddle.friction_at(10.0), "puddle should aquaplane at speed")
+
+
+## Time-trial records keep the ten fastest laps, fastest first, and report
+## where a new lap ranks.
+func _test_lap_records() -> void:
+	var path := "user://test_lap_records.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var records := LapRecords.new(path)
+	_check(records.add("lap", 100.0, "car", "dry") == 1, "the first lap should rank first")
+	_check(records.add("lap", 90.0, "car", "dry") == 1, "a faster lap should take first place")
+	_check(records.add("lap", 95.0, "car", "dry") == 2, "a lap between two should rank second")
+	for i in 8:
+		records.add("lap", 101.0 + i, "car", "dry")
+	_check(records.top("lap").size() == 10, "only ten laps should be kept")
+	_check(records.add("lap", 200.0, "car", "dry") == 0, "a lap slower than the top ten should not rank")
+	_check(records.add("lap", 99.0, "car", "dry") == 3, "a fast lap should push the slowest out")
+	var reloaded: Array[Dictionary] = LapRecords.new(path).top("lap")
+	_check(reloaded.size() == 10 and is_equal_approx(float(reloaded[0].time), 90.0) and is_equal_approx(float(reloaded[9].time), 106.0),
+		"records should be saved fastest first")
+	_check(LapRecords.format_time(83.4567) == "1:23.457", "lap time format, got %s" % LapRecords.format_time(83.4567))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _test_zones() -> void:
@@ -218,3 +241,44 @@ func _test_briefing_and_flow() -> void:
 		await process_frame
 	_check(current_scene != null and current_scene.scene_file_path == "res://scenes/menu/main_menu.tscn", "should be back at the menu")
 	_check(SurfaceResolver.zones().is_empty(), "menu should not keep surface zones")
+
+
+## Time trial: no briefing, a 3-2-1 countdown with the car held, the clock
+## starting at GO, and the finished lap ranked in the records.
+func _test_time_trial_flow() -> void:
+	var level: Level = load("res://resources/levels/time_trial_marina_bay.tres")
+	var session := DrivingSession.create(level, null, null, null, false)
+	var path := "user://test_lap_records.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var hud := LevelHud.new()
+	hud.session = session
+	hud.records = LapRecords.new(path)
+	session.world.add_child(hud)
+	root.add_child(session.world)
+	for i in 30:
+		await physics_frame
+	_check(session.runner.state == LevelRunner.State.IDLE, "a time trial waits until it is on screen")
+	hud.shown()
+	# --fixed-fps 60: every frame is 1/60 s of game time.
+	for i in 120:
+		await process_frame
+	_check(not session.car.controls_enabled and not session.runner.is_running(), "the car is held during the countdown")
+	var frames: int = 0
+	while not session.runner.is_running() and frames < 90:
+		await process_frame
+		frames += 1
+	_check(session.runner.is_running() and session.car.controls_enabled, "GO should start the lap and free the car")
+	_check(session.runner.elapsed < 0.5, "the clock should start at GO")
+	# Jump to the finish: the lap ends, is ranked first and listed.
+	session.runner.route.s = session.runner.finish_s
+	session.runner.advance(1.0 / 60.0)
+	_check(session.runner.state == LevelRunner.State.PASSED, "crossing the line after a lap should finish")
+	await process_frame
+	await process_frame
+	var laps: Array[Dictionary] = hud.records.top(level.id)
+	_check(laps.size() == 1, "the lap should be recorded")
+	_check(hud._result_stars.text == "신기록!", "the first lap is a record, got '%s'" % hud._result_stars.text)
+	session.world.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	SurfaceResolver.reset()

@@ -7,6 +7,8 @@ extends CanvasLayer
 ## a result panel with pass/fail, stars, score and what went right or wrong.
 ## R restarts; Esc pauses (on the result panel: back to the menu). It only
 ## reads the session and emits requests; Game does the scene changes.
+## A time trial skips the briefing: once shown (shown()) it counts down 3-2-1,
+## times the lap, then ranks it in the top ten (records).
 
 signal menu_requested
 signal pause_requested
@@ -21,6 +23,10 @@ const COLOR_DANGER := Color(0.98, 0.42, 0.36)
 const COLOR_GOOD := Color(0.42, 0.86, 0.5)
 
 var session: DrivingSession
+## Where time-trial laps are saved; null = not saved (tests).
+var records: LapRecords
+
+const COUNTDOWN := 3.0
 
 var _started: bool = false
 var _result_shown: bool = false
@@ -37,6 +43,9 @@ var _result: Control
 var _result_title: Label
 var _result_stars: Label
 var _result_body: Label
+var _countdown: float = -1.0 # seconds left; < 0 = not counting
+var _big: Label # countdown digits, then the lap timer
+var _best: Label
 
 
 func _ready() -> void:
@@ -51,7 +60,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") and not _started:
+	if event.is_action_pressed("ui_accept") and not _started and not _is_time_trial():
 		start()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
@@ -64,6 +73,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		restart_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+## Called once the drive is on screen: a time trial starts its countdown.
+func shown() -> void:
+	if _is_time_trial() and not _started and _countdown < 0.0:
+		_countdown = COUNTDOWN
+		_big.visible = true
+		var best: Array[Dictionary] = records.top(session.level.id) if records != null else []
+		_best.text = "최고 기록  " + LapRecords.format_time(float(best[0].time)) if not best.is_empty() else "첫 기록에 도전하세요"
+
+
+func _is_time_trial() -> bool:
+	return session != null and session.level.time_trial
 
 
 ## Leaves the briefing and starts the attempt.
@@ -84,6 +106,13 @@ func _process(delta: float) -> void:
 		_popup.modulate.a = clampf(_popup_time / 0.4, 0.0, 1.0)
 		if _popup_time <= 0.0:
 			_popup.visible = false
+	if _countdown >= 0.0:
+		_countdown -= delta
+		_big.text = str(ceili(_countdown)) if _countdown > 0.0 else ""
+		if _countdown <= 0.0:
+			_countdown = -1.0
+			start()
+			_on_message("GO!", "info", 0.8)
 	if not _started or session == null:
 		return
 	var runner: LevelRunner = session.runner
@@ -102,6 +131,10 @@ func _update_live(runner: LevelRunner) -> void:
 	_status.text = "%s   ·   접지 %.2f   ·   %.0f km/h   ·   %s" % [
 		surface_name, metrics.grip, absf(car.get_forward_speed()) * 3.6, state
 	]
+	if session.level.time_trial:
+		_big.text = LapRecords.format_time(runner.elapsed)
+		_progress.text = "랩 %d%%" % floori(runner.lap_progress() * 100.0)
+		return
 	_progress.text = runner.progress_text()
 	var coach: Array = _coach_line(car, metrics)
 	_coach.text = coach[0]
@@ -162,6 +195,9 @@ func _on_stage_started(index: int, stage: LevelStage) -> void:
 func _show_result() -> void:
 	_result_shown = true
 	var runner: LevelRunner = session.runner
+	if session.level.time_trial:
+		_show_lap_result(runner)
+		return
 	var passed: bool = runner.state == LevelRunner.State.PASSED
 	_result_title.text = "성공!" if passed else "실패"
 	_result_title.add_theme_color_override("font_color", COLOR_GOOD if passed else COLOR_DANGER)
@@ -174,6 +210,27 @@ func _show_result() -> void:
 	finished.emit(passed)
 
 
+func _show_lap_result(runner: LevelRunner) -> void:
+	var level_id: String = session.level.id
+	var weather: String = session.conditions.display_name if session.conditions != null else ""
+	var rank: int = records.add(level_id, runner.elapsed, session.preset.display_name, weather) if records != null else 0
+	_result_title.text = "기록  " + LapRecords.format_time(runner.elapsed)
+	_result_title.add_theme_color_override("font_color", COLOR_TEXT)
+	_result_stars.text = "신기록!" if rank == 1 else ("%d위" % rank if rank > 0 else "")
+	var lines := PackedStringArray(["TOP 10"])
+	if records != null:
+		var list: Array[Dictionary] = records.top(level_id)
+		for i in list.size():
+			var entry: Dictionary = list[i]
+			lines.append("%s%2d.  %s   %s · %s · %s" % ["▶ " if i + 1 == rank else "   ", i + 1,
+				LapRecords.format_time(float(entry.time)), entry.car, entry.weather, entry.date])
+	_result_body.text = "\n".join(lines)
+	_result.visible = true
+	_live.visible = false
+	_big.visible = false
+	finished.emit(true)
+
+
 # --- Layout ------------------------------------------------------------------
 
 func _build() -> void:
@@ -184,6 +241,22 @@ func _build() -> void:
 	_build_briefing(root)
 	_build_live(root)
 	_build_result(root)
+	_big = _label("", 64, COLOR_TEXT, true)
+	_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_big.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_big.offset_top = 24.0
+	_big.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_big.visible = false
+	root.add_child(_big)
+	if _is_time_trial():
+		_brief.visible = false
+		_best = _label("", 20, COLOR_DIM, true)
+		_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_best.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_best.offset_top = 104.0
+		_best.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_live.add_child(_best)
+		_popup.offset_top = 170.0
 
 
 func _build_briefing(root: Control) -> void:

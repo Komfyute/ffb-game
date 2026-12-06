@@ -35,6 +35,9 @@ var stage_elapsed: float = 0.0
 var route: RouteTracker
 var metrics := DrivingMetrics.new()
 
+## Time trial: route s at which the lap ends (the start line after a full lap).
+var finish_s: float = 0.0
+
 # Result.
 var result_reason: String = ""
 var score: int = 0
@@ -88,7 +91,11 @@ func begin() -> void:
 		route.begin(car.global_position, level.spawn_s)
 	for traffic_car in _traffic.values():
 		traffic_car.active = true
-	if level.is_free_drive():
+	if level.time_trial:
+		# From the grid behind the line, the lap runs from the next line crossing
+		# (or this one, when starting on it) to the one after it.
+		finish_s = (ceilf(route.s / route.length - 0.001) + 1.0) * route.length
+	if level.is_free_drive() or level.time_trial:
 		state = State.RUNNING
 		return
 	for rule in level.rules:
@@ -111,6 +118,10 @@ func advance(delta: float) -> void:
 	if route != null and route.is_valid():
 		route.update(car.global_position)
 	metrics.update(car, delta)
+	if level.time_trial:
+		if car_s() >= finish_s:
+			_finish(true, "완주")
+		return
 	if level.is_free_drive():
 		return
 	var stage: LevelStage = current_stage()
@@ -343,6 +354,8 @@ func _on_body_entered(body: Node) -> void:
 ## Crash handling: hitting a person, a car or an obstacle fails the attempt;
 ## scraping a wall or guardrail costs points unless the impact is hard.
 func on_collision(kind: String, relative_speed: float) -> void:
+	if level.time_trial:
+		return # the clock is the only judge
 	if level.is_free_drive():
 		# Free driving has no attempt to fail: a crash is counted and shown.
 		match kind:
@@ -369,6 +382,13 @@ func on_collision(kind: String, relative_speed: float) -> void:
 
 
 # --- Text for the HUD ----------------------------------------------------------
+
+## Share of the timed lap driven, 0..1 (time trial).
+func lap_progress() -> float:
+	if route == null or route.length <= 0.0:
+		return 0.0
+	return clampf(1.0 - (finish_s - car_s()) / route.length, 0.0, 1.0)
+
 
 func progress_text() -> String:
 	var stage: LevelStage = current_stage()

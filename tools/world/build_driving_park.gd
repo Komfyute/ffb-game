@@ -1,6 +1,7 @@
 extends SceneTree
 ## Builds scenes/world/driving_park.tscn from tools/world/layout.gd with
-## tools/world/world_builder.gd (Terrain3D + Road Generator + prop scenes).
+## tools/world/world_builder.gd (Terrain3D + Road Generator + prop scenes); the
+## road network is baked into plain meshes and colliders before saving.
 ##   godot --headless -s res://tools/world/build_driving_park.gd
 ## Terrain data and terrain assets go to scenes/world/driving_park/; the
 ## heavy generated resources (meshes, curves, collision shapes) are saved as
@@ -33,6 +34,9 @@ func _build(builder: Object, scene_path: String, data_dir: String) -> void:
 	var started: int = Time.get_ticks_msec()
 	var world: Node3D = builder.build_world(data_dir, root)
 	await process_frame
+	await process_frame
+	if builder.has_method(&"bake_roads"):
+		builder.bake_roads()
 	print("  externalised %d resources" % _externalise(world, res_dir))
 	var packed := PackedScene.new()
 	var error: int = packed.pack(world)

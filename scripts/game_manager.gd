@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(arduino)
 	_progress.load(PROGRESS_PATH)
 	graphics_quality = settings.graphics
+	HeadCamera.strength = settings.camera_shake
 
 
 func set_graphics_quality(level: GraphicsQuality.Quality) -> void:
@@ -52,6 +53,14 @@ func set_graphics_quality(level: GraphicsQuality.Quality) -> void:
 		GraphicsQuality.apply_tree(session.world, level)
 	if settings.graphics != level:
 		settings.graphics = level
+		settings.save()
+
+
+## Sets the driver's-eye camera sway and shake (0 = off, 1 = default) and saves it.
+func set_camera_shake(amount: float) -> void:
+	HeadCamera.strength = amount
+	if not is_equal_approx(settings.camera_shake, amount):
+		settings.camera_shake = amount
 		settings.save()
 
 

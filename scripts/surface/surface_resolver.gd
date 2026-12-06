@@ -15,7 +15,6 @@ const DEFAULT_KEY := &"asphalt"
 ## Maps Terrain3D texture ids to surface keys (grass, gravel, ...); set by the
 ## world (TerrainSurfaces node) while it is in the tree.
 static var terrain_surfaces: TerrainSurfaces
-static var _last_point: Vector3
 
 ## Weather and road state of the current drive. Null = built-in dry asphalt.
 static var conditions: RoadConditions
@@ -36,14 +35,15 @@ static func zones() -> Array[SurfaceZone]:
 	return _zones
 
 
-## Material key of a ground collider.
-static func material_key(collider: Object) -> StringName:
+## Material key of a ground collider at `point` (the painted terrain texture
+## there, for Terrain3D).
+static func material_key(collider: Object, point: Vector3) -> StringName:
 	if collider == null:
 		return DEFAULT_KEY
 	# Terrain3D reports itself (or its collision body) as the collider: the
 	# painted texture under the contact decides the surface.
 	if terrain_surfaces != null and terrain_surfaces.owns(collider):
-		return terrain_surfaces.key_at(_last_point)
+		return terrain_surfaces.key_at(point)
 	if collider.has_meta(SURFACE_META):
 		var value: Variant = collider.get_meta(SURFACE_META)
 		# Road Generator tags its colliders with `true`: paved road.
@@ -54,8 +54,7 @@ static func material_key(collider: Object) -> StringName:
 ## Fills `sample` with the surface at a contact point on `collider`, for a tyre
 ## moving at `speed` m/s over the ground.
 static func resolve(collider: Object, point: Vector3, speed: float, sample: SurfaceSample) -> void:
-	_last_point = point
-	var key: StringName = material_key(collider)
+	var key: StringName = material_key(collider, point)
 	var base: SurfaceProfile = null
 	if conditions != null:
 		base = conditions.surface_for(key)

@@ -10,12 +10,13 @@ enum Quality { LOW, MEDIUM, HIGH }
 
 const NAMES := ["낮음", "보통", "높음"]
 
-## Per level: 3D render scale, mesh LOD threshold (px), shadow atlas size,
-## sun shadow distance (m), SSAO, glow.
+## Per level: 3D render scale, MSAA, mesh LOD threshold (px), shadow atlas
+## size, sun shadow distance (m), SSAO, glow. "High" keeps the project's 4x
+## MSAA; multisampling costs integrated GPUs the most, so the others use less.
 const PRESETS := {
-	Quality.LOW: {"scale": 0.67, "lod": 4.0, "shadow_size": 1024, "shadow_distance": 70.0, "ssao": false, "glow": false},
-	Quality.MEDIUM: {"scale": 0.83, "lod": 2.0, "shadow_size": 2048, "shadow_distance": 100.0, "ssao": false, "glow": true},
-	Quality.HIGH: {"scale": 1.0, "lod": 1.0, "shadow_size": 2048, "shadow_distance": 120.0, "ssao": true, "glow": true},
+	Quality.LOW: {"scale": 0.67, "msaa": Viewport.MSAA_DISABLED, "lod": 4.0, "shadow_size": 1024, "shadow_distance": 70.0, "ssao": false, "glow": false},
+	Quality.MEDIUM: {"scale": 0.83, "msaa": Viewport.MSAA_2X, "lod": 2.0, "shadow_size": 2048, "shadow_distance": 100.0, "ssao": false, "glow": true},
+	Quality.HIGH: {"scale": 1.0, "msaa": Viewport.MSAA_4X, "lod": 1.0, "shadow_size": 2048, "shadow_distance": 120.0, "ssao": true, "glow": true},
 }
 
 
@@ -24,6 +25,7 @@ static func apply_viewport(viewport: Viewport, level: Quality) -> void:
 	var preset: Dictionary = PRESETS[level]
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if preset.scale >= 1.0 else Viewport.SCALING_3D_MODE_FSR
 	viewport.scaling_3d_scale = preset.scale
+	viewport.msaa_3d = preset.msaa
 	viewport.mesh_lod_threshold = preset.lod
 	RenderingServer.directional_shadow_atlas_set_size(preset.shadow_size, true)
 

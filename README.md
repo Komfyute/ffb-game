@@ -17,9 +17,10 @@ and centre calibration (the current sensor reading becomes straight ahead). Grap
 
 | Folder | Contents |
 |---|---|
-| `addons/` | Plugins: Terrain3D, Road Generator, BlendKit, gdserial (Arduino link) |
+| `addons/` | Plugins: Terrain3D, Road Generator (build time only), BlendKit (editor only), gdserial (Arduino link) |
 | `assets/` | Art used by the game |
 | `assets/models/` | Optimised props, buildings and trees (`<name>/<name>.gltf` + `.bin` + textures, and the saved mesh `.res`), made by `tools/assets/optimize.py` and `trees/` |
+| `assets/fonts/` | UI font: Noto Sans KR subset (project default font, OFL) |
 | `assets/textures/`, `assets/sky/`, `assets/shaders/` | Terrain packs, asphalt / concrete / sidewalk / snow, water normals, road markings; sky HDRIs; road, terrain, foliage and water shaders |
 | `assets/third_party/` | Raw downloads (Poly Haven, ambientCG, BlendKit, EZ-Tree): pipeline input only, not imported and not in git (`fetch_assets.py` gets them again). Licences: `assets/third_party/CREDITS.md` |
 | `assets/vehicles/`, `assets/audio/` | Car models; engine and tyre sounds |
@@ -50,7 +51,10 @@ draw calls, primitives and GPU time per view to `stats_<conditions>.tsv`.
 
 The Driving Park comes from `tools/world/layout.gd`: road network,
 routes and spots in `road_network.gd`, and the world in `world_builder.gd`
-(Terrain3D, Road Generator roads, city, vegetation). Levels refer to routes by
+(Terrain3D, Road Generator roads, city, farms, vegetation). The Road Generator
+network is baked before saving (`bake_roads`): the scene holds merged road
+meshes and colliders in 256 m chunks (`Roads`), nothing is regenerated when a
+level loads. Levels refer to routes by
 name and distance, so keep route names stable when editing the layout.
 Rebuilding overwrites `scenes/world/driving_park.tscn`; edits made in the
 editor are lost unless they are also made in the layout or builder.
@@ -90,3 +94,15 @@ glass found by its low roughness and given a reflective, metallic look.
 - Graphics presets (`scripts/graphics_quality.gd`, settings "그래픽"): render
   scale with FSR 1, mesh LOD threshold, shadow size and distance, SSAO, glow.
   "낮음" costs about half the GPU time of "높음".
+- Model textures import at most 2048 px (`process/size_limit`, set by
+  `setup_texture_imports.py`).
+
+## Export
+
+`export_presets.cfg` has Windows and Linux (x86_64) presets writing to
+`build/`. They export all resources (levels, cars and weather are found by
+listing their folders, and Terrain3D loads its region files from the data
+folder), minus `tests/`, `tools/`, the editor-only BlendKit and the
+build-time Road Generator. Install the Godot 4.7 export templates first
+(Editor → Manage Export Templates).
+

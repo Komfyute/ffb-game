@@ -10,3 +10,9 @@ assets/third_party/*
 # BlenderKit add-on downloads and its client binaries
 bk_assets/
 addons/blendkit/client/
+
+# Python bytecode
+__pycache__/
+
+# Export output
+/build/

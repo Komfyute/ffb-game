@@ -22,7 +22,6 @@ const COLOR_GOOD := Color(0.42, 0.86, 0.5)
 
 var session: DrivingSession
 
-var _font := SystemFont.new()
 var _started: bool = false
 var _result_shown: bool = false
 
@@ -41,10 +40,6 @@ var _result_body: Label
 
 
 func _ready() -> void:
-	_font.font_names = PackedStringArray([
-		"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
-		"Apple SD Gothic Neo", "NanumGothic", "DejaVu Sans",
-	])
 	layer = 10
 	if session != null and session.car != null:
 		# Keep the physics running so the suspension settles, but hold the car.
@@ -308,7 +303,6 @@ func _label(text: String, size: int, color: Color, outline: bool) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	if outline:

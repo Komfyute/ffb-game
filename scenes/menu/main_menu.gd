@@ -10,7 +10,6 @@ const COLOR_DIM := Color(0.62, 0.67, 0.74)
 const COLOR_ACCENT := Color(0.55, 0.85, 1.0)
 const COLOR_STAR := Color(1.0, 0.82, 0.25)
 
-var _font := SystemFont.new()
 var _levels: Array[Level] = []
 var _presets: Array[VehiclePreset] = []
 var _conditions: Array[RoadConditions] = []
@@ -31,10 +30,6 @@ var _settings_overlay: Control = null
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_font.font_names = PackedStringArray([
-		"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
-		"Apple SD Gothic Neo", "NanumGothic", "DejaVu Sans",
-	])
 	_levels = LevelCatalog.all()
 	_presets = VehicleCatalog.all()
 	_conditions = LevelCatalog.conditions()
@@ -76,7 +71,6 @@ func _build() -> void:
 	var settings_button := Button.new()
 	settings_button.text = "설정"
 	settings_button.custom_minimum_size = Vector2(120, 44)
-	settings_button.add_theme_font_override("font", _font)
 	settings_button.add_theme_font_size_override("font_size", 18)
 	settings_button.pressed.connect(_open_settings)
 	header.add_child(settings_button)
@@ -154,7 +148,6 @@ func _build() -> void:
 	_start = Button.new()
 	_start.text = "시작  (Enter)"
 	_start.custom_minimum_size = Vector2(0, 52)
-	_start.add_theme_font_override("font", _font)
 	_start.add_theme_font_size_override("font_size", 20)
 	_start.pressed.connect(_on_start)
 	detail.add_child(_start)
@@ -189,7 +182,6 @@ func _open_settings() -> void:
 	var close := Button.new()
 	close.text = "닫기  (Esc)"
 	close.custom_minimum_size = Vector2(0, 46)
-	close.add_theme_font_override("font", _font)
 	close.add_theme_font_size_override("font_size", 18)
 	close.pressed.connect(_close_settings)
 	box.add_child(close)
@@ -206,7 +198,6 @@ func _level_button(level: Level) -> Button:
 	var button := Button.new()
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 44)
-	button.add_theme_font_override("font", _font)
 	button.add_theme_font_size_override("font_size", 17)
 	button.toggle_mode = true
 	var best: Dictionary = Game.best_result(level.id) if not level.is_free_drive() else {"stars": 0}
@@ -277,7 +268,6 @@ func _on_start() -> void:
 
 func _option() -> OptionButton:
 	var option := OptionButton.new()
-	option.add_theme_font_override("font", _font)
 	option.add_theme_font_size_override("font_size", 16)
 	option.custom_minimum_size = Vector2(220, 0)
 	return option
@@ -298,7 +288,6 @@ func _wrapped(text: String, size: int, color: Color) -> Label:
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	return label

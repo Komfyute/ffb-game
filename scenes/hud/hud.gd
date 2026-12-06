@@ -133,7 +133,6 @@ func telemetry_columns() -> PackedStringArray:
 		lines.append("  looking for an Arduino")
 	else:
 		lines.append("  %s  %d bps  %d frames/s" % [link.get_port_name(), link.baud_rate, link.frames_per_second])
-		lines.append("  round trip %5.1f ms   crc errors %d" % [link.round_trip_ms, link.crc_errors])
 		lines.append("  write %5.2f ms" % link.write_ms)
 	lines.append("")
 	lines.append("PERF")

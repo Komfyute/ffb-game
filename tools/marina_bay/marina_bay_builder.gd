@@ -1245,6 +1245,12 @@ func _free(q: Vector2, radius: float) -> bool:
 
 # --- City -------------------------------------------------------------------------------
 
+## Next tower model to use (see _build_city).
+var _tower_turn: int = 0
+## Smallest scale a tower may be shrunk to so it fits its block.
+const MIN_TOWER_SCALE := 0.85
+
+
 func _build_city(parent: Node3D) -> void:
 	var count: int = 0
 	var blocks: Array = _block_kind.keys()
@@ -1257,12 +1263,32 @@ func _build_city(parent: Node3D) -> void:
 		var tries: int = 8
 		var placed: int = 0
 		for t in tries:
-			var id: String = TOWERS[_rng.randi() % TOWERS.size()] if kind == "tower" and t == 0 else OFFICES[_rng.randi() % OFFICES.size()]
+			var id: String
+			if kind == "tower" and t == 0:
+				# Towers take turns so every model appears; the draw is still
+				# made so the rest of the layout stays where it was.
+				_rng.randi()
+				id = TOWERS[_tower_turn % TOWERS.size()]
+				_tower_turn += 1
+			else:
+				id = OFFICES[_rng.randi() % OFFICES.size()]
 			var path: String = "buildings/" + id
 			var aabb: AABB = _scene_aabb(path)
 			var quarter: int = _rng.randi() % 4
 			var yaw: float = quarter * PI * 0.5
 			var size := Vector2(aabb.size.x, aabb.size.z) if quarter % 2 == 0 else Vector2(aabb.size.z, aabb.size.x)
+			var scale: float = 1.0
+			if kind == "tower" and t == 0 and (size.x > rect.size.x or size.y > rect.size.y):
+				# A tower a little too long for any block (tower_blue's slab):
+				# turn it along the block and scale it down slightly.
+				var long_x: bool = aabb.size.x >= aabb.size.z
+				quarter = 0 if long_x == (rect.size.x >= rect.size.y) else 1
+				yaw = quarter * PI * 0.5
+				size = Vector2(aabb.size.x, aabb.size.z) if quarter % 2 == 0 else Vector2(aabb.size.z, aabb.size.x)
+				scale = minf(rect.size.x / size.x, rect.size.y / size.y)
+				if scale < MIN_TOWER_SCALE:
+					continue
+				size *= scale
 			if size.x > rect.size.x or size.y > rect.size.y:
 				continue
 			var at := Vector2(_rng.randf_range(rect.position.x + size.x * 0.5, rect.end.x - size.x * 0.5),
@@ -1275,8 +1301,9 @@ func _build_city(parent: Node3D) -> void:
 			var ground: float = INF
 			for e in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0.5)]:
 				ground = minf(ground, height_at(foot.position + foot.size * e))
-			var centre := Vector3(aabb.get_center().x, 0, aabb.get_center().z).rotated(Vector3.UP, yaw)
-			var node: Node3D = _place(parent, path, Vector3(at.x - centre.x, ground - 0.3 - aabb.position.y, at.y - centre.z), yaw)
+			var centre := Vector3(aabb.get_center().x, 0, aabb.get_center().z).rotated(Vector3.UP, yaw) * scale
+			var node: Node3D = _place(parent, path, Vector3(at.x - centre.x, ground - 0.3 - aabb.position.y * scale, at.y - centre.z), yaw)
+			node.scale = Vector3.ONE * scale
 			node.name = "%s_%d_%d_%d" % [id, b.x, b.y, t]
 			_footprints.append(foot)
 			_occluders.append(foot)

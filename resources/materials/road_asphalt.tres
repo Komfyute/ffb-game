@@ -1,12 +1,12 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://dfbxar4mfwiwu"]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" uid="uid://c2ac4rpcxd802" path="res://assets/shaders/road.gdshader" id="1_28dy4"]
-[ext_resource type="Texture2D" uid="uid://bki8ukp23s8wg" path="res://assets/textures/asphalt/asphalt_albedo.jpg" id="2_5urbi"]
-[ext_resource type="Texture2D" uid="uid://bwjuquv6dmntr" path="res://assets/textures/asphalt/asphalt_normal.jpg" id="3_tx8v8"]
-[ext_resource type="Texture2D" uid="uid://bdn1ixfxd4ftx" path="res://assets/textures/asphalt/asphalt_roughness.jpg" id="4_mutcs"]
-[ext_resource type="Texture2D" uid="uid://6kddww34dc5s" path="res://assets/textures/road/lane_markings_mask.png" id="5_ihblj"]
-[ext_resource type="Texture2D" uid="uid://dco4itdhdrcm8" path="res://assets/textures/snow/snow_albedo.jpg" id="6_tg3ou"]
-[ext_resource type="Texture2D" uid="uid://d2tb5m2xb1d6i" path="res://assets/textures/snow/snow_normal.jpg" id="7_r1gjh"]
+[ext_resource type="Shader" path="res://assets/shaders/road.gdshader" id="1_28dy4"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_albedo.jpg" id="2_5urbi"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_normal.jpg" id="3_tx8v8"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_roughness.jpg" id="4_mutcs"]
+[ext_resource type="Texture2D" path="res://assets/textures/road/lane_markings_mask.png" id="5_ihblj"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_albedo.jpg" id="6_tg3ou"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_normal.jpg" id="7_r1gjh"]
 
 [resource]
 render_priority = 0
@@ -14,18 +14,18 @@ shader = ExtResource("1_28dy4")
 shader_parameter/asphalt_albedo = ExtResource("2_5urbi")
 shader_parameter/asphalt_normal = ExtResource("3_tx8v8")
 shader_parameter/asphalt_roughness = ExtResource("4_mutcs")
-shader_parameter/asphalt_tile_m = 4.0
-shader_parameter/asphalt_tint = Color(0.86, 0.86, 0.88, 1)
-shader_parameter/normal_strength = 0.8
-shader_parameter/variation = 0.18
+shader_parameter/asphalt_tile_m = null
+shader_parameter/asphalt_tint = null
+shader_parameter/normal_strength = null
+shader_parameter/variation = null
 shader_parameter/marking_mask = ExtResource("5_ihblj")
-shader_parameter/white_paint = Color(0.86, 0.86, 0.84, 1)
-shader_parameter/yellow_paint = Color(0.92, 0.66, 0.12, 1)
-shader_parameter/paint_roughness = 0.55
-shader_parameter/paint_wear = 0.25
-shader_parameter/track_darkening = 0.12
-shader_parameter/track_polish = 0.12
-shader_parameter/racing_line = false
+shader_parameter/white_paint = null
+shader_parameter/yellow_paint = null
+shader_parameter/paint_roughness = null
+shader_parameter/paint_wear = null
+shader_parameter/track_darkening = null
+shader_parameter/track_polish = null
+shader_parameter/racing_line = null
 shader_parameter/snow_albedo = ExtResource("6_tg3ou")
 shader_parameter/snow_normal = ExtResource("7_r1gjh")
-shader_parameter/snow_tile_m = 3.0
+shader_parameter/snow_tile_m = null

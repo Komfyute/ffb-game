@@ -21,7 +21,7 @@ func _run() -> void:
 		await physics_frame
 	var terrain: Node = world.find_children("*", "Terrain3D", true, false).front()
 	var data: Object = terrain.get(&"data")
-	var roads: Node = world.get_node("RoadManager")
+	var roads: Node = world.get_node("Roads")
 	var space := world.get_world_3d().direct_space_state
 	var worst := 0.0
 	var worst_at := Vector3.ZERO

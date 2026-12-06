@@ -1,11 +1,14 @@
 """Import settings for material textures (Godot imports images as 2D
 lossless without mipmaps unless told otherwise): VRAM-compressed with
 mipmaps, normal maps as normal maps, Terrain3D packs keeping their alpha.
+Model textures (building atlases are baked at 4K) import at most 2048 px:
+a quarter of the video memory, for the integrated-GPU target.
 Run after a first import, then `godot --headless --import` again.
 usage: python3 -I tools/assets/setup_texture_imports.py"""
 import glob, json, os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+MODEL_SIZE_LIMIT = 2048
 FOLDERS = ["assets/third_party/polyhaven", "assets/third_party/ambientcg", "assets/textures", "assets/models"]
 
 
@@ -42,6 +45,8 @@ for folder in FOLDERS:
         new = set_param(new, "detect_3d/compress_to", "0")
         is_normal = ("_normal" in name and "_normal_rough" not in name) or os.path.normpath(src) in gltf_normals
         new = set_param(new, "compress/normal_map", "1" if is_normal else "2")
+        if os.path.relpath(src, ROOT).startswith("assets/models" + os.sep):
+            new = set_param(new, "process/size_limit", str(MODEL_SIZE_LIMIT))
         if name.endswith("_roughness.jpg"):
             new = set_param(new, "roughness/mode", "2")  # red channel
         if new != text:

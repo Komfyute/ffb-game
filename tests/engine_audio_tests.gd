@@ -81,6 +81,8 @@ func _run() -> void:
 	audio.volume = 0.8
 
 	var camera: Camera3D = car.get_node("Camera3D")
+	# The listener is placed by hand here: stop the driver's head motion.
+	camera.set_physics_process(false)
 	camera.position = Vector3(0.0, 1.0, 100.0)
 	await create_timer(0.3).timeout
 	capture.clear_buffer()

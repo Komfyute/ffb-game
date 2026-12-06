@@ -30,7 +30,7 @@ const CONNECT_ATTEMPTS := 3
 
 ## Serial port such as "COM3". Empty: use the first port that looks like an
 ## Arduino (USB vendor IDs of Arduino, CH340, CP210x and FTDI chips).
-@export var port: String = "/dev/ttyACM0"
+@export var port: String = ""
 ## Whether to use the wheel at all. Switching on tries to connect (also after
 ## the wheel is unplugged); after CONNECT_ATTEMPTS failed tries it switches
 ## itself off again (connect_failed), so a missing wheel costs nothing.
@@ -78,11 +78,8 @@ var force_torque: float = 0.0
 ## Last motor command sent, -32767..32767.
 var force_command: int = 0
 
-## Link statistics for the HUD. CRC errors and round-trip time are unavailable
-## in this protocol; these fields remain zero for compatibility with the HUD.
+## Reports received per second, for the HUD.
 var frames_per_second: int = 0
-var crc_errors: int = 0
-var round_trip_ms: float = 0.0
 ## Time the last send_force() spent in the serial write.
 var write_ms: float = 0.0
 
@@ -313,8 +310,9 @@ func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> voi
 	var direction: float = 1.0 if invert_steering else -1.0
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
 	steering = clampf(direction * degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
-	throttle = 1.0 - remap(throttle_raw, throttle_raw_min, throttle_raw_max, 0.0, 1.0)
-	brake = 1.0 - remap(brake_raw, brake_raw_min, brake_raw_max, 0.0, 1.0)
+	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
+	throttle = 1.0 - _pedal(throttle_raw, throttle_raw_min, throttle_raw_max)
+	brake = 1.0 - _pedal(brake_raw, brake_raw_min, brake_raw_max)
 
 
 func _read_state(start: int) -> void:

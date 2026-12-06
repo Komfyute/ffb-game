@@ -18,7 +18,6 @@ const AUTO_PORT := "자동 찾기"
 ## The car being driven (null in the main menu: no assist section).
 var car: Car = null
 
-var _font := SystemFont.new()
 var _link_status: Label
 var _wheel_toggle: CheckButton
 ## Set when connecting failed and the wheel switched itself off.
@@ -33,13 +32,13 @@ var _center_note: Label
 
 
 func _ready() -> void:
-	_font.font_names = PackedStringArray([
-		"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
-		"Apple SD Gothic Neo", "NanumGothic", "DejaVu Sans",
-	])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_theme_constant_override("separation", 10)
 	_build()
+
+
+func _on_connect_failed() -> void:
+	_failed = true
 
 
 func _build() -> void:
@@ -50,6 +49,23 @@ func _build() -> void:
 	graphics.selected = Game.graphics_quality
 	graphics.item_selected.connect(func(i: int) -> void: Game.graphics_quality = i as GraphicsQuality.Quality)
 	add_child(_row("품질", graphics, "내장 그래픽이면 '보통'이나 '낮음'"))
+	var shake := HSlider.new()
+	shake.min_value = 0.0
+	shake.max_value = 2.0
+	shake.step = 0.1
+	shake.value = Game.settings.camera_shake
+	shake.custom_minimum_size = Vector2(220, 0)
+	shake.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var shake_value := _label("", 15, COLOR_DIM)
+	var show_shake := func(v: float) -> void:
+		shake_value.text = "끔  ·  멀미가 나면 끄세요" if v <= 0.0 else "%d%%" % roundi(v * 100.0)
+	show_shake.call(shake.value)
+	shake.value_changed.connect(func(v: float) -> void:
+		Game.set_camera_shake(v)
+		show_shake.call(v))
+	var shake_row := _row("카메라 흔들림", shake)
+	shake_row.add_child(shake_value)
+	add_child(shake_row)
 
 	if car != null:
 		add_child(_heading("운전 보조  (이번 주행에만 적용)"))
@@ -84,7 +100,8 @@ func _build() -> void:
 	_wheel_toggle.toggled.connect(func(on: bool) -> void:
 		_failed = false
 		Game.set_wheel_enabled(on))
-	Game.arduino.connect_failed.connect(func() -> void: _failed = true)
+	# A method, not a lambda: the connection goes away with this panel.
+	Game.arduino.connect_failed.connect(_on_connect_failed)
 	add_child(_row("사용", _wheel_toggle, "켜면 연결을 시도하고, 안 되면 다시 꺼집니다"))
 	_link_status = _label("", 16, COLOR_DIM)
 	add_child(_row("상태", _link_status))
@@ -209,7 +226,6 @@ func _row(title: String, control: Control, note: String = "") -> HBoxContainer:
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -218,7 +234,6 @@ func _label(text: String, size: int, color: Color) -> Label:
 
 func _option() -> OptionButton:
 	var option := OptionButton.new()
-	option.add_theme_font_override("font", _font)
 	option.add_theme_font_size_override("font_size", 16)
 	option.custom_minimum_size = Vector2(220, 0)
 	return option
@@ -227,7 +242,6 @@ func _option() -> OptionButton:
 func _button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.add_theme_font_override("font", _font)
 	button.add_theme_font_size_override("font_size", 16)
 	button.custom_minimum_size = Vector2(110, 0)
 	return button
@@ -236,7 +250,6 @@ func _button(text: String) -> Button:
 func _toggle(on: bool) -> CheckButton:
 	var toggle := CheckButton.new()
 	toggle.button_pressed = on
-	toggle.add_theme_font_override("font", _font)
 	return toggle
 
 

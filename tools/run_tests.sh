@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 # Simulation suites run on a fixed 60 Hz clock; audio suites must run in real time.
 FIXED=(run_tests engine_air_tests passenger_setup_tests steering_tests tire_skid_tests
-	transmission_tests vehicle_preset_tests level_system_tests driving_park_tests marina_bay_tests road_edge_tests level_play_tests)
+	transmission_tests vehicle_preset_tests head_camera_tests level_system_tests driving_park_tests marina_bay_tests road_edge_tests level_play_tests)
 REALTIME=(engine_audio_tests engine_audio_effects_tests engine_audio_integration_tests)
 selected=("$@")
 want() { [ ${#selected[@]} -eq 0 ] || [[ " ${selected[*]} " == *" $1 "* ]]; }

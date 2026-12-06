@@ -14,7 +14,6 @@ const FADE_TIME := 0.35
 var title: String = ""
 var tip: String = ""
 
-var _font := SystemFont.new()
 var _root: Control
 var _bar: ProgressBar
 var _status: Label
@@ -30,10 +29,6 @@ func _init(level_title: String = "", level_tip: String = "") -> void:
 
 
 func _ready() -> void:
-	_font.font_names = PackedStringArray([
-		"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
-		"Apple SD Gothic Neo", "NanumGothic", "DejaVu Sans",
-	])
 	_root = ColorRect.new()
 	(_root as ColorRect).color = COLOR_BG
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,7 +83,6 @@ func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	return label

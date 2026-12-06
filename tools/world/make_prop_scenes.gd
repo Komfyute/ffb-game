@@ -261,7 +261,7 @@ func _with_material(mesh: Mesh, surface: int, material: Material, path: String) 
 	copy.surface_set_material(surface, material)
 	var full := "%s/%s" % [OUT, path]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(full.get_base_dir()))
-	ResourceSaver.save(copy, full)
+	ResourceSaver.save(copy, full, ResourceSaver.FLAG_COMPRESS)
 	return load(full)
 
 

@@ -6,7 +6,8 @@ extends "res://tools/world/road_network.gd"
 ##   the roads) and painted textures (grass, gravel verges, forest floor,
 ##   rock on steep slopes, dirt banks). Forests are Terrain3D instances.
 ## - Road Generator: one RoadContainer with RoadPoints along every road and a
-##   RoadIntersection at every junction, drawn with the road shader.
+##   RoadIntersection at every junction, drawn with the road shader, then
+##   baked (bake_roads): the saved scene holds plain meshes and colliders.
 ## - City blocks: kerbed pavement slabs with buildings, street lamps, street
 ##   trees and traffic lights as scene instances.
 ## - Guardrails along bridges and embankments (GuardrailRun paths).
@@ -33,6 +34,7 @@ enum Tex { GRASS, GRAVEL, FOREST, ROCK, DIRT }
 const INSTANCED := {
 	"pine_a": ["trees/pine_a", 70.0, 500.0, true],
 	"pine_c": ["trees/pine_c", 70.0, 500.0, true],
+	"pine_b": ["trees/pine_b", 70.0, 500.0, true],
 	"oak_a": ["trees/oak_a", 70.0, 500.0, true],
 	"aspen_a": ["trees/aspen_a", 70.0, 500.0, true],
 	"ash_a": ["trees/ash_a", 70.0, 500.0, true],
@@ -57,6 +59,10 @@ const INSTANCED := {
 	"fence_wood": ["street/fence_wood", 160.0, 0.0, true],
 	"hay_bale": ["street/hay_bale", 200.0, 0.0, true],
 	"mailbox": ["street/mailbox", 80.0, 0.0, true],
+	"power_box": ["street/power_box", 70.0, 0.0, true],
+	"weeds": ["street/shrub", 35.0, 0.0, false],
+	"road_barrier": ["street/road_barrier", 180.0, 0.0, true],
+	"traffic_cone": ["street/traffic_cone", 80.0, 0.0, true],
 }
 const RIVER_WATER_Y := -1.6
 const CURB := 0.15
@@ -347,6 +353,7 @@ func _sculpt_terrain() -> void:
 			# Forest: noise patches away from the city, denser along the country road.
 			var f: float = smoothstep(0.05, 0.35, forest_noise.get_noise_2d(p.x, p.y)) * (1.0 - flat)
 			_forest[i] = f
+	_plan_farms()
 	_paint_terrain(country)
 
 
@@ -579,12 +586,6 @@ func _build_road_network() -> void:
 	_container.set(&"material_underside", load("res://resources/materials/concrete.tres"))
 	_container.set(&"collider_meta_name", "surface")
 	_container.set(&"generate_ai_lanes", false)
-	# In game, draw the road segments as a few merged batches.
-	var batches := Node3D.new()
-	batches.name = "RoadBatches"
-	batches.set_script(load("res://scripts/world/road_mesh_batcher.gd"))
-	root.add_child(batches)
-	batches.set(&"roads", manager)
 
 	var ends: Dictionary = {} # node name -> Array of edge RoadPoints
 	for road_name in _roads:
@@ -608,6 +609,104 @@ func _build_road_network() -> void:
 		for rp in ends[node_name]:
 			junction.add_branch(rp)
 	_container.call(&"rebuild_segments", true)
+
+
+## Road chunk size (m) for the baked road meshes and colliders.
+const ROAD_CHUNK := 256.0
+
+
+## Replaces the Road Generator network with what it generated: the segment and
+## junction meshes merged by material into ROAD_CHUNK-metre chunks (a few
+## draws instead of one per segment), and their trimesh colliders merged into
+## one concave shape per chunk, tagged as paved road like the originals. The
+## game then loads plain meshes instead of regenerating ~1000 road points on
+## the main thread (about 1.5 s of loading). Call a frame after build_world,
+## once the plugin has generated everything. Edit roads in layout.gd and
+## rebuild.
+func bake_roads() -> void:
+	var manager: Node3D = root.get_node_or_null(^"RoadManager")
+	if manager == null:
+		return
+	var materials: Dictionary = {} # chunk -> {material -> SurfaceTool}
+	var faces: Dictionary = {} # chunk -> PackedVector3Array (world space)
+	var body_template: StaticBody3D = null
+	var mesh_count: int = 0
+	for mi: MeshInstance3D in manager.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		mesh_count += 1
+		var key: Vector2i = _road_chunk(mi.global_transform * mi.get_aabb().get_center())
+		var by_material: Dictionary = materials.get_or_add(key, {})
+		for surface in mi.mesh.get_surface_count():
+			var material: Material = mi.get_active_material(surface)
+			if not by_material.has(material):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				by_material[material] = st
+			(by_material[material] as SurfaceTool).append_from(mi.mesh, surface, mi.global_transform)
+	for body: StaticBody3D in manager.find_children("*", "StaticBody3D", true, false):
+		if body_template == null:
+			body_template = body
+		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", false, false):
+			var concave := shape.shape as ConcavePolygonShape3D
+			if concave == null:
+				push_warning("bake_roads: %s has a %s collider, skipped" % [body.name, shape.shape])
+				continue
+			var xform: Transform3D = body.global_transform * shape.transform
+			var points: PackedVector3Array = concave.get_faces()
+			for k in points.size():
+				points[k] = xform * points[k]
+			var centre := Vector3.ZERO
+			for k in points.size():
+				centre += points[k]
+			centre /= maxf(points.size(), 1.0)
+			var list: PackedVector3Array = faces.get_or_add(_road_chunk(centre), PackedVector3Array())
+			list.append_array(points)
+			faces[_road_chunk(centre)] = list
+
+	var baked := _child(root, "Roads")
+	baked.owner = root
+	var keys: Array = materials.keys()
+	for key in faces:
+		if not keys.has(key):
+			keys.append(key)
+	keys.sort()
+	for key: Vector2i in keys:
+		var chunk := _child(baked, "Chunk_%d_%d" % [key.x, key.y])
+		if materials.has(key):
+			var mesh := ArrayMesh.new()
+			for material in materials[key]:
+				(materials[key][material] as SurfaceTool).commit(mesh)
+				mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+			var draw := MeshInstance3D.new()
+			draw.name = "Mesh"
+			draw.mesh = mesh
+			# Flat: receives shadows, casting them is wasted work.
+			draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.add_child(draw)
+		if faces.has(key):
+			var body := StaticBody3D.new()
+			body.name = "Body"
+			if body_template != null:
+				body.collision_layer = body_template.collision_layer
+				body.collision_mask = body_template.collision_mask
+				body.physics_material_override = body_template.physics_material_override
+			body.set_meta(SurfaceResolver.SURFACE_META, body_template.get_meta(SurfaceResolver.SURFACE_META, true) if body_template != null else true)
+			chunk.add_child(body)
+			var shape := CollisionShape3D.new()
+			shape.name = "Shape"
+			var concave := ConcavePolygonShape3D.new()
+			concave.set_faces(faces[key])
+			shape.shape = concave
+			body.add_child(shape)
+	root.remove_child(manager)
+	manager.free()
+	_set_owner(baked, root)
+	print("    baked %d road meshes into %d chunks" % [mesh_count, keys.size()])
+
+
+func _road_chunk(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / ROAD_CHUNK), floori(p.z / ROAD_CHUNK))
 
 
 ## RoadPoints along a road: as few as keep the Bézier within 3 cm of the
@@ -803,6 +902,24 @@ func _build_pad_slab(parent: Node3D) -> void:
 		var inset: Vector2 = (rect.get_center() - corners[k]).normalized() * 4.0
 		var light: Node3D = _place(parent, "street/street_lamp", Vector3(corners[k].x + inset.x, top, corners[k].y + inset.y), _yaw_towards(inset, "street/street_lamp"))
 		light.name = "Floodlight%d" % k
+	# Concrete barriers along the edge the access road comes in at, open at
+	# the gate, with spare cones stacked at the gate posts. Off the slab, so
+	# the exercises never meet them.
+	var gate: Vector3 = _roads["pad_access"].points[-1]
+	var barrier_w: float = _scene_size("street/road_barrier").x + 0.05
+	var edge_z: float = rect.position.y - 1.2
+	var bx: float = rect.position.x + 6.0
+	while bx < rect.end.x - 6.0:
+		var q := Vector2(bx, edge_z)
+		bx += barrier_w
+		if absf(q.x - gate.x) < 14.0 or not _road_clear(q, 0.5):
+			continue
+		_instance("road_barrier", _ground_at(q, -0.02), 0.0, 1.0, true)
+	for sgn in [-1.0, 1.0]:
+		var post := Vector2(gate.x + sgn * 15.5, edge_z - 2.0)
+		for k in 4:
+			var cone: Vector2 = post + Vector2(sgn * (k % 2) * 0.6, -float(k / 2) * 0.6)
+			_instance("traffic_cone", _ground_at(cone), _rng.randf() * TAU, 1.0, true)
 
 
 ## Nothing of the road network within `radius` of `q`.
@@ -1060,7 +1177,7 @@ func _line_furniture(block: Node3D, rect: Rect2, top: float) -> void:
 			if s + 8.5 < length - 14.0:
 				var f: Vector2 = a + along * (s + 8.5) - outward * 3.4
 				var facing: float = atan2(outward.x, outward.y)
-				var kind: String = ["bench", "trash_can", "planter", "bench", "utility_box", "trash_can"][_rng.randi_range(0, 5)]
+				var kind: String = ["bench", "trash_can", "planter", "bench", "utility_box", "trash_can", "power_box"][_rng.randi_range(0, 6)]
 				_instance(kind, Vector3(f.x, top, f.y), facing, 1.0, true)
 				if _rng.randf() < 0.3:
 					var h: Vector2 = a + along * (s + 5.0) - outward * 0.7
@@ -1172,6 +1289,52 @@ func _build_road_furniture(parent: Node3D) -> void:
 		var p: Vector3 = road.points[i] + right * (road.half + ROAD_STYLE.ring.shoulder + 1.8)
 		var speed: Node3D = _place(signs, "street/sign_speed", Vector3(p.x, height_at(Vector2(p.x, p.z)), p.z), atan2(-forward.x, -forward.z))
 		speed.name = "Speed_%d" % k
+	_build_sign_gantries(signs)
+
+
+## Overhead direction signs across the ring road, one per ring section on a
+## straight, its legs on the verges. The model is a little narrower than the
+## ring, so the model is widened; its leg colliders sit beside it, unscaled.
+func _build_sign_gantries(parent: Node3D) -> void:
+	var aabb: AABB = _scene_aabb("street/sign_gantry")
+	var n: int = 0
+	for road_name in ["ring_ne", "ring_es", "ring_sn"]:
+		var road: Dictionary = _roads[road_name]
+		var leg: float = road.half + ROAD_STYLE.ring.shoulder + 1.2
+		var s: float = road.length * 0.5
+		while s < road.length - road.trim_end - 80.0:
+			var i: int = _index_at(road, s)
+			s += 20.0
+			var forward: Vector3 = _tangent(road.points, i)
+			forward.y = 0.0
+			forward = forward.normalized()
+			var ahead: Vector3 = _tangent(road.points, _index_at(road, road.dist[i] + 60.0))
+			ahead.y = 0.0
+			if _on_bridge(road, road.dist[i]) or _on_bridge(road, road.dist[i] + 60.0) or forward.angle_to(ahead.normalized()) > 0.05:
+				continue
+			var p: Vector3 = road.points[i] + Vector3.UP * (ROAD_LIFT - 0.3)
+			# Sign faces (local +Z) towards the traffic driving along the road.
+			var gantry := Node3D.new()
+			gantry.name = "Gantry_%d" % n
+			parent.add_child(gantry)
+			gantry.transform = Transform3D(Basis(Vector3.UP, atan2(-forward.x, -forward.z)), p)
+			var model: Node3D = _place(gantry, "street/sign_gantry", Vector3.ZERO, 0.0)
+			model.scale.x = leg / (aabb.size.x * 0.5)
+			var body := StaticBody3D.new()
+			body.name = "Legs"
+			body.set_meta(&"kind", "wall")
+			gantry.add_child(body)
+			for x in [-leg, leg]:
+				var shape := CollisionShape3D.new()
+				shape.name = "LegLeft" if x < 0.0 else "LegRight"
+				var box := BoxShape3D.new()
+				box.size = Vector3(0.5, aabb.size.y, aabb.size.z)
+				shape.shape = box
+				shape.position = Vector3(x, aabb.size.y * 0.5, aabb.get_center().z)
+				body.add_child(shape)
+			_keep_out.append([Vector2(p.x, p.z), Vector2(p.x, p.z), 2.0])
+			n += 1
+			break
 
 
 # --- Countryside -----------------------------------------------------------------------
@@ -1181,7 +1344,7 @@ func _build_road_furniture(parent: Node3D) -> void:
 ## billboards facing the ring road.
 func _build_countryside(parent: Node3D) -> void:
 	_build_power_line(parent, _roads["country"])
-	_build_farms(parent, _roads["country"])
+	_build_farms(parent)
 	_build_billboards(parent)
 
 
@@ -1249,51 +1412,176 @@ func _wire(st: SurfaceTool, a: Vector3, b: Vector3, radius: float, sag: float) -
 				st.add_vertex(v)
 
 
-## Farmhouses set back from the country road on gentle open ground, each with
-## a mailbox at the road, a fence behind and a few hay bales.
-func _build_farms(parent: Node3D, road: Dictionary) -> void:
-	var houses := ["house_small", "house_onestory", "house_modern", "house_wood"]
-	var placed: int = 0
-	var s: float = 60.0
-	while s < road.length - 60.0 and placed < 6:
-		var i: int = _index_at(road, s)
-		s += _rng.randf_range(70.0, 110.0)
-		var left: Vector3 = -road.rights[i]
-		var forward := Vector3(road.rights[i].z, 0.0, -road.rights[i].x)
-		var house: String = houses[placed % houses.size()]
-		var size: Vector3 = _scene_size("buildings/" + house)
-		var set_back: float = road.half + ROAD_STYLE[road.def.kind].shoulder + 10.0 + size.z * 0.5
-		var c: Vector3 = road.points[i] + left * set_back
-		var q := Vector2(c.x, c.z)
-		var reach: float = maxf(size.x, size.z) * 0.5 + 6.0
-		if _on_bridge(road, road.dist[i]) or not _clear_of_everything(Vector3(q.x, 0, q.y), reach) or _forest_at(q) > 0.3:
-			continue
-		var lo: float = INF
-		var hi: float = -INF
-		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var h: float = height_at(q + Vector2(corner.x * size.x, corner.y * size.z) * 0.5)
+## Farmhouses, one of each kind in turn, along the country road and the ring.
+const FARM_HOUSES := ["house_small", "house_onestory", "house_modern", "house_wood"]
+const FARM_ROADS := ["country", "ring_ne", "ring_es", "ring_sn"]
+const FARM_COUNT := 8
+## Least distance between two farmhouses (m).
+const FARM_SPACING := 160.0
+## Most the ground may rise across a yard before levelling (m).
+const FARM_MAX_RELIEF := 3.5
+## Most forest a yard may clear (mean density 0..1).
+const FARM_MAX_FOREST := 0.6
+## The levelled yard blends into the land over this distance (m).
+const FARM_BLEND := 12.0
+
+## Planned farm sites (see _farm_site).
+var _farms: Array[Dictionary] = []
+
+
+## Picks the farm sites before the ground is painted: each yard is levelled to
+## its house and cleared of forest, so it is painted as meadow and the trees
+## and clutter planted later stay out of it.
+func _plan_farms() -> void:
+	for road_name in FARM_ROADS:
+		var road: Dictionary = _roads[road_name]
+		var s: float = road.trim_start + 50.0
+		while s < road.length - road.trim_end - 50.0 and _farms.size() < FARM_COUNT:
+			var i: int = _index_at(road, s)
+			s += 25.0
+			var house: String = FARM_HOUSES[_farms.size() % FARM_HOUSES.size()]
+			for side in [-1.0, 1.0]:
+				var site: Dictionary = _farm_site(road, i, side, house)
+				if site.is_empty():
+					continue
+				_farms.append(site)
+				_level_yard(site)
+				_keep_out.append([site.centre, site.centre, maxf(site.size.x, site.size.z) * 0.5 + 8.0])
+				s += FARM_SPACING
+				break
+	print("    %d farms planned" % _farms.size())
+
+
+## A farmyard beside road point `i` on `side` (+1 right): the house fronting
+## the road, a yard with hay bales to one side and a fence behind. Empty when
+## the yard would touch a road, the river, a town or another farm, or sits on
+## ground too steep or too wooded.
+## {road, i, house, size, centre, out, along, yaw, ground, u (Vector2), v (Vector2)}
+func _farm_site(road: Dictionary, i: int, side: float, house: String) -> Dictionary:
+	if _on_bridge(road, road.dist[i]):
+		return {}
+	var size: Vector3 = _scene_size("buildings/" + house)
+	var right: Vector3 = road.rights[i] * side
+	var out := Vector2(right.x, right.z).normalized()
+	var along := Vector2(-out.y, out.x)
+	var centre: Vector2 = Vector2(road.points[i].x, road.points[i].z) + out * (road.half + ROAD_STYLE[road.def.kind].shoulder + 9.0 + size.z * 0.5)
+	for other in _farms:
+		if (other.centre as Vector2).distance_to(centre) < FARM_SPACING:
+			return {}
+	for node_name in _nodes:
+		var n: Vector3 = _nodes[node_name]
+		if Vector2(n.x, n.z).distance_to(centre) < 60.0:
+			return {}
+	# Yard extent in house coordinates: u along the road, v away from it.
+	var u := Vector2(-size.x * 0.5 - 4.0, size.x * 0.5 + 16.0)
+	var v := Vector2(-size.z * 0.5 - 3.0, size.z * 0.5 + 8.0)
+	var lo: float = INF
+	var hi: float = -INF
+	var forest: float = 0.0
+	var samples: int = 0
+	var floor_sum: float = 0.0
+	var floor_samples: int = 0
+	var a: float = u.x
+	while a <= u.y:
+		var b: float = v.x
+		while b <= v.y:
+			var p: Vector2 = centre + along * a + out * b
+			if not _yard_ground_ok(p):
+				return {}
+			var h: float = height_at(p)
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
-		if hi - lo > 1.2:
-			continue
+			forest += _forest_at(p)
+			samples += 1
+			if absf(a) <= size.x * 0.5 and absf(b) <= size.z * 0.5:
+				floor_sum += h
+				floor_samples += 1
+			b += 2.0
+		a += 2.0
+	if hi - lo > FARM_MAX_RELIEF or forest / samples > FARM_MAX_FOREST:
+		return {}
+	return {
+		"road": road, "i": i, "house": house, "size": size, "centre": centre,
+		"out": out, "along": along, "u": u, "v": v,
 		# Front (local +Z) faces the road.
-		var yaw: float = atan2(-left.x, -left.z)
-		var b: Node3D = _place(parent, "buildings/" + house, Vector3(q.x, lo - 0.1, q.y), yaw)
-		b.name = "Farm_%d" % placed
-		_keep_out.append([q, q, reach])
-		_occluders.append(Rect2(q - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z)))
-		# Mailbox at the road, fence across the back, hay bales to one side.
-		var m: Vector3 = road.points[i] + left * (road.half + ROAD_STYLE[road.def.kind].shoulder + 2.2) + forward * 4.0
-		_instance("mailbox", Vector3(m.x, height_at(Vector2(m.x, m.z)), m.z), yaw, 1.0, true)
-		var fence_w: float = _scene_size("street/fence_wood").x
-		var back: Vector3 = c + left * (size.z * 0.5 + 6.0)
-		for n in range(-3, 4):
-			var f: Vector3 = back + forward * (n * fence_w)
-			_instance("fence_wood", Vector3(f.x, height_at(Vector2(f.x, f.z)) - 0.05, f.z), yaw, 1.0, true)
-		for n in _rng.randi_range(2, 5):
-			var h: Vector3 = c + forward * (size.x * 0.5 + _rng.randf_range(6.0, 12.0)) + left * _rng.randf_range(-4.0, 8.0)
-			_instance("hay_bale", Vector3(h.x, height_at(Vector2(h.x, h.z)) - 0.05, h.z), _rng.randf() * TAU, 1.0, true)
-		placed += 1
+		"yaw": atan2(-out.x, -out.y),
+		"ground": floor_sum / maxf(floor_samples, 1.0),
+	}
+
+
+func _yard_ground_ok(p: Vector2) -> bool:
+	if _road_distance(p) < 4.0:
+		return false
+	if p.y > Layout.RIVER_Z.x - 12.0 and p.y < Layout.RIVER_Z.y + 12.0:
+		return false
+	if p.x < Layout.GROUND_X.x + 40.0 or p.x > Layout.GROUND_X.y - 40.0 or p.y < Layout.GROUND_Z.x + 40.0 or p.y > Layout.GROUND_Z.y - 40.0:
+		return false
+	for zone in _flat_zones:
+		if zone.grow(10.0).has_point(p):
+			return false
+	return true
+
+
+## Levels a farmyard to its house floor, blending into the land around it
+## (never on a road's embankment), and clears the forest there.
+func _level_yard(site: Dictionary) -> void:
+	var c: Vector2 = site.centre
+	var u: Vector2 = site.u
+	var v: Vector2 = site.v
+	var reach: float = maxf(maxf(-u.x, u.y), maxf(-v.x, v.y)) + FARM_BLEND
+	for z in range(floori(c.y - reach), ceili(c.y + reach) + 1):
+		for x in range(floori(c.x - reach), ceili(c.x + reach) + 1):
+			var cx: int = x - TERRAIN_ORIGIN.x
+			var cz: int = z - TERRAIN_ORIGIN.y
+			if cx < 0 or cz < 0 or cx >= TERRAIN_SIZE or cz >= TERRAIN_SIZE:
+				continue
+			var d: Vector2 = _world_of(cx, cz) - c
+			var a: float = d.dot(site.along)
+			var b: float = d.dot(site.out)
+			var outside := Vector2(maxf(maxf(u.x - a, a - u.y), 0.0), maxf(maxf(v.x - b, b - v.y), 0.0))
+			var w: float = 1.0 - smoothstep(0.0, FARM_BLEND, outside.length())
+			if w <= 0.0:
+				continue
+			var i: int = _cell(cx, cz)
+			w *= smoothstep(2.0, 6.0, _road_d[i])
+			_heights[i] = lerpf(_heights[i], site.ground, w)
+			_forest[i] *= 1.0 - w
+
+
+## The planned farms: house, mailbox at the road, a fence across the back with
+## weeds along it, hay bales in the yard and a power box on the wall.
+func _build_farms(parent: Node3D) -> void:
+	var fence_w: float = _scene_size("street/fence_wood").x
+	for n in _farms.size():
+		var site: Dictionary = _farms[n]
+		var road: Dictionary = site.road
+		var size: Vector3 = site.size
+		var c: Vector2 = site.centre
+		var out: Vector2 = site.out
+		var along: Vector2 = site.along
+		var yaw: float = site.yaw
+		var b: Node3D = _place(parent, "buildings/" + site.house, Vector3(c.x, site.ground - 0.1, c.y), yaw)
+		b.name = "Farm_%d" % n
+		_occluders.append(Rect2(c - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z)))
+		var kerb: Vector2 = Vector2(road.points[site.i].x, road.points[site.i].z) + out * (road.half + ROAD_STYLE[road.def.kind].shoulder + 2.2)
+		_instance("mailbox", _ground_at(kerb + along * 4.0), yaw, 1.0, true)
+		var back: Vector2 = c + out * (size.z * 0.5 + 6.0)
+		var half_n: int = ceili((size.x * 0.5 + 6.0) / fence_w)
+		for k in range(-half_n, half_n + 1):
+			var f: Vector2 = back + along * (k * fence_w)
+			_instance("fence_wood", _ground_at(f, -0.05), yaw, 1.0, true)
+			if _rng.randf() < 0.6:
+				var w: Vector2 = f - out * 0.9 + along * _rng.randf_range(-0.8, 0.8)
+				_instance("weeds", _ground_at(w), _rng.randf() * TAU, _rng.randf_range(0.8, 1.4), false)
+		for k in _rng.randi_range(3, 6):
+			var h: Vector2 = c + along * (size.x * 0.5 + _rng.randf_range(5.0, 13.0)) + out * _rng.randf_range(-size.z * 0.4, size.z * 0.5 + 3.0)
+			_instance("hay_bale", _ground_at(h, -0.05), _rng.randf() * TAU, 1.0, true)
+		var box: Vector2 = c - along * (size.x * 0.5 + 0.6) - out * (size.z * 0.2)
+		_instance("power_box", _ground_at(box), yaw - PI * 0.5, 1.0, true)
+
+
+func _ground_at(q: Vector2, lift: float = 0.0) -> Vector3:
+	return Vector3(q.x, height_at(q) + lift, q.y)
 
 
 ## Billboards on the outside of the ring road, facing the traffic.
@@ -1330,7 +1618,7 @@ func _build_billboards(parent: Node3D) -> void:
 func _build_vegetation(parent: Node3D) -> void:
 	# Roadside trees: instanced like the forest, but close enough to hit, so
 	# their trunks get colliders.
-	var roadside_ids := ["pine_a", "pine_c", "oak_a", "ash_a", "aspen_a"]
+	var roadside_ids := ["pine_a", "pine_b", "pine_c", "oak_a", "ash_a", "aspen_a"]
 	var count: int = 0
 	for road_name in _roads:
 		var road: Dictionary = _roads[road_name]
@@ -1351,8 +1639,8 @@ func _build_vegetation(parent: Node3D) -> void:
 			s += _rng.randf_range(9.0, 18.0)
 	# The forest beyond: Terrain3D instances (paint more in the editor).
 	# Few species: every species costs a draw per instancer cell in view.
-	var forest := ["pine_a", "pine_c", "oak_a", "aspen_a"]
-	var pines: int = 2 # forest[0..pines-1] are conifers
+	var forest := ["pine_a", "pine_c", "pine_b", "oak_a", "aspen_a"]
+	var pines: int = 3 # forest[0..pines-1] are conifers
 	var x: float = Layout.GROUND_X.x - 200.0
 	var trees: int = 0
 	while x < Layout.GROUND_X.y + 200.0:

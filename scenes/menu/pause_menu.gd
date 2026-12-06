@@ -13,7 +13,6 @@ const COLOR_DIM := Color(0.62, 0.67, 0.74)
 
 var car: Car = null
 
-var _font := SystemFont.new()
 var _resume: Button
 
 
@@ -24,10 +23,6 @@ func _init(driven_car: Car = null) -> void:
 
 
 func _ready() -> void:
-	_font.font_names = PackedStringArray([
-		"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
-		"Apple SD Gothic Neo", "NanumGothic", "DejaVu Sans",
-	])
 	var shade := ColorRect.new()
 	shade.color = Color(0.02, 0.03, 0.05, 0.72)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -80,7 +75,6 @@ func _button(text: String, pressed: Signal) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 46)
-	button.add_theme_font_override("font", _font)
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(func() -> void: pressed.emit())
 	return button
@@ -89,7 +83,6 @@ func _button(text: String, pressed: Signal) -> Button:
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	return label

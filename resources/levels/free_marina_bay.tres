@@ -6,6 +6,16 @@
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_a8xs8"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="5_558fe"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_efpty"]
+[ext_resource type="Script" path="res://scripts/level/props/ambient_traffic_prop.gd" id="9_ambient"]
+
+[sub_resource type="Resource" id="Resource_ambient0"]
+script = ExtResource("9_ambient")
+count = 8
+first_ahead_m = 120.0
+spacing_m = 500.0
+lateral = 0.0
+min_kmh = 70.0
+max_kmh = 110.0
 
 [resource]
 script = ExtResource("5_558fe")
@@ -20,3 +30,4 @@ world_path = "res://scenes/world/marina_bay/marina_bay.tscn"
 conditions = ExtResource("1_gkypd")
 recommended_vehicle = ExtResource("3_fgmme")
 spawn_lateral = 0.0
+props = Array[ExtResource("2_fe0e5")]([SubResource("Resource_ambient0")])

@@ -3,6 +3,8 @@ extends RigidBody3D
 
 
 const DIRECTION_CHANGE_SPEED := 0.15 # m/s
+## Every Car joins this group, so AI drivers can see the other cars.
+const VEHICLE_GROUP := &"vehicles"
 const PEDAL_DEADZONE := 0.02
 
 @export_category("Controls")
@@ -216,6 +218,7 @@ var _steering_sensitivity: float = 1.0
 
 
 func _ready() -> void:
+	add_to_group(VEHICLE_GROUP)
 	for child in get_children():
 		if child is Wheel:
 			_wheels.append(child)

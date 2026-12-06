@@ -6,6 +6,34 @@
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_5t5g5"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="5_fxgjw"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_qc4ko"]
+[ext_resource type="Script" path="res://scripts/level/props/ambient_traffic_prop.gd" id="9_ambient"]
+
+[sub_resource type="Resource" id="Resource_ambient0"]
+script = ExtResource("9_ambient")
+route = &"route_ring"
+count = 8
+spacing_m = 450.0
+lateral = 5.25
+min_kmh = 50.0
+max_kmh = 70.0
+
+[sub_resource type="Resource" id="Resource_ambient1"]
+script = ExtResource("9_ambient")
+route = &"route_avenue"
+count = 2
+first_ahead_m = 60.0
+spacing_m = 300.0
+min_kmh = 40.0
+max_kmh = 50.0
+
+[sub_resource type="Resource" id="Resource_ambient2"]
+script = ExtResource("9_ambient")
+route = &"route_country"
+count = 2
+first_ahead_m = 60.0
+spacing_m = 350.0
+min_kmh = 50.0
+max_kmh = 70.0
 
 [resource]
 script = ExtResource("5_fxgjw")
@@ -22,3 +50,4 @@ recommended_vehicle = ExtResource("3_simbb")
 route = &"route_pad_straight"
 spawn_s = 5.0
 spawn_lateral = 0.0
+props = Array[ExtResource("2_naker")]([SubResource("Resource_ambient0"), SubResource("Resource_ambient1"), SubResource("Resource_ambient2")])

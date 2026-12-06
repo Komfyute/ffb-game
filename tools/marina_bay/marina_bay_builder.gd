@@ -147,7 +147,9 @@ func _spec(id: String) -> Array:
 ## Tropical midday: a higher sun, humid haze.
 func _tune_environment() -> void:
 	var sun: DirectionalLight3D = root.get_node("Sun")
-	sun.rotation_degrees = Vector3(-44, 150, 0)
+	# The sky is the same HDRI: keep its sun (see world_builder.gd).
+	sun.rotation_degrees = Vector3(-47.55, -34.35, 0)
+	sun.directional_shadow_pancake_size = 100.0
 	sun.light_energy = 2.4
 	var env: Environment = (root.get_node("WorldEnvironment") as WorldEnvironment).environment
 	env.fog_light_color = Color(0.7, 0.75, 0.8)

@@ -6,14 +6,14 @@
 height = 4.0
 radius = 0.25
 
-[node name="PalmA" type="StaticBody3D" unique_id=235131633]
+[node name="PalmA" type="StaticBody3D" unique_id=1331023081]
 
-[node name="LOD0" type="MeshInstance3D" parent="." unique_id=930805295]
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1415141533]
 visibility_range_end = 450.0
 visibility_range_end_margin = 45.0
 visibility_range_fade_mode = 1
 mesh = ExtResource("1_a1ftb")
 
-[node name="Trunk" type="CollisionShape3D" parent="." unique_id=1416143146]
+[node name="Trunk" type="CollisionShape3D" parent="." unique_id=1185145458]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("CylinderShape3D_swda7")

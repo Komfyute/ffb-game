@@ -343,6 +343,16 @@ func _on_body_entered(body: Node) -> void:
 ## Crash handling: hitting a person, a car or an obstacle fails the attempt;
 ## scraping a wall or guardrail costs points unless the impact is hard.
 func on_collision(kind: String, relative_speed: float) -> void:
+	if level.is_free_drive():
+		# Free driving has no attempt to fail: a crash is counted and shown.
+		match kind:
+			"traffic":
+				say("다른 차량과 충돌했습니다", "danger", 2.0)
+			"obstacle", "pedestrian":
+				say("충돌했습니다", "danger", 2.0)
+			_:
+				say("벽에 세게 부딪혔습니다" if relative_speed >= WALL_FAIL_SPEED else "벽에 닿았습니다", "warning", 1.5)
+		return
 	match kind:
 		"traffic":
 			fail("다른 차량과 충돌했습니다")

@@ -15,6 +15,11 @@ extends "res://tools/world/road_network.gd"
 ## Everything is an ordinary node with a real transform: move, add or delete
 ## things in the editor afterwards. Re-running the builder overwrites the scene.
 
+## Where the sun is in sky_clear.hdr, as the light's rotation (measured from
+## the sun disc in Godot's panorama: azimuth 214.3 deg from -Z towards +X,
+## elevation 47.6 deg). Shadows must fall away from the sun the sky shows.
+const HDRI_SUN_ROTATION := Vector3(-47.55, -34.35, 0)
+
 const TERRAIN_REGION := 512
 const TERRAIN_ORIGIN := Vector2i(-1024, -1024)
 const TERRAIN_SIZE := 2048
@@ -230,9 +235,7 @@ func _new_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	# Azimuth matches the HDRI's sun; lower than its true elevation so shadows
-	# run long across the road (afternoon light reads deeper).
-	sun.rotation_degrees = Vector3(-32, 145, 0)
+	sun.rotation_degrees = HDRI_SUN_ROTATION
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	sun.light_energy = 2.3
 	sun.light_angular_distance = 0.5
@@ -243,6 +246,10 @@ func _new_environment() -> void:
 	# Two cascades out to 120 m: crisp near the car, cheap on integrated GPUs.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 120.0
+	# Tall buildings reach far above the near split: a short pancake squashes
+	# their depth and the soft shadow (PCSS) under them goes pale and blotchy
+	# as the camera comes close.
+	sun.directional_shadow_pancake_size = 100.0
 	sun.directional_shadow_split_1 = 0.25
 	sun.directional_shadow_blend_splits = false
 	sun.directional_shadow_fade_start = 0.85

@@ -146,6 +146,6 @@ void fragment() {
 
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.02, 1.0);
-	SPECULAR = 0.5;
+	SPECULAR = 0.1;
 	NORMAL = planar_normal(normalize(vec3(nts.xy, max(nts.z, 0.2))), normalize(world_normal), VIEW_MATRIX);
 }

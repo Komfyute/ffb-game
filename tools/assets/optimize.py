@@ -18,6 +18,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glb_to_gltf import split  # noqa: E402
+import simplify_materials  # noqa: E402
 import bmesh
 from mathutils import Vector
 
@@ -35,15 +36,15 @@ OUT = os.path.join(ROOT, "assets", "models")
 MODELS = {
     "apartment_tall": ("blendkit/apartment_tall/apartment_tall.glb", 10000, 1024, 1.0, 0),
     "office_concrete": ("blendkit/office_concrete/office_concrete.glb", 0, 1024, 1.0, 0),
-    "office_glass": ("blendkit/office_glass/office_glass.glb", 8000, 1024, 1.0, 0),
-    "office_white": ("blendkit/office_white/office_white.glb", 8000, 1024, 1.0, 0),
-    "office_dark": ("blendkit/office_dark/office_dark.glb", 8000, 1024, 1.0, 0),
-    "office_flat": ("blendkit/office_flat/office_flat.glb", 8000, 1024, 1.0, 0),
-    "office_modern": ("blendkit/office_modern/office_modern.glb", 8000, 1024, 1.0, 0),
-    "office_low": ("blendkit/office_low/office_low.glb", 8000, 1024, 1.0, 0),
-    "house_modern": ("blendkit/house_modern/house_modern.glb", 6000, 1024, 1.0, 0),
+    "office_glass": ("blendkit/office_glass/original/office_glass.blend", 0, 1024, 1.0, 0),
+    "office_white": ("blendkit/office_white/original/office_white.blend", 0, 1024, 1.0, 0),
+    "office_dark": ("blendkit/office_dark/original/office_dark.blend", 0, 1024, 1.0, 0),
+    "office_flat": ("blendkit/office_flat/original/office_flat.blend", 0, 1024, 1.0, 0),
+    "office_modern": ("blendkit/office_modern/original/office_modern.blend", 0, 1024, 1.0, 0),
+    "office_low": ("blendkit/office_low/original/office_low.blend", 0, 1024, 1.0, 0),
+    "house_modern": ("blendkit/house_modern/original/house_modern.blend", 0, 1024, 1.0, 0),
     "house_small": ("blendkit/house_small/house_small.glb", 0, 1024, 1.0, 0),
-    "house_onestory": ("blendkit/house_onestory/house_onestory.glb", 0, 1024, 1.0, 0),
+    "house_onestory": ("blendkit/house_onestory/original/house_onestory.blend", 0, 1024, 1.0, 0),
     "house_wood": ("blendkit/house_wood/house_wood.glb", 6000, 1024, 1.0, 0),
     "traffic_light": ("blendkit/traffic_light/traffic_light.glb", 8000, 512, 1.8, 0),
     "street_lamp": ("blendkit/street_lamp/street_lamp.glb", 5000, 512, 2.3, 0),
@@ -80,13 +81,16 @@ MODELS = {
     "dandelion": ("polyhaven/dandelion/dandelion_01.gltf", 500, 256, 1.5, 0),
     # Marina Bay: skyline towers (own meshes and tiling materials: an atlas
     # cannot hold a 200 m facade's detail) and palms.
-    "tower_glass": ("blendkit/tower_glass/tower_glass.glb", 0, 1024, 1.0, 0),
+    "tower_glass": ("blendkit/tower_glass/original/tower_glass.blend", 0, 1024, 1.0, 0),
     "tower_slim": ("blendkit/tower_slim/tower_slim.glb", 0, 1024, 1.0, 0),
-    "tower_blue": ("blendkit/tower_blue/tower_blue.glb", 0, 1024, 1.0, 0),
+    "tower_blue": ("blendkit/tower_blue/original/tower_blue.blend", 0, 1024, 1.0, 0),
     "tower_bands": ("blendkit/tower_bands/tower_bands.glb", 0, 1024, 1.0, 0),
-    "tower_res_a": ("blendkit/tower_res_a/tower_res_a.glb", 0, 1024, 1.0, 0),
-    "tower_res_b": ("blendkit/tower_res_b/tower_res_b.glb", 0, 1024, 1.0, 0),
-    "palm_a": ("blendkit/palm_a/palm_a.glb", 5000, 1024, 1.0, 0),
+    # BlendKit's own bake of these two is broken (mostly empty texture, half the
+    # faces with zero-area UVs): built from the original .blend instead, see
+    # REMATERIAL.
+    "tower_res_a": ("blendkit/tower_res_a/original/tower_res_a.blend", 0, 1024, 1.0, 0),
+    "tower_res_b": ("blendkit/tower_res_b/original/tower_res_b.blend", 0, 1024, 1.0, 0),
+    "palm_a": ("blendkit/palm_a/original/palm_a.blend", 0, 1024, 1.0, 0),
     "palm_bent": ("blendkit/palm_bent/palm_bent.glb", 4400, 1024, 1.0, 0),
 }
 # Scanned models whose vertices are split along every UV seam: weld before
@@ -105,6 +109,29 @@ KEEP = {
     "tower_res_a": r"^(highrise 3|tank|weird roof things.*)$",
     "tower_res_b": r"^(Cube.003|weird roof things.*)$",
 }
+# Models whose materials are procedural Blender node trees (nothing glTF can
+# carry): every source material becomes a bare slot with the given name, and
+# the Godot import maps each slot name to resources/materials/buildings/<slot>.tres
+# (tiling textures, triplanar where the source used object coordinates).
+# A source material missing here falls back to "tower_trim".
+REMATERIAL = {
+    "tower_res_a": {
+        "Polished Concrete.001": "tower_res_a_facade", "windows.001": "tower_windows",
+        "roof1.001": "tower_roof", "building_concrete.001": "tower_roof",
+        "stainless.001": "tower_metal", "water tank": "tower_metal", "AC.002": "tower_metal",
+        "smooth.001": "tower_trim",
+    },
+    "tower_res_b": {
+        "building_concrete": "tower_res_b_facade", "Concrete Tiles": "tower_res_b_panels",
+        "windows.002": "tower_windows", "stainless": "tower_metal", "AC.001": "tower_metal",
+        "smooth": "tower_trim",
+    },
+}
+# Image textures of a source material saved for the hand-made materials:
+# (model, source material) -> path under the project.
+SAVE_IMAGES = {
+    ("tower_res_a", "windows.001"): "assets/textures/buildings/tower_windows.png",
+}
 
 
 def reset():
@@ -112,8 +139,72 @@ def reset():
 
 
 def import_model(path):
+    if path.endswith(".blend"):
+        bpy.ops.wm.open_mainfile(filepath=path)
+        # Godot names the mesh after the glTF scene too ("<scene>_<mesh>"): keep
+        # the name a glTF import gives, which the .import settings expect.
+        bpy.context.scene.name = "Scene"
+        # Bake the modifier stacks (bevels, weighted normals, geometry nodes
+        # and their instances) into plain meshes: join() would drop them.
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in bpy.context.scene.objects:
+            if o.type in ("MESH", "CURVE", "FONT") and o.visible_get():
+                o.select_set(True)
+                bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")
+        return [o for o in bpy.context.scene.objects if o.type == "MESH" and o.visible_get()]
     bpy.ops.import_scene.gltf(filepath=path)
     return [o for o in bpy.context.scene.objects if o.type == "MESH"]
+
+
+def rematerial(obj, name):
+    """Replaces every material with a bare slot named after REMATERIAL[name]
+    and keeps only the UV layer the source rendered with (the hand-made
+    materials tile over it or ignore it)."""
+    mapping = REMATERIAL[name]
+    mesh = obj.data
+    for (model, source), rel in SAVE_IMAGES.items():
+        mat = bpy.data.materials.get(source)
+        if model != name or mat is None:
+            continue
+        img = next(n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
+        path = os.path.join(ROOT, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # Re-encoded through a fresh image: saving a packed image writes its
+        # original bytes, and Godot's loader rejects these JPEGs.
+        out = bpy.data.images.new("save", img.size[0], img.size[1], alpha=False)
+        out.pixels.foreach_set(list(img.pixels))
+        out.filepath_raw = path
+        out.file_format = "PNG"
+        out.save()
+    used = {p.material_index for p in mesh.polygons}
+    targets = []
+    remap = {}
+    for i, slot in enumerate(obj.material_slots):
+        if i not in used:
+            continue
+        source = slot.material.name if slot.material else None
+        target = mapping.get(source)
+        if target is None:
+            print(f"   {name}: material {source!r} -> tower_trim (not in REMATERIAL)")
+            target = "tower_trim"
+        if target not in targets:
+            targets.append(target)
+        remap[i] = targets.index(target)
+    # (Set after rebuilding the slots: clearing them resets every index.)
+    indices = [remap.get(p.material_index, 0) for p in mesh.polygons]
+    mesh.materials.clear()
+    for k, target in enumerate(targets):
+        mat = bpy.data.materials.get(target) or bpy.data.materials.new(target)
+        # Distinct colours: the glTF exporter merges materials that look alike.
+        mat.diffuse_color = (0.2 + 0.15 * k, 0.5, 0.8 - 0.15 * k, 1.0)
+        mesh.materials.append(mat)
+    for slot in obj.material_slots:
+        slot.link = "DATA"
+    mesh.polygons.foreach_set("material_index", indices)
+    render = next((l.name for l in mesh.uv_layers if l.active_render), None)
+    for layer in [l.name for l in mesh.uv_layers if l.name != render]:
+        mesh.uv_layers.remove(mesh.uv_layers[layer])
 
 
 def join(meshes):
@@ -177,7 +268,7 @@ ATLAS = {
     # each, about 20-40 px/m on the facades).
     "apartment_tall": 4096, "office_concrete": 4096, "office_glass": 4096, "office_white": 4096,
     "office_dark": 4096, "office_flat": 4096, "office_modern": 4096, "office_low": 4096,
-    "house_modern": 2048, "house_small": 2048, "house_onestory": 2048, "house_wood": 2048,
+    "house_modern": 4096, "house_small": 2048, "house_onestory": 4096, "house_wood": 2048,
     "billboard": 1024,
 }
 
@@ -189,8 +280,35 @@ def is_cutout(mat):
     for node in mat.node_tree.nodes:
         if node.type == "BSDF_PRINCIPLED":
             alpha = node.inputs["Alpha"]
-            return alpha.is_linked or alpha.default_value < 0.99
+            if not alpha.is_linked:
+                return alpha.default_value < 0.99
+            # Only an alpha image with real holes in it: procedural alpha
+            # (node groups) and all-white opacity maps are opaque surfaces.
+            image, channel = _alpha_image(alpha)
+            return image is not None and _has_holes(image, channel)
     return False
+
+
+def _alpha_image(sock, depth=0):
+    for link in sock.links:
+        node = link.from_node
+        if node.type == "TEX_IMAGE" and node.image:
+            return node.image, link.from_socket.name
+        if node.type == "GROUP" or depth > 6:
+            continue
+        for inp in node.inputs:
+            found = _alpha_image(inp, depth + 1)
+            if found[0] is not None:
+                return found
+    return None, None
+
+
+def _has_holes(image, channel):
+    import numpy as np
+    px = np.empty(image.size[0] * image.size[1] * 4, dtype=np.float32)
+    image.pixels.foreach_get(px)
+    a = px[3::4] if channel == "Alpha" else px[0::4]
+    return a.size > 0 and float((a < 0.5).mean()) > 0.01
 
 
 def glassiness(node):
@@ -372,12 +490,13 @@ def bake_atlas(obj, size, name):
     remap = {}
     for i in range(len(slots)):
         remap[i] = 1 + sorted(cutout).index(i) if i in cutout else 0
-    for poly in mesh.polygons:
-        poly.material_index = remap[poly.material_index]
+    # (Set after rebuilding the slots: clearing them resets every index.)
+    indices = [remap[p.material_index] for p in mesh.polygons]
     mesh.materials.clear()
     mesh.materials.append(mat)
     for m in keep:
         mesh.materials.append(m)
+    mesh.polygons.foreach_set("material_index", indices)
     mesh.uv_layers.remove(mesh.uv_layers[source_name])
     mesh.uv_layers["atlas"].name = "UVMap"
     mesh.uv_layers["UVMap"].active_render = True
@@ -510,8 +629,20 @@ def process(name, spec):
     obj = join(meshes)
     obj.name = name
     obj.data.name = name
-    unify_uvs(obj)
-    merge_materials(obj)
+    if name in REMATERIAL:
+        rematerial(obj, name)
+    else:
+        unify_uvs(obj)
+        shrink_textures(max_tex)
+        if raw.endswith(".blend"):
+            # Original node setups: rebuild them as plain Principled BSDFs
+            # (all of them for a glTF export; for an atlas only what Cycles
+            # cannot bake as it is).
+            for mat in {s.material for s in obj.material_slots if s.material and s.material.use_nodes}:
+                if name not in ATLAS or simplify_materials.needs_rebuild(mat):
+                    info = simplify_materials.simplify(mat)
+                    print(f"   {name}: {mat.name}: {info}")
+        merge_materials(obj)
     shrink_textures(max_tex)
     decimate(obj, budget, weld=name in WELD)
     if name in ATLAS:

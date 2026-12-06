@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/buildings/tower_windows.png" id="1_win"]
+
+[resource]
+resource_name = "tower_windows"
+albedo_texture = ExtResource("1_win")
+metallic = 0.25
+roughness = 0.12
+texture_filter = 5

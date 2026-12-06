@@ -35,6 +35,29 @@ var follow_gap_s: float = 2.0
 var tracker: RouteTracker
 var controls := CarControls.new()
 var _integral: float = 0.0
+var _braking: bool = false
+## The speed (m/s) the driver allowed itself on the last update (telemetry).
+var allowed_speed: float = 0.0
+var _allowed_smooth: float = INF
+
+## Speed error (m/s over the allowed speed) that starts braking, the error at
+## which the brake is released, and how far under the allowed speed the car
+## coasts before the throttle comes back.
+const BRAKE_START_ERROR := 0.8
+const BRAKE_RELEASE_ERROR := 0.2
+const THROTTLE_RESUME_ERROR := 0.4
+## The brake asks for the deceleration that removes the excess speed in
+## BRAKE_HORIZON seconds; full pedal gives about FULL_BRAKE_DECEL (m/s^2).
+const BRAKE_HORIZON := 1.2
+const FULL_BRAKE_DECEL := 8.0
+## Pedal speeds (full travel per second): squeeze the brake on, ease it off,
+## lift the throttle. An emergency stamps on the brake.
+const BRAKE_APPLY_RATE := 2.0
+const BRAKE_RELEASE_RATE := 2.5
+const EMERGENCY_BRAKE_RATE := 10.0
+const THROTTLE_LIFT_RATE := 3.0
+## How fast (m/s per second) the allowed speed may rise again after a dip.
+const ALLOWED_RISE_RATE := 3.0
 
 const NOSE := 2.2
 
@@ -99,20 +122,56 @@ func step(delta: float) -> void:
 		if lead_gap < 5.0:
 			allowed = 0.0
 
-	var error: float = allowed - speed
-	_integral = clampf(_integral + error * delta, -5.0, 5.0)
-	var command: float = 0.3 * error + 0.05 * _integral
-	if emergency or allowed <= 0.01:
-		controls.throttle = 0.0
-		controls.brake = 1.0 if speed > 0.2 else 0.0
-		_integral = 0.0
-	elif command >= 0.0:
-		controls.throttle = clampf(command, 0.0, max_throttle)
-		controls.brake = 0.0
+	# A lower limit applies at once; a higher one is taken up gradually, so a
+	# limit that flickers (a car ahead drifting across the lane line, the
+	# corner probes stepping along) does not pump the throttle between brakes.
+	if allowed < _allowed_smooth or emergency:
+		_allowed_smooth = allowed
 	else:
+		_allowed_smooth = minf(allowed, _allowed_smooth + ALLOWED_RISE_RATE * delta)
+	allowed_speed = _allowed_smooth
+	_set_pedals(_allowed_smooth, speed, emergency, delta)
+
+
+## Pedals like a smooth driver: the brake is pressed in proportion to the
+## deceleration needed and squeezed on and eased off gradually (only an
+## emergency stamps on it), the throttle is lifted gradually, and between the
+## two there is a coasting band, so the car does not rock from throttle to
+## brake and back.
+func _set_pedals(allowed: float, speed: float, emergency: bool, delta: float) -> void:
+	var error: float = allowed - speed
+	var throttle_target: float = 0.0
+	var brake_target: float = 0.0
+	if emergency or allowed <= 0.01:
+		brake_target = 1.0 if speed > 0.2 else 0.0
+		_integral = 0.0
+		_braking = true
+	elif _braking:
+		# Keep braking until under the allowed speed, then coast a little
+		# before going back to the throttle.
+		if error < -BRAKE_RELEASE_ERROR:
+			brake_target = clampf(-error / BRAKE_HORIZON / FULL_BRAKE_DECEL, 0.0, 1.0)
+		elif error > THROTTLE_RESUME_ERROR:
+			_braking = false
+		_integral = 0.0
+	elif error < -BRAKE_START_ERROR:
+		_braking = true
+		_integral = 0.0
+		brake_target = clampf(-error / BRAKE_HORIZON / FULL_BRAKE_DECEL, 0.0, 1.0)
+	else:
+		_integral = clampf(_integral + error * delta, -5.0, 5.0)
+		throttle_target = clampf(0.3 * error + 0.05 * _integral, 0.0, max_throttle)
+	var apply_rate: float = EMERGENCY_BRAKE_RATE if emergency else BRAKE_APPLY_RATE
+	if brake_target > controls.brake:
+		controls.brake = minf(brake_target, controls.brake + apply_rate * delta)
+	else:
+		controls.brake = maxf(brake_target, controls.brake - BRAKE_RELEASE_RATE * delta)
+	if throttle_target < controls.throttle:
+		controls.throttle = maxf(throttle_target, controls.throttle - THROTTLE_LIFT_RATE * delta)
+	else:
+		controls.throttle = throttle_target
+	if controls.brake > 0.0:
 		controls.throttle = 0.0
-		# Brake harder the further over the allowed speed.
-		controls.brake = clampf(-error * 0.3, 0.0, 1.0) if error < -0.8 else 0.0
 
 
 func lateral_at(s: float) -> float:

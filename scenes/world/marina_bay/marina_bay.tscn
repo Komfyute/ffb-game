@@ -1,14 +1,14 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dpfcnkm8f8pdu"]
 
 [ext_resource type="Curve3D" path="res://scenes/world/marina_bay/res/centerline_curve.res" id="1_n8d0g"]
-[ext_resource type="Texture2D" path="res://assets/sky/sky_clear.hdr" id="2_lfjk0"]
-[ext_resource type="Script" path="res://scripts/world/world_conditions.gd" id="3_oik20"]
-[ext_resource type="Texture2D" path="res://assets/sky/sky_overcast.hdr" id="4_qrm5d"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_albedo.jpg" id="5_tcjht"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_normal.jpg" id="6_festm"]
-[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="7_2vuev"]
-[ext_resource type="Terrain3DAssets" path="res://scenes/world/marina_bay/terrain_assets.tres" id="8_8pii3"]
-[ext_resource type="Script" path="res://scripts/surface/terrain_surfaces.gd" id="9_xkajf"]
+[ext_resource type="Texture2D" uid="uid://ccg6nthk4l3a8" path="res://assets/sky/sky_clear.hdr" id="2_lfjk0"]
+[ext_resource type="Script" uid="uid://dnxrpeqbqp105" path="res://scripts/world/world_conditions.gd" id="3_oik20"]
+[ext_resource type="Texture2D" uid="uid://b0vrh5al4gnvx" path="res://assets/sky/sky_overcast.hdr" id="4_qrm5d"]
+[ext_resource type="Texture2D" uid="uid://dco4itdhdrcm8" path="res://assets/textures/snow/snow_albedo.jpg" id="5_tcjht"]
+[ext_resource type="Texture2D" uid="uid://d2tb5m2xb1d6i" path="res://assets/textures/snow/snow_normal.jpg" id="6_festm"]
+[ext_resource type="Shader" uid="uid://hve3587gg45r" path="res://assets/shaders/terrain.gdshader" id="7_2vuev"]
+[ext_resource type="Terrain3DAssets" uid="uid://chaa73kuxhq3s" path="res://scenes/world/marina_bay/terrain_assets.tres" id="8_8pii3"]
+[ext_resource type="Script" uid="uid://eot3nyxgde5j" path="res://scripts/surface/terrain_surfaces.gd" id="9_xkajf"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/marina_bay/res/track_chunk_00_road_mesh.res" id="10_13lur"]
 [ext_resource type="Shape3D" path="res://scenes/world/marina_bay/res/track_chunk_00_road_body_shape_shape.res" id="11_51vxa"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/marina_bay/res/track_chunk_00_walls_mesh.res" id="12_12bbo"]
@@ -206,12 +206,10 @@
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/tower_slim.tscn" id="204_aj8y5"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/tower_glass.tscn" id="205_7jghj"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/tower_bands.tscn" id="206_bpht7"]
-[ext_resource type="Script" path="res://scripts/world/prop_colliders.gd" id="207_1loy1"]
-[ext_resource type="PackedScene" path="res://scenes/car/car.tscn" id="208_0puir"]
-[ext_resource type="Script" path="res://scenes/car/car.gd" id="209_v211i"]
-[ext_resource type="Script" path="res://scripts/input/arduino_link.gd" id="210_ko5ay"]
+[ext_resource type="Script" uid="uid://cdljlkna5xsm6" path="res://scripts/world/prop_colliders.gd" id="207_1loy1"]
+[ext_resource type="PackedScene" uid="uid://egj7lxdtl8nd" path="res://scenes/car/car.tscn" id="208_0puir"]
+[ext_resource type="Script" uid="uid://cr7gnyfbaimaw" path="res://scripts/input/arduino_link.gd" id="210_ko5ay"]
 [ext_resource type="PackedScene" path="res://scenes/hud/hud.tscn" id="211_pw72j"]
-[ext_resource type="Script" path="res://scenes/hud/hud.gd" id="212_3ebap"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_ymklx"]
 panorama = ExtResource("2_lfjk0")
@@ -225,14 +223,11 @@ sky = SubResource("Sky_g21y1")
 ambient_light_source = 3
 ambient_light_energy = 0.65
 reflected_light_source = 2
-tonemap_mode = 3
-tonemap_white = 6.0
-ssao_enabled = true
+tonemap_mode = 4
 ssao_radius = 1.2
 ssao_intensity = 1.6
 ssao_power = 1.3
 ssao_detail = 0.4
-glow_enabled = true
 glow_intensity = 0.5
 glow_strength = 0.9
 glow_bloom = 0.04
@@ -249,29 +244,7 @@ fog_height = 30.0
 fog_depth_curve = 1.8
 fog_depth_begin = 150.0
 fog_depth_end = 2600.0
-adjustment_enabled = true
 adjustment_contrast = 1.08
-
-[sub_resource type="Gradient" id="Gradient_4ney7"]
-offsets = PackedFloat32Array(0.2, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ooddu"]
-noise_type = 2
-frequency = 0.03
-cellular_jitter = 3.0
-cellular_return_type = 0
-domain_warp_enabled = true
-domain_warp_type = 1
-domain_warp_amplitude = 50.0
-domain_warp_fractal_type = 2
-domain_warp_fractal_lacunarity = 1.5
-domain_warp_fractal_gain = 1.0
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_li8yl"]
-noise = SubResource("FastNoiseLite_ooddu")
-color_ramp = SubResource("Gradient_4ney7")
-seamless = true
 
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_3wb2k"]
 _shader_parameters = {
@@ -282,17 +255,8 @@ _shader_parameters = {
 &"flat_terrain_normals": null,
 &"general_uniforms": null,
 &"ground_level": null,
-&"macro_variation": null,
-&"macro_variation1": null,
-&"macro_variation2": null,
-&"macro_variation_slope": null,
 &"mipmap_bias": null,
 &"mipmaps": null,
-&"noise1_angle": null,
-&"noise1_offset": null,
-&"noise1_scale": null,
-&"noise2_scale": null,
-&"noise_texture": SubResource("NoiseTexture2D_li8yl"),
 &"private": null,
 &"region_blend": null,
 &"snow_albedo": ExtResource("5_tcjht"),
@@ -311,7 +275,7 @@ size = Vector2(9000, 9000)
 [sub_resource type="BoxOccluder3D" id="BoxOccluder3D_pyimm"]
 size = Vector3(166, 8, 12)
 
-[sub_resource type="Image" id="Image_wofc1"]
+[sub_resource type="Image" id="Image_3qe42"]
 data = {
 "data": PackedByteArray("/////////////////////////////////////////////////////////////////////////////////////w=="),
 "format": "RGBA8",
@@ -321,7 +285,7 @@ data = {
 }
 
 [sub_resource type="ImageTexture" id="ImageTexture_22gfs"]
-image = SubResource("Image_wofc1")
+image = SubResource("Image_3qe42")
 
 [sub_resource type="TorusMesh" id="TorusMesh_4oelu"]
 material = ExtResource("191_t3a2d")
@@ -339,7 +303,7 @@ curve = ExtResource("1_n8d0g")
 environment = SubResource("Environment_c0tip")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=377095221]
-transform = Transform3D(-0.8660254, -0.34732923, 0.35966992, 0, 0.7193398, 0.6946584, -0.50000006, 0.6015918, -0.6229665, 0, 0, 0)
+transform = Transform3D(0.8256062, 0.41633883, -0.3808364, 0, 0.67494655, 0.73786664, 0.5642467, -0.60918725, 0.55724007, 0, 0, 0)
 light_color = Color(1, 0.93, 0.82, 1)
 light_energy = 2.4
 light_angular_distance = 0.5
@@ -349,7 +313,8 @@ shadow_normal_bias = 1.5
 directional_shadow_mode = 1
 directional_shadow_split_1 = 0.25
 directional_shadow_fade_start = 0.85
-directional_shadow_max_distance = 120.0
+directional_shadow_max_distance = 256.0
+directional_shadow_pancake_size = 512.0
 
 [node name="WorldConditions" type="Node" parent="." unique_id=826949037 node_paths=PackedStringArray("environment", "sun")]
 script = ExtResource("3_oik20")
@@ -1763,863 +1728,863 @@ mesh = ExtResource("193_4dilo")
 
 [node name="City" type="Node3D" parent="." unique_id=1787424355]
 
-[node name="office_modern_1_1_0" type="StaticBody3D" parent="City" unique_id=844295648 instance=ExtResource("194_5su7i")]
+[node name="office_modern_1_1_0" parent="City" unique_id=844295648 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -805, -0.13607109, -832)
 metadata/kind = "wall"
 
-[node name="office_concrete_1_2_0" type="StaticBody3D" parent="City" unique_id=1166811720 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_1_2_0" parent="City" unique_id=1166811720 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -805, -0.13223991, -720)
 metadata/kind = "wall"
 
-[node name="apartment_tall_1_4_0" type="StaticBody3D" parent="City" unique_id=1594950515 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_1_4_0" parent="City" unique_id=1594950515 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -805, 0.04579464, -496)
 metadata/kind = "wall"
 
-[node name="office_dark_1_4_3" type="StaticBody3D" parent="City" unique_id=1085061305 instance=ExtResource("197_kg3le")]
+[node name="office_dark_1_4_3" parent="City" unique_id=1085061305 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -833.2326, 0.09268186, -518.65497)
 metadata/kind = "wall"
 
-[node name="office_dark_1_5_0" type="StaticBody3D" parent="City" unique_id=850572208 instance=ExtResource("197_kg3le")]
+[node name="office_dark_1_5_0" parent="City" unique_id=850572208 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -805, 1.278898, -384)
 metadata/kind = "wall"
 
-[node name="office_white_1_5_1" type="StaticBody3D" parent="City" unique_id=1882513674 instance=ExtResource("198_xmyfj")]
+[node name="office_white_1_5_1" parent="City" unique_id=1882513674 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -840.3614, 0.27776533, -387.78143)
 metadata/kind = "wall"
 
-[node name="office_glass_1_6_0" type="StaticBody3D" parent="City" unique_id=1401700699 instance=ExtResource("199_nahw8")]
+[node name="office_glass_1_6_0" parent="City" unique_id=1401700699 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -805, 6.331318, -272)
 metadata/kind = "wall"
 
-[node name="office_concrete_1_7_0" type="StaticBody3D" parent="City" unique_id=1472927057 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_1_7_0" parent="City" unique_id=1472927057 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -805, 7.529542, -160)
 metadata/kind = "wall"
 
-[node name="office_dark_1_9_0" type="StaticBody3D" parent="City" unique_id=992235156 instance=ExtResource("197_kg3le")]
+[node name="office_dark_1_9_0" parent="City" unique_id=992235156 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -805, 3.4383492, 64)
 metadata/kind = "wall"
 
-[node name="office_flat_1_10_0" type="StaticBody3D" parent="City" unique_id=296260607 instance=ExtResource("200_to6dm")]
+[node name="office_flat_1_10_0" parent="City" unique_id=296260607 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -805, 2.8908556, 176)
 metadata/kind = "wall"
 
-[node name="office_modern_1_10_7" type="StaticBody3D" parent="City" unique_id=1943937138 instance=ExtResource("194_5su7i")]
+[node name="office_modern_1_10_7" parent="City" unique_id=1943937138 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -842.4809, 2.8350189, 175.26563)
 metadata/kind = "wall"
 
-[node name="tower_res_a_1_11_0" type="StaticBody3D" parent="City" unique_id=1625657402 instance=ExtResource("201_lmygu")]
+[node name="tower_res_a_1_11_0" parent="City" unique_id=1625657402 instance=ExtResource("201_lmygu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -805, 2.7500944, 288)
 metadata/kind = "wall"
 
-[node name="apartment_tall_1_11_2" type="StaticBody3D" parent="City" unique_id=533505614 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_1_11_2" parent="City" unique_id=533505614 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -798.0968, 2.8257937, 256.8222)
 metadata/kind = "wall"
 
-[node name="apartment_tall_1_11_3" type="StaticBody3D" parent="City" unique_id=1216884109 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_1_11_3" parent="City" unique_id=1216884109 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -839.44824, 2.487892, 301.81036)
 metadata/kind = "wall"
 
-[node name="office_glass_2_1_0" type="StaticBody3D" parent="City" unique_id=1508705359 instance=ExtResource("199_nahw8")]
+[node name="office_glass_2_1_0" parent="City" unique_id=1508705359 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -675, -0.14226456, -832)
 metadata/kind = "wall"
 
-[node name="office_white_2_2_0" type="StaticBody3D" parent="City" unique_id=1128898966 instance=ExtResource("198_xmyfj")]
+[node name="office_white_2_2_0" parent="City" unique_id=1128898966 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -675, -0.15142547, -720)
 metadata/kind = "wall"
 
-[node name="office_modern_2_2_6" type="StaticBody3D" parent="City" unique_id=275884311 instance=ExtResource("194_5su7i")]
+[node name="office_modern_2_2_6" parent="City" unique_id=275884311 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -679.2495, -0.10156836, -692.166)
 metadata/kind = "wall"
 
-[node name="apartment_tall_2_3_0" type="StaticBody3D" parent="City" unique_id=775215638 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_2_3_0" parent="City" unique_id=775215638 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -675, -0.02801178, -608)
 metadata/kind = "wall"
 
-[node name="office_low_2_4_0" type="StaticBody3D" parent="City" unique_id=628083767 instance=ExtResource("202_kxnj1")]
+[node name="office_low_2_4_0" parent="City" unique_id=628083767 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -675, -0.20150286, -496)
 metadata/kind = "wall"
 
-[node name="office_concrete_2_5_0" type="StaticBody3D" parent="City" unique_id=1351889179 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_2_5_0" parent="City" unique_id=1351889179 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -675, 7.664567, -384)
 metadata/kind = "wall"
 
-[node name="office_white_2_6_0" type="StaticBody3D" parent="City" unique_id=1584004656 instance=ExtResource("198_xmyfj")]
+[node name="office_white_2_6_0" parent="City" unique_id=1584004656 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -675, 12.064771, -272)
 metadata/kind = "wall"
 
-[node name="office_dark_2_6_2" type="StaticBody3D" parent="City" unique_id=190502422 instance=ExtResource("197_kg3le")]
+[node name="office_dark_2_6_2" parent="City" unique_id=190502422 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -637.9727, 12.035569, -278.27057)
 metadata/kind = "wall"
 
-[node name="tower_res_b_2_7_0" type="StaticBody3D" parent="City" unique_id=1057651983 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_2_7_0" parent="City" unique_id=1057651983 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -675, 10.874171, -160)
 metadata/kind = "wall"
 
-[node name="apartment_tall_2_8_0" type="StaticBody3D" parent="City" unique_id=457331675 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_2_8_0" parent="City" unique_id=457331675 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -675, 8.186435, -48)
 metadata/kind = "wall"
 
-[node name="office_modern_2_8_1" type="StaticBody3D" parent="City" unique_id=1446739893 instance=ExtResource("194_5su7i")]
+[node name="office_modern_2_8_1" parent="City" unique_id=1446739893 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -709.30475, 7.755998, -64.42021)
 metadata/kind = "wall"
 
-[node name="office_low_2_10_2" type="StaticBody3D" parent="City" unique_id=686381919 instance=ExtResource("202_kxnj1")]
+[node name="office_low_2_10_2" parent="City" unique_id=686381919 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -654.35876, 1.9004215, 187.11053)
 metadata/kind = "wall"
 
-[node name="office_dark_2_11_0" type="StaticBody3D" parent="City" unique_id=398250446 instance=ExtResource("197_kg3le")]
+[node name="office_dark_2_11_0" parent="City" unique_id=398250446 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -675, 3.2227807, 288)
 metadata/kind = "wall"
 
-[node name="office_white_3_1_0" type="StaticBody3D" parent="City" unique_id=1747973444 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_1_0" parent="City" unique_id=1747973444 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -545, 0.045613036, -832)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_1_6" type="StaticBody3D" parent="City" unique_id=2064695534 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_1_6" parent="City" unique_id=2064695534 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -533.8041, 0.050575875, -860.60205)
 metadata/kind = "wall"
 
-[node name="office_white_3_2_0" type="StaticBody3D" parent="City" unique_id=1473773527 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_2_0" parent="City" unique_id=1473773527 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -545, -0.15546253, -720)
 metadata/kind = "wall"
 
-[node name="office_dark_3_2_1" type="StaticBody3D" parent="City" unique_id=2108949075 instance=ExtResource("197_kg3le")]
+[node name="office_dark_3_2_1" parent="City" unique_id=2108949075 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -574.8713, -0.26192442, -721.7734)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_2_2" type="StaticBody3D" parent="City" unique_id=95677751 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_2_2" parent="City" unique_id=95677751 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -508.08868, 0.012797619, -745.3263)
 metadata/kind = "wall"
 
-[node name="office_flat_3_3_0" type="StaticBody3D" parent="City" unique_id=69647245 instance=ExtResource("200_to6dm")]
+[node name="office_flat_3_3_0" parent="City" unique_id=69647245 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -545, -0.27082255, -608)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_3_1" type="StaticBody3D" parent="City" unique_id=173879503 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_3_1" parent="City" unique_id=173879503 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -542.5265, -0.2921399, -573.2882)
 metadata/kind = "wall"
 
-[node name="office_white_3_3_2" type="StaticBody3D" parent="City" unique_id=79019229 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_3_2" parent="City" unique_id=79019229 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -564.4281, -0.19252415, -640.5041)
 metadata/kind = "wall"
 
-[node name="office_flat_3_4_0" type="StaticBody3D" parent="City" unique_id=1936594079 instance=ExtResource("200_to6dm")]
+[node name="office_flat_3_4_0" parent="City" unique_id=1936594079 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -545, 0.624602, -496)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_4_3" type="StaticBody3D" parent="City" unique_id=872886250 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_4_3" parent="City" unique_id=872886250 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -515.76587, 0.39604968, -514.329)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_4_4" type="StaticBody3D" parent="City" unique_id=1492993648 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_4_4" parent="City" unique_id=1492993648 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -567.49066, 0.106246054, -530.6208)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_5_1" type="StaticBody3D" parent="City" unique_id=987687083 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_5_1" parent="City" unique_id=987687083 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -571.7216, 10.121394, -384.30374)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_5_4" type="StaticBody3D" parent="City" unique_id=120653062 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_5_4" parent="City" unique_id=120653062 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -519.8667, 10.28727, -348.92935)
 metadata/kind = "wall"
 
-[node name="office_dark_3_5_7" type="StaticBody3D" parent="City" unique_id=665420289 instance=ExtResource("197_kg3le")]
+[node name="office_dark_3_5_7" parent="City" unique_id=665420289 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -530.76917, 9.85121, -384.6654)
 metadata/kind = "wall"
 
-[node name="office_modern_3_6_0" type="StaticBody3D" parent="City" unique_id=1516521287 instance=ExtResource("194_5su7i")]
+[node name="office_modern_3_6_0" parent="City" unique_id=1516521287 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -545, 10.7354355, -272)
 metadata/kind = "wall"
 
-[node name="office_white_3_6_1" type="StaticBody3D" parent="City" unique_id=40353609 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_6_1" parent="City" unique_id=40353609 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -583.9353, 11.414118, -267.1673)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_6_4" type="StaticBody3D" parent="City" unique_id=1778585839 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_6_4" parent="City" unique_id=1778585839 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -516.5429, 10.150486, -305.22754)
 metadata/kind = "wall"
 
-[node name="apartment_tall_3_7_2" type="StaticBody3D" parent="City" unique_id=1454602174 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_3_7_2" parent="City" unique_id=1454602174 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -562.90137, 11.0833845, -192.77428)
 metadata/kind = "wall"
 
-[node name="office_flat_3_8_2" type="StaticBody3D" parent="City" unique_id=407217900 instance=ExtResource("200_to6dm")]
+[node name="office_flat_3_8_2" parent="City" unique_id=407217900 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -519.2626, 8.293868, -52.237053)
 metadata/kind = "wall"
 
-[node name="office_dark_3_8_3" type="StaticBody3D" parent="City" unique_id=1435580588 instance=ExtResource("197_kg3le")]
+[node name="office_dark_3_8_3" parent="City" unique_id=1435580588 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -566.0596, 8.596325, -35.44352)
 metadata/kind = "wall"
 
-[node name="office_flat_3_9_1" type="StaticBody3D" parent="City" unique_id=795596794 instance=ExtResource("200_to6dm")]
+[node name="office_flat_3_9_1" parent="City" unique_id=795596794 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -546.73834, 5.7013674, 69.22257)
 metadata/kind = "wall"
 
-[node name="office_white_3_9_4" type="StaticBody3D" parent="City" unique_id=1755649090 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_9_4" parent="City" unique_id=1755649090 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -584.6395, 4.9159527, 85.92529)
 metadata/kind = "wall"
 
-[node name="office_glass_3_10_0" type="StaticBody3D" parent="City" unique_id=2036801642 instance=ExtResource("199_nahw8")]
+[node name="office_glass_3_10_0" parent="City" unique_id=2036801642 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -545, 3.6892622, 176)
 metadata/kind = "wall"
 
-[node name="office_dark_3_10_4" type="StaticBody3D" parent="City" unique_id=357359487 instance=ExtResource("197_kg3le")]
+[node name="office_dark_3_10_4" parent="City" unique_id=357359487 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -581.5131, 3.6341805, 157.11926)
 metadata/kind = "wall"
 
-[node name="office_dark_3_11_0" type="StaticBody3D" parent="City" unique_id=1897881044 instance=ExtResource("197_kg3le")]
+[node name="office_dark_3_11_0" parent="City" unique_id=1897881044 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -545, 2.62007, 288)
 metadata/kind = "wall"
 
-[node name="office_white_3_11_3" type="StaticBody3D" parent="City" unique_id=746038536 instance=ExtResource("198_xmyfj")]
+[node name="office_white_3_11_3" parent="City" unique_id=746038536 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -546.9792, 2.4414022, 320.58044)
 metadata/kind = "wall"
 
-[node name="office_dark_4_1_0" type="StaticBody3D" parent="City" unique_id=1403536623 instance=ExtResource("197_kg3le")]
+[node name="office_dark_4_1_0" parent="City" unique_id=1403536623 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -415, -0.24321367, -832)
 metadata/kind = "wall"
 
-[node name="office_glass_4_1_3" type="StaticBody3D" parent="City" unique_id=241234698 instance=ExtResource("199_nahw8")]
+[node name="office_glass_4_1_3" parent="City" unique_id=241234698 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -452.16516, -0.2379971, -834.09937)
 metadata/kind = "wall"
 
-[node name="apartment_tall_4_3_0" type="StaticBody3D" parent="City" unique_id=1902350736 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_4_3_0" parent="City" unique_id=1902350736 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -415, -0.25741306, -608)
 metadata/kind = "wall"
 
-[node name="office_white_4_3_1" type="StaticBody3D" parent="City" unique_id=1437044338 instance=ExtResource("198_xmyfj")]
+[node name="office_white_4_3_1" parent="City" unique_id=1437044338 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -447.4972, -0.21414402, -592.99805)
 metadata/kind = "wall"
 
-[node name="apartment_tall_4_3_7" type="StaticBody3D" parent="City" unique_id=2084343870 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_4_3_7" parent="City" unique_id=2084343870 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -408.344, -0.05076652, -579.22504)
 metadata/kind = "wall"
 
-[node name="office_white_4_4_0" type="StaticBody3D" parent="City" unique_id=527386531 instance=ExtResource("198_xmyfj")]
+[node name="office_white_4_4_0" parent="City" unique_id=527386531 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -415, 1.7804524, -496)
 metadata/kind = "wall"
 
-[node name="apartment_tall_4_4_3" type="StaticBody3D" parent="City" unique_id=1755986250 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_4_4_3" parent="City" unique_id=1755986250 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -374.95465, 1.7638854, -524.33435)
 metadata/kind = "wall"
 
-[node name="office_modern_4_5_0" type="StaticBody3D" parent="City" unique_id=951658215 instance=ExtResource("194_5su7i")]
+[node name="office_modern_4_5_0" parent="City" unique_id=951658215 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -415, 7.420768, -384)
 metadata/kind = "wall"
 
-[node name="office_glass_4_5_2" type="StaticBody3D" parent="City" unique_id=1943090056 instance=ExtResource("199_nahw8")]
+[node name="office_glass_4_5_2" parent="City" unique_id=1943090056 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -448.12048, 8.017771, -383.14438)
 metadata/kind = "wall"
 
-[node name="apartment_tall_4_5_7" type="StaticBody3D" parent="City" unique_id=2082213542 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_4_5_7" parent="City" unique_id=2082213542 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -384.13525, 6.9815807, -418.1035)
 metadata/kind = "wall"
 
-[node name="office_flat_4_6_0" type="StaticBody3D" parent="City" unique_id=1546908707 instance=ExtResource("200_to6dm")]
+[node name="office_flat_4_6_0" parent="City" unique_id=1546908707 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -415, 7.2008786, -272)
 metadata/kind = "wall"
 
-[node name="office_white_4_6_6" type="StaticBody3D" parent="City" unique_id=1869713996 instance=ExtResource("198_xmyfj")]
+[node name="office_white_4_6_6" parent="City" unique_id=1869713996 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -384.15344, 6.529514, -301.67398)
 metadata/kind = "wall"
 
-[node name="apartment_tall_4_7_1" type="StaticBody3D" parent="City" unique_id=845755788 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_4_7_1" parent="City" unique_id=845755788 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -395.80325, 6.263046, -190.98822)
 metadata/kind = "wall"
 
-[node name="office_concrete_4_8_1" type="StaticBody3D" parent="City" unique_id=697996941 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_4_8_1" parent="City" unique_id=697996941 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -412.92792, 3.5456376, -62.45117)
 metadata/kind = "wall"
 
-[node name="office_low_5_1_0" type="StaticBody3D" parent="City" unique_id=81737310 instance=ExtResource("202_kxnj1")]
+[node name="office_low_5_1_0" parent="City" unique_id=81737310 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -285, -0.059732947, -832)
 metadata/kind = "wall"
 
-[node name="office_dark_5_3_0" type="StaticBody3D" parent="City" unique_id=2078631013 instance=ExtResource("197_kg3le")]
+[node name="office_dark_5_3_0" parent="City" unique_id=2078631013 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -285, -0.05899376, -608)
 metadata/kind = "wall"
 
-[node name="office_dark_5_4_0" type="StaticBody3D" parent="City" unique_id=235878224 instance=ExtResource("197_kg3le")]
+[node name="office_dark_5_4_0" parent="City" unique_id=235878224 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -285, 4.0285845, -496)
 metadata/kind = "wall"
 
-[node name="office_glass_5_4_6" type="StaticBody3D" parent="City" unique_id=670297790 instance=ExtResource("199_nahw8")]
+[node name="office_glass_5_4_6" parent="City" unique_id=670297790 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -321.71414, 2.6459293, -506.00726)
 metadata/kind = "wall"
 
-[node name="tower_slim_5_5_0" type="StaticBody3D" parent="City" unique_id=250993430 instance=ExtResource("204_aj8y5")]
+[node name="tower_slim_5_5_0" parent="City" unique_id=250993430 instance=ExtResource("204_aj8y5")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -285, 5.52731, -384)
 metadata/kind = "wall"
 
-[node name="apartment_tall_5_5_4" type="StaticBody3D" parent="City" unique_id=650064668 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_5_5_4" parent="City" unique_id=650064668 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -322.5476, 6.0029516, -360.86847)
 metadata/kind = "wall"
 
-[node name="tower_res_b_5_6_0" type="StaticBody3D" parent="City" unique_id=2005131224 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_5_6_0" parent="City" unique_id=2005131224 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -285, 5.4062266, -272)
 metadata/kind = "wall"
 
-[node name="apartment_tall_5_7_4" type="StaticBody3D" parent="City" unique_id=1817862004 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_5_7_4" parent="City" unique_id=1817862004 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -251.8258, 4.146909, -155.09766)
 metadata/kind = "wall"
 
-[node name="office_low_5_9_6" type="StaticBody3D" parent="City" unique_id=1259508369 instance=ExtResource("202_kxnj1")]
+[node name="office_low_5_9_6" parent="City" unique_id=1259508369 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -269.3091, 2.5274787, 54.146507)
 metadata/kind = "wall"
 
-[node name="apartment_tall_6_1_0" type="StaticBody3D" parent="City" unique_id=115622525 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_6_1_0" parent="City" unique_id=115622525 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -155, 0.005777201, -832)
 metadata/kind = "wall"
 
-[node name="office_glass_6_1_2" type="StaticBody3D" parent="City" unique_id=1314598949 instance=ExtResource("199_nahw8")]
+[node name="office_glass_6_1_2" parent="City" unique_id=1314598949 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -127.56118, -0.116786025, -802.81744)
 metadata/kind = "wall"
 
-[node name="apartment_tall_6_1_6" type="StaticBody3D" parent="City" unique_id=1650560203 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_6_1_6" parent="City" unique_id=1650560203 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -163.75513, -0.05913773, -814.0514)
 metadata/kind = "wall"
 
-[node name="apartment_tall_6_3_1" type="StaticBody3D" parent="City" unique_id=1360745585 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_6_3_1" parent="City" unique_id=1360745585 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -155.23996, 0.027221948, -612.4236)
 metadata/kind = "wall"
 
-[node name="office_flat_6_3_3" type="StaticBody3D" parent="City" unique_id=577884463 instance=ExtResource("200_to6dm")]
+[node name="office_flat_6_3_3" parent="City" unique_id=577884463 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128.4596, -0.25221744, -579.74286)
 metadata/kind = "wall"
 
-[node name="tower_glass_6_4_0" type="StaticBody3D" parent="City" unique_id=1437288616 instance=ExtResource("205_7jghj")]
+[node name="tower_glass_6_4_0" parent="City" unique_id=1437288616 instance=ExtResource("205_7jghj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -155, 3.022585, -496)
 metadata/kind = "wall"
 
-[node name="office_dark_6_5_0" type="StaticBody3D" parent="City" unique_id=595856539 instance=ExtResource("197_kg3le")]
+[node name="office_dark_6_5_0" parent="City" unique_id=595856539 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -155, 5.242289, -384)
 metadata/kind = "wall"
 
-[node name="tower_res_b_6_7_0" type="StaticBody3D" parent="City" unique_id=592052880 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_6_7_0" parent="City" unique_id=592052880 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -155, 3.6500354, -160)
 metadata/kind = "wall"
 
-[node name="apartment_tall_6_7_3" type="StaticBody3D" parent="City" unique_id=1584391652 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_6_7_3" parent="City" unique_id=1584391652 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -126.16146, 3.4892228, -161.00957)
 metadata/kind = "wall"
 
-[node name="tower_slim_6_8_0" type="StaticBody3D" parent="City" unique_id=327019792 instance=ExtResource("204_aj8y5")]
+[node name="tower_slim_6_8_0" parent="City" unique_id=327019792 instance=ExtResource("204_aj8y5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -155, 2.6116858, -48)
 metadata/kind = "wall"
 
-[node name="office_modern_7_1_0" type="StaticBody3D" parent="City" unique_id=1810371373 instance=ExtResource("194_5su7i")]
+[node name="office_modern_7_1_0" parent="City" unique_id=1810371373 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -25, -0.27011114, -832)
 metadata/kind = "wall"
 
-[node name="office_glass_7_1_2" type="StaticBody3D" parent="City" unique_id=541823039 instance=ExtResource("199_nahw8")]
+[node name="office_glass_7_1_2" parent="City" unique_id=541823039 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -59.347336, -0.28921592, -831.1844)
 metadata/kind = "wall"
 
-[node name="office_glass_7_1_6" type="StaticBody3D" parent="City" unique_id=1633786998 instance=ExtResource("199_nahw8")]
+[node name="office_glass_7_1_6" parent="City" unique_id=1633786998 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 7.2624207, -0.018635008, -836.72687)
 metadata/kind = "wall"
 
-[node name="office_low_7_2_0" type="StaticBody3D" parent="City" unique_id=181849679 instance=ExtResource("202_kxnj1")]
+[node name="office_low_7_2_0" parent="City" unique_id=181849679 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -25, -0.08698987, -720)
 metadata/kind = "wall"
 
-[node name="tower_glass_7_3_0" type="StaticBody3D" parent="City" unique_id=761130250 instance=ExtResource("205_7jghj")]
+[node name="tower_glass_7_3_0" parent="City" unique_id=761130250 instance=ExtResource("205_7jghj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25, -0.36921772, -608)
 metadata/kind = "wall"
 
-[node name="tower_res_b_7_4_0" type="StaticBody3D" parent="City" unique_id=735995229 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_7_4_0" parent="City" unique_id=735995229 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -25, 1.9692847, -496)
 metadata/kind = "wall"
 
-[node name="office_white_7_4_3" type="StaticBody3D" parent="City" unique_id=1817227255 instance=ExtResource("198_xmyfj")]
+[node name="office_white_7_4_3" parent="City" unique_id=1817227255 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -65.213554, 3.1291595, -486.77612)
 metadata/kind = "wall"
 
-[node name="office_modern_7_4_5" type="StaticBody3D" parent="City" unique_id=597696930 instance=ExtResource("194_5su7i")]
+[node name="office_modern_7_4_5" parent="City" unique_id=597696930 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 12.403458, 0.8740809, -511.54608)
 metadata/kind = "wall"
 
-[node name="office_white_7_5_0" type="StaticBody3D" parent="City" unique_id=774434684 instance=ExtResource("198_xmyfj")]
+[node name="office_white_7_5_0" parent="City" unique_id=774434684 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -25, 3.5507612, -384)
 metadata/kind = "wall"
 
-[node name="tower_glass_7_8_0" type="StaticBody3D" parent="City" unique_id=2024695627 instance=ExtResource("205_7jghj")]
+[node name="tower_glass_7_8_0" parent="City" unique_id=2024695627 instance=ExtResource("205_7jghj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25, 1.7380009, -48)
 metadata/kind = "wall"
 
-[node name="tower_bands_7_9_0" type="StaticBody3D" parent="City" unique_id=705572997 instance=ExtResource("206_bpht7")]
+[node name="tower_bands_7_9_0" parent="City" unique_id=705572997 instance=ExtResource("206_bpht7")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25, 1.3957534, 64)
 metadata/kind = "wall"
 
-[node name="apartment_tall_8_2_0" type="StaticBody3D" parent="City" unique_id=1123380008 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_8_2_0" parent="City" unique_id=1123380008 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 105, 0.11663405, -720)
 metadata/kind = "wall"
 
-[node name="apartment_tall_8_2_2" type="StaticBody3D" parent="City" unique_id=1370910210 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_8_2_2" parent="City" unique_id=1370910210 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 69.56449, -0.16224845, -706.7637)
 metadata/kind = "wall"
 
-[node name="tower_res_b_8_3_0" type="StaticBody3D" parent="City" unique_id=1760456385 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_8_3_0" parent="City" unique_id=1760456385 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 105, -0.1917776, -608)
 metadata/kind = "wall"
 
-[node name="office_white_8_4_0" type="StaticBody3D" parent="City" unique_id=798531196 instance=ExtResource("198_xmyfj")]
+[node name="office_white_8_4_0" parent="City" unique_id=798531196 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 105, 0.024295226, -496)
 metadata/kind = "wall"
 
-[node name="office_flat_8_5_0" type="StaticBody3D" parent="City" unique_id=662281751 instance=ExtResource("200_to6dm")]
+[node name="office_flat_8_5_0" parent="City" unique_id=662281751 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 105, 1.5891336, -384)
 metadata/kind = "wall"
 
-[node name="office_white_8_6_0" type="StaticBody3D" parent="City" unique_id=454276784 instance=ExtResource("198_xmyfj")]
+[node name="office_white_8_6_0" parent="City" unique_id=454276784 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 105, 1.7967808, -272)
 metadata/kind = "wall"
 
-[node name="tower_res_a_8_7_0" type="StaticBody3D" parent="City" unique_id=777097523 instance=ExtResource("201_lmygu")]
+[node name="tower_res_a_8_7_0" parent="City" unique_id=777097523 instance=ExtResource("201_lmygu")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 105, 1.9385141, -160)
 metadata/kind = "wall"
 
-[node name="apartment_tall_8_7_2" type="StaticBody3D" parent="City" unique_id=1836721063 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_8_7_2" parent="City" unique_id=1836721063 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 142.04073, 2.1178138, -181.26169)
 metadata/kind = "wall"
 
-[node name="office_white_8_7_3" type="StaticBody3D" parent="City" unique_id=431722630 instance=ExtResource("198_xmyfj")]
+[node name="office_white_8_7_3" parent="City" unique_id=431722630 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.69396, 1.0584604, -130.65634)
 metadata/kind = "wall"
 
-[node name="office_flat_8_8_3" type="StaticBody3D" parent="City" unique_id=896444438 instance=ExtResource("200_to6dm")]
+[node name="office_flat_8_8_3" parent="City" unique_id=896444438 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 70.547386, 1.2689829, -40.74791)
 metadata/kind = "wall"
 
-[node name="office_concrete_9_1_0" type="StaticBody3D" parent="City" unique_id=1348845691 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_9_1_0" parent="City" unique_id=1348845691 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 235, 0.056671593, -832)
 metadata/kind = "wall"
 
-[node name="office_white_9_1_4" type="StaticBody3D" parent="City" unique_id=128744104 instance=ExtResource("198_xmyfj")]
+[node name="office_white_9_1_4" parent="City" unique_id=128744104 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 194.3368, 0.0072907484, -820.27783)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_1_6" type="StaticBody3D" parent="City" unique_id=1347110769 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_1_6" parent="City" unique_id=1347110769 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 195.379, 0.07746145, -856.4495)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_3_0" type="StaticBody3D" parent="City" unique_id=1543309564 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_3_0" parent="City" unique_id=1543309564 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 235, 0.3360884, -608)
 metadata/kind = "wall"
 
-[node name="office_flat_9_3_1" type="StaticBody3D" parent="City" unique_id=1875297842 instance=ExtResource("200_to6dm")]
+[node name="office_flat_9_3_1" parent="City" unique_id=1875297842 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 201.22888, 0.12086306, -616.16583)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_3_4" type="StaticBody3D" parent="City" unique_id=1953585480 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_3_4" parent="City" unique_id=1953585480 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 222.94157, 0.26268262, -575.2172)
 metadata/kind = "wall"
 
-[node name="tower_res_a_9_4_0" type="StaticBody3D" parent="City" unique_id=1367700072 instance=ExtResource("201_lmygu")]
+[node name="tower_res_a_9_4_0" parent="City" unique_id=1367700072 instance=ExtResource("201_lmygu")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 235, 1.0553379, -496)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_4_2" type="StaticBody3D" parent="City" unique_id=509454208 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_4_2" parent="City" unique_id=509454208 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 264.4006, 0.9661911, -527.6967)
 metadata/kind = "wall"
 
-[node name="office_dark_9_4_4" type="StaticBody3D" parent="City" unique_id=1126229331 instance=ExtResource("197_kg3le")]
+[node name="office_dark_9_4_4" parent="City" unique_id=1126229331 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 269.17917, 1.6128509, -474.2072)
 metadata/kind = "wall"
 
-[node name="tower_bands_9_5_0" type="StaticBody3D" parent="City" unique_id=443713144 instance=ExtResource("206_bpht7")]
+[node name="tower_bands_9_5_0" parent="City" unique_id=443713144 instance=ExtResource("206_bpht7")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 235, 1.3695476, -384)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_6_1" type="StaticBody3D" parent="City" unique_id=569876517 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_6_1" parent="City" unique_id=569876517 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 199.10509, 2.7024174, -238.755)
 metadata/kind = "wall"
 
-[node name="office_white_9_6_2" type="StaticBody3D" parent="City" unique_id=934988584 instance=ExtResource("198_xmyfj")]
+[node name="office_white_9_6_2" parent="City" unique_id=934988584 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 200.29498, 2.2561617, -274.5689)
 metadata/kind = "wall"
 
-[node name="office_concrete_9_6_4" type="StaticBody3D" parent="City" unique_id=2117482035 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_9_6_4" parent="City" unique_id=2117482035 instance=ExtResource("195_3sf11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 251.61528, 2.7685788, -271.55396)
 metadata/kind = "wall"
 
-[node name="office_flat_9_7_0" type="StaticBody3D" parent="City" unique_id=2021276375 instance=ExtResource("200_to6dm")]
+[node name="office_flat_9_7_0" parent="City" unique_id=2021276375 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 235, 2.9747336, -160)
 metadata/kind = "wall"
 
-[node name="office_white_9_7_2" type="StaticBody3D" parent="City" unique_id=288731176 instance=ExtResource("198_xmyfj")]
+[node name="office_white_9_7_2" parent="City" unique_id=288731176 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 201.18707, 2.4748297, -163.32355)
 metadata/kind = "wall"
 
-[node name="office_low_9_8_3" type="StaticBody3D" parent="City" unique_id=891316360 instance=ExtResource("202_kxnj1")]
+[node name="office_low_9_8_3" parent="City" unique_id=891316360 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 202.1588, 2.2017136, -27.99757)
 metadata/kind = "wall"
 
-[node name="apartment_tall_9_8_7" type="StaticBody3D" parent="City" unique_id=1914829867 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_9_8_7" parent="City" unique_id=1914829867 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 241.97583, 2.6251035, -36.897305)
 metadata/kind = "wall"
 
-[node name="tower_res_a_9_9_0" type="StaticBody3D" parent="City" unique_id=1526843821 instance=ExtResource("201_lmygu")]
+[node name="tower_res_a_9_9_0" parent="City" unique_id=1526843821 instance=ExtResource("201_lmygu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235, 1.5309042, 64)
 metadata/kind = "wall"
 
-[node name="office_white_10_1_0" type="StaticBody3D" parent="City" unique_id=759302460 instance=ExtResource("198_xmyfj")]
+[node name="office_white_10_1_0" parent="City" unique_id=759302460 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 365, -0.08327794, -832)
 metadata/kind = "wall"
 
-[node name="office_glass_10_1_1" type="StaticBody3D" parent="City" unique_id=73339882 instance=ExtResource("199_nahw8")]
+[node name="office_glass_10_1_1" parent="City" unique_id=73339882 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 392.84003, -0.19197094, -823.45874)
 metadata/kind = "wall"
 
-[node name="office_white_10_1_5" type="StaticBody3D" parent="City" unique_id=1129069740 instance=ExtResource("198_xmyfj")]
+[node name="office_white_10_1_5" parent="City" unique_id=1129069740 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 326.88086, -0.053277396, -828.3299)
 metadata/kind = "wall"
 
-[node name="office_modern_10_2_1" type="StaticBody3D" parent="City" unique_id=1517799709 instance=ExtResource("194_5su7i")]
+[node name="office_modern_10_2_1" parent="City" unique_id=1517799709 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 355.0375, -0.16682471, -719.7512)
 metadata/kind = "wall"
 
-[node name="office_modern_10_2_3" type="StaticBody3D" parent="City" unique_id=209122480 instance=ExtResource("194_5su7i")]
+[node name="office_modern_10_2_3" parent="City" unique_id=209122480 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 398.55438, -0.11013458, -697.706)
 metadata/kind = "wall"
 
-[node name="apartment_tall_10_2_4" type="StaticBody3D" parent="City" unique_id=189010223 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_10_2_4" parent="City" unique_id=189010223 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 322.1783, -0.2395667, -717.35565)
 metadata/kind = "wall"
 
-[node name="apartment_tall_10_3_0" type="StaticBody3D" parent="City" unique_id=694323235 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_10_3_0" parent="City" unique_id=694323235 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 0.68218607, -608)
 metadata/kind = "wall"
 
-[node name="office_dark_10_3_1" type="StaticBody3D" parent="City" unique_id=1501344636 instance=ExtResource("197_kg3le")]
+[node name="office_dark_10_3_1" parent="City" unique_id=1501344636 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 332.34497, 0.53685606, -610.52924)
 metadata/kind = "wall"
 
-[node name="office_dark_10_3_4" type="StaticBody3D" parent="City" unique_id=153363216 instance=ExtResource("197_kg3le")]
+[node name="office_dark_10_3_4" parent="City" unique_id=153363216 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 398.47772, 0.5752537, -613.14667)
 metadata/kind = "wall"
 
-[node name="office_modern_10_4_0" type="StaticBody3D" parent="City" unique_id=1119230314 instance=ExtResource("194_5su7i")]
+[node name="office_modern_10_4_0" parent="City" unique_id=1119230314 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 1.1836302, -496)
 metadata/kind = "wall"
 
-[node name="tower_slim_10_5_0" type="StaticBody3D" parent="City" unique_id=1877734874 instance=ExtResource("204_aj8y5")]
+[node name="tower_slim_10_5_0" parent="City" unique_id=1877734874 instance=ExtResource("204_aj8y5")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 365, 1.9339876, -384)
 metadata/kind = "wall"
 
-[node name="apartment_tall_10_6_1" type="StaticBody3D" parent="City" unique_id=1032837295 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_10_6_1" parent="City" unique_id=1032837295 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 405.0964, 5.2134714, -251.11414)
 metadata/kind = "wall"
 
-[node name="office_modern_10_6_2" type="StaticBody3D" parent="City" unique_id=1430580604 instance=ExtResource("194_5su7i")]
+[node name="office_modern_10_6_2" parent="City" unique_id=1430580604 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 335.56348, 4.204974, -290.8199)
 metadata/kind = "wall"
 
-[node name="tower_glass_10_7_0" type="StaticBody3D" parent="City" unique_id=1268557024 instance=ExtResource("205_7jghj")]
+[node name="tower_glass_10_7_0" parent="City" unique_id=1268557024 instance=ExtResource("205_7jghj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 5.6321697, -160)
 metadata/kind = "wall"
 
-[node name="apartment_tall_10_8_1" type="StaticBody3D" parent="City" unique_id=571145748 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_10_8_1" parent="City" unique_id=571145748 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400.58954, 5.4926295, -31.659576)
 metadata/kind = "wall"
 
-[node name="apartment_tall_10_8_6" type="StaticBody3D" parent="City" unique_id=612876202 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_10_8_6" parent="City" unique_id=612876202 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 357.6886, 4.961179, -28.569313)
 metadata/kind = "wall"
 
-[node name="office_flat_10_9_1" type="StaticBody3D" parent="City" unique_id=2075726049 instance=ExtResource("200_to6dm")]
+[node name="office_flat_10_9_1" parent="City" unique_id=2075726049 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 332.76617, 2.4462981, 53.79941)
 metadata/kind = "wall"
 
-[node name="office_dark_10_9_2" type="StaticBody3D" parent="City" unique_id=103631885 instance=ExtResource("197_kg3le")]
+[node name="office_dark_10_9_2" parent="City" unique_id=103631885 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 383.20477, 2.952769, 49.628597)
 metadata/kind = "wall"
 
-[node name="apartment_tall_11_1_0" type="StaticBody3D" parent="City" unique_id=1392546901 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_11_1_0" parent="City" unique_id=1392546901 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 495, -0.011334709, -832)
 metadata/kind = "wall"
 
-[node name="office_flat_11_2_0" type="StaticBody3D" parent="City" unique_id=1422562871 instance=ExtResource("200_to6dm")]
+[node name="office_flat_11_2_0" parent="City" unique_id=1422562871 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 495, 0.40421733, -720)
 metadata/kind = "wall"
 
-[node name="apartment_tall_11_2_3" type="StaticBody3D" parent="City" unique_id=360610754 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_11_2_3" parent="City" unique_id=360610754 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 537.149, 0.09388119, -736.95544)
 metadata/kind = "wall"
 
-[node name="apartment_tall_11_2_4" type="StaticBody3D" parent="City" unique_id=554260690 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_11_2_4" parent="City" unique_id=554260690 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 457.02652, 0.3878494, -752.55646)
 metadata/kind = "wall"
 
-[node name="office_dark_11_3_0" type="StaticBody3D" parent="City" unique_id=926069431 instance=ExtResource("197_kg3le")]
+[node name="office_dark_11_3_0" parent="City" unique_id=926069431 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 495, 0.55936885, -608)
 metadata/kind = "wall"
 
-[node name="apartment_tall_11_3_4" type="StaticBody3D" parent="City" unique_id=394057483 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_11_3_4" parent="City" unique_id=394057483 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 480.96976, 0.73104244, -578.5969)
 metadata/kind = "wall"
 
-[node name="office_flat_11_3_6" type="StaticBody3D" parent="City" unique_id=306724854 instance=ExtResource("200_to6dm")]
+[node name="office_flat_11_3_6" parent="City" unique_id=306724854 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 457.0432, 0.76599807, -586.05615)
 metadata/kind = "wall"
 
-[node name="apartment_tall_11_4_0" type="StaticBody3D" parent="City" unique_id=1205901373 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_11_4_0" parent="City" unique_id=1205901373 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 495, 0.6547831, -496)
 metadata/kind = "wall"
 
-[node name="office_glass_11_5_2" type="StaticBody3D" parent="City" unique_id=1710353589 instance=ExtResource("199_nahw8")]
+[node name="office_glass_11_5_2" parent="City" unique_id=1710353589 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 526.82666, 1.6033523, -369.8189)
 metadata/kind = "wall"
 
-[node name="office_low_11_10_0" type="StaticBody3D" parent="City" unique_id=1783713552 instance=ExtResource("202_kxnj1")]
+[node name="office_low_11_10_0" parent="City" unique_id=1783713552 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 495, 2.3577704, 176)
 metadata/kind = "wall"
 
-[node name="office_white_11_10_7" type="StaticBody3D" parent="City" unique_id=1721881929 instance=ExtResource("198_xmyfj")]
+[node name="office_white_11_10_7" parent="City" unique_id=1721881929 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 532.28516, 2.696306, 172.1965)
 metadata/kind = "wall"
 
-[node name="office_dark_12_1_0" type="StaticBody3D" parent="City" unique_id=113353729 instance=ExtResource("197_kg3le")]
+[node name="office_dark_12_1_0" parent="City" unique_id=113353729 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 625, -0.054218408, -832)
 metadata/kind = "wall"
 
-[node name="apartment_tall_12_1_1" type="StaticBody3D" parent="City" unique_id=1567139383 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_12_1_1" parent="City" unique_id=1567139383 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 656.44635, -0.009071659, -830.43445)
 metadata/kind = "wall"
 
-[node name="apartment_tall_12_1_3" type="StaticBody3D" parent="City" unique_id=1276704167 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_12_1_3" parent="City" unique_id=1276704167 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 592.886, -0.0809907, -801.72186)
 metadata/kind = "wall"
 
-[node name="office_low_12_2_0" type="StaticBody3D" parent="City" unique_id=1782088702 instance=ExtResource("202_kxnj1")]
+[node name="office_low_12_2_0" parent="City" unique_id=1782088702 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 625, -0.037574757, -720)
 metadata/kind = "wall"
 
-[node name="office_dark_12_3_0" type="StaticBody3D" parent="City" unique_id=384531907 instance=ExtResource("197_kg3le")]
+[node name="office_dark_12_3_0" parent="City" unique_id=384531907 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 625, 0.15147974, -608)
 metadata/kind = "wall"
 
-[node name="tower_bands_12_4_0" type="StaticBody3D" parent="City" unique_id=1106842876 instance=ExtResource("206_bpht7")]
+[node name="tower_bands_12_4_0" parent="City" unique_id=1106842876 instance=ExtResource("206_bpht7")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 625, 0.5327552, -496)
 metadata/kind = "wall"
 
-[node name="apartment_tall_12_6_0" type="StaticBody3D" parent="City" unique_id=1040680132 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_12_6_0" parent="City" unique_id=1040680132 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 625, 2.002982, -272)
 metadata/kind = "wall"
 
-[node name="office_dark_12_6_3" type="StaticBody3D" parent="City" unique_id=450242151 instance=ExtResource("197_kg3le")]
+[node name="office_dark_12_6_3" parent="City" unique_id=450242151 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 594.3549, 2.3566556, -289.21948)
 metadata/kind = "wall"
 
-[node name="office_dark_12_7_0" type="StaticBody3D" parent="City" unique_id=2107405347 instance=ExtResource("197_kg3le")]
+[node name="office_dark_12_7_0" parent="City" unique_id=2107405347 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 625, 3.0860007, -160)
 metadata/kind = "wall"
 
-[node name="office_dark_12_7_1" type="StaticBody3D" parent="City" unique_id=228765147 instance=ExtResource("197_kg3le")]
+[node name="office_dark_12_7_1" parent="City" unique_id=228765147 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 592.2383, 4.331536, -138.83716)
 metadata/kind = "wall"
 
-[node name="office_white_12_8_0" type="StaticBody3D" parent="City" unique_id=817026337 instance=ExtResource("198_xmyfj")]
+[node name="office_white_12_8_0" parent="City" unique_id=817026337 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 625, 3.0201359, -48)
 metadata/kind = "wall"
 
-[node name="office_glass_12_9_1" type="StaticBody3D" parent="City" unique_id=844353343 instance=ExtResource("199_nahw8")]
+[node name="office_glass_12_9_1" parent="City" unique_id=844353343 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 600.4311, 2.4020033, 57.509094)
 metadata/kind = "wall"
 
-[node name="office_dark_13_2_0" type="StaticBody3D" parent="City" unique_id=759392636 instance=ExtResource("197_kg3le")]
+[node name="office_dark_13_2_0" parent="City" unique_id=759392636 instance=ExtResource("197_kg3le")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 755, 0.17463523, -720)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_2_3" type="StaticBody3D" parent="City" unique_id=331287078 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_2_3" parent="City" unique_id=331287078 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 758.5211, 0.14428656, -746.3083)
 metadata/kind = "wall"
 
-[node name="tower_res_b_13_3_0" type="StaticBody3D" parent="City" unique_id=1440691440 instance=ExtResource("203_7fc6s")]
+[node name="tower_res_b_13_3_0" parent="City" unique_id=1440691440 instance=ExtResource("203_7fc6s")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 755, 0.05972524, -608)
 metadata/kind = "wall"
 
-[node name="office_white_13_3_2" type="StaticBody3D" parent="City" unique_id=59965851 instance=ExtResource("198_xmyfj")]
+[node name="office_white_13_3_2" parent="City" unique_id=59965851 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 725.40094, 0.0017768429, -618.21094)
 metadata/kind = "wall"
 
-[node name="office_low_13_5_0" type="StaticBody3D" parent="City" unique_id=1554436509 instance=ExtResource("202_kxnj1")]
+[node name="office_low_13_5_0" parent="City" unique_id=1554436509 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 755, 0.41110587, -384)
 metadata/kind = "wall"
 
-[node name="office_concrete_13_6_0" type="StaticBody3D" parent="City" unique_id=2013556671 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_13_6_0" parent="City" unique_id=2013556671 instance=ExtResource("195_3sf11")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 755, 0.47140053, -272)
 metadata/kind = "wall"
 
-[node name="office_flat_13_7_0" type="StaticBody3D" parent="City" unique_id=855955846 instance=ExtResource("200_to6dm")]
+[node name="office_flat_13_7_0" parent="City" unique_id=855955846 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 755, 0.8012243, -160)
 metadata/kind = "wall"
 
-[node name="office_concrete_13_8_0" type="StaticBody3D" parent="City" unique_id=2810037 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_13_8_0" parent="City" unique_id=2810037 instance=ExtResource("195_3sf11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 755, 0.5043975, -48)
 metadata/kind = "wall"
 
-[node name="office_low_13_9_2" type="StaticBody3D" parent="City" unique_id=2087499398 instance=ExtResource("202_kxnj1")]
+[node name="office_low_13_9_2" parent="City" unique_id=2087499398 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 769.4014, 0.39947098, 71.807526)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_9_3" type="StaticBody3D" parent="City" unique_id=1579554501 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_9_3" parent="City" unique_id=1579554501 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 731.0242, -0.29910958, 79.247154)
 metadata/kind = "wall"
 
-[node name="tower_res_a_13_10_0" type="StaticBody3D" parent="City" unique_id=1377314862 instance=ExtResource("201_lmygu")]
+[node name="tower_res_a_13_10_0" parent="City" unique_id=1377314862 instance=ExtResource("201_lmygu")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 755, 0.77817535, 176)
 metadata/kind = "wall"
 
-[node name="office_glass_13_11_0" type="StaticBody3D" parent="City" unique_id=1981405699 instance=ExtResource("199_nahw8")]
+[node name="office_glass_13_11_0" parent="City" unique_id=1981405699 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 755, 1.2803162, 288)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_11_1" type="StaticBody3D" parent="City" unique_id=1167612776 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_11_1" parent="City" unique_id=1167612776 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 725.3409, 1.6847305, 281.72186)
 metadata/kind = "wall"
 
-[node name="office_modern_13_11_7" type="StaticBody3D" parent="City" unique_id=1411110659 instance=ExtResource("194_5su7i")]
+[node name="office_modern_13_11_7" parent="City" unique_id=1411110659 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 791.4251, 1.113269, 275.9625)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_12_0" type="StaticBody3D" parent="City" unique_id=563611008 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_12_0" parent="City" unique_id=563611008 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 755, 1.6482781, 400)
 metadata/kind = "wall"
 
-[node name="office_glass_13_13_1" type="StaticBody3D" parent="City" unique_id=2075582393 instance=ExtResource("199_nahw8")]
+[node name="office_glass_13_13_1" parent="City" unique_id=2075582393 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 745.9296, -0.13193427, 524.5254)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_13_2" type="StaticBody3D" parent="City" unique_id=841821948 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_13_2" parent="City" unique_id=841821948 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 778.8132, 0.9848742, 495.9915)
 metadata/kind = "wall"
 
-[node name="office_glass_13_15_0" type="StaticBody3D" parent="City" unique_id=991030806 instance=ExtResource("199_nahw8")]
+[node name="office_glass_13_15_0" parent="City" unique_id=991030806 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 755, -0.17220482, 736)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_15_1" type="StaticBody3D" parent="City" unique_id=1751059729 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_15_1" parent="City" unique_id=1751059729 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 714.8066, 0.11255451, 702.6014)
 metadata/kind = "wall"
 
-[node name="office_white_13_16_0" type="StaticBody3D" parent="City" unique_id=393890841 instance=ExtResource("198_xmyfj")]
+[node name="office_white_13_16_0" parent="City" unique_id=393890841 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 755, -0.19567396, 848)
 metadata/kind = "wall"
 
-[node name="apartment_tall_13_16_4" type="StaticBody3D" parent="City" unique_id=1198931954 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_13_16_4" parent="City" unique_id=1198931954 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 790.7429, -0.23062895, 844.4824)
 metadata/kind = "wall"
 
-[node name="office_low_14_1_0" type="StaticBody3D" parent="City" unique_id=1480125943 instance=ExtResource("202_kxnj1")]
+[node name="office_low_14_1_0" parent="City" unique_id=1480125943 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 885, -0.24851763, -832)
 metadata/kind = "wall"
 
-[node name="office_low_14_1_7" type="StaticBody3D" parent="City" unique_id=2018793406 instance=ExtResource("202_kxnj1")]
+[node name="office_low_14_1_7" parent="City" unique_id=2018793406 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 850.5383, -0.18071675, -845.6917)
 metadata/kind = "wall"
 
-[node name="office_glass_14_2_0" type="StaticBody3D" parent="City" unique_id=1017073367 instance=ExtResource("199_nahw8")]
+[node name="office_glass_14_2_0" parent="City" unique_id=1017073367 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 885, -0.14257082, -720)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_2_2" type="StaticBody3D" parent="City" unique_id=624230939 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_2_2" parent="City" unique_id=624230939 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 908.98596, 0.103325464, -702.8381)
 metadata/kind = "wall"
 
-[node name="office_flat_14_3_0" type="StaticBody3D" parent="City" unique_id=405841069 instance=ExtResource("200_to6dm")]
+[node name="office_flat_14_3_0" parent="City" unique_id=405841069 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, -0.052151415, -608)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_3_1" type="StaticBody3D" parent="City" unique_id=1875631315 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_3_1" parent="City" unique_id=1875631315 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 840.40247, -0.24118413, -639.8049)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_3_3" type="StaticBody3D" parent="City" unique_id=1177053496 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_3_3" parent="City" unique_id=1177053496 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 848.256, -0.04998296, -601.90875)
 metadata/kind = "wall"
 
-[node name="office_modern_14_5_0" type="StaticBody3D" parent="City" unique_id=453117115 instance=ExtResource("194_5su7i")]
+[node name="office_modern_14_5_0" parent="City" unique_id=453117115 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, -0.29023397, -384)
 metadata/kind = "wall"
 
-[node name="office_dark_14_6_0" type="StaticBody3D" parent="City" unique_id=1735683 instance=ExtResource("197_kg3le")]
+[node name="office_dark_14_6_0" parent="City" unique_id=1735683 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 885, -0.16672751, -272)
 metadata/kind = "wall"
 
-[node name="office_glass_14_6_1" type="StaticBody3D" parent="City" unique_id=660540755 instance=ExtResource("199_nahw8")]
+[node name="office_glass_14_6_1" parent="City" unique_id=660540755 instance=ExtResource("199_nahw8")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 854.06226, -0.20484102, -255.15936)
 metadata/kind = "wall"
 
-[node name="office_flat_14_7_0" type="StaticBody3D" parent="City" unique_id=702639223 instance=ExtResource("200_to6dm")]
+[node name="office_flat_14_7_0" parent="City" unique_id=702639223 instance=ExtResource("200_to6dm")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, -0.04544682, -160)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_7_4" type="StaticBody3D" parent="City" unique_id=1742991706 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_7_4" parent="City" unique_id=1742991706 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 906.4514, -0.112946965, -124.67471)
 metadata/kind = "wall"
 
-[node name="office_modern_14_7_7" type="StaticBody3D" parent="City" unique_id=1528902139 instance=ExtResource("194_5su7i")]
+[node name="office_modern_14_7_7" parent="City" unique_id=1528902139 instance=ExtResource("194_5su7i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 920.89746, -0.2937592, -157.72124)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_8_0" type="StaticBody3D" parent="City" unique_id=1758561231 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_8_0" parent="City" unique_id=1758561231 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 885, -0.048822872, -48)
 metadata/kind = "wall"
 
-[node name="office_white_14_8_2" type="StaticBody3D" parent="City" unique_id=1506205621 instance=ExtResource("198_xmyfj")]
+[node name="office_white_14_8_2" parent="City" unique_id=1506205621 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 849.57666, -0.043884728, -54.35521)
 metadata/kind = "wall"
 
-[node name="office_glass_14_8_5" type="StaticBody3D" parent="City" unique_id=337294921 instance=ExtResource("199_nahw8")]
+[node name="office_glass_14_8_5" parent="City" unique_id=337294921 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 919.67676, -0.15795077, -63.07863)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_8_6" type="StaticBody3D" parent="City" unique_id=1343956596 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_8_6" parent="City" unique_id=1343956596 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 893.8465, -0.18457063, -16.247139)
 metadata/kind = "wall"
 
-[node name="tower_glass_14_10_0" type="StaticBody3D" parent="City" unique_id=185236313 instance=ExtResource("205_7jghj")]
+[node name="tower_glass_14_10_0" parent="City" unique_id=185236313 instance=ExtResource("205_7jghj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 885, 0.17412342, 176)
 metadata/kind = "wall"
 
-[node name="office_concrete_14_11_0" type="StaticBody3D" parent="City" unique_id=1070804552 instance=ExtResource("195_3sf11")]
+[node name="office_concrete_14_11_0" parent="City" unique_id=1070804552 instance=ExtResource("195_3sf11")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, 0.55355966, 288)
 metadata/kind = "wall"
 
-[node name="office_glass_14_12_0" type="StaticBody3D" parent="City" unique_id=1831679223 instance=ExtResource("199_nahw8")]
+[node name="office_glass_14_12_0" parent="City" unique_id=1831679223 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, 0.5732327, 400)
 metadata/kind = "wall"
 
-[node name="office_modern_14_13_0" type="StaticBody3D" parent="City" unique_id=1784301225 instance=ExtResource("194_5su7i")]
+[node name="office_modern_14_13_0" parent="City" unique_id=1784301225 instance=ExtResource("194_5su7i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, -0.07930927, 512)
 metadata/kind = "wall"
 
-[node name="office_glass_14_13_7" type="StaticBody3D" parent="City" unique_id=1173946696 instance=ExtResource("199_nahw8")]
+[node name="office_glass_14_13_7" parent="City" unique_id=1173946696 instance=ExtResource("199_nahw8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 847.5923, 0.1738258, 509.9665)
 metadata/kind = "wall"
 
-[node name="office_white_14_14_0" type="StaticBody3D" parent="City" unique_id=1290173336 instance=ExtResource("198_xmyfj")]
+[node name="office_white_14_14_0" parent="City" unique_id=1290173336 instance=ExtResource("198_xmyfj")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 885, 0.08003149, 624)
 metadata/kind = "wall"
 
-[node name="office_flat_14_14_3" type="StaticBody3D" parent="City" unique_id=627351346 instance=ExtResource("200_to6dm")]
+[node name="office_flat_14_14_3" parent="City" unique_id=627351346 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 857.22003, 0.066018805, 606.2368)
 metadata/kind = "wall"
 
-[node name="office_dark_14_14_7" type="StaticBody3D" parent="City" unique_id=171682039 instance=ExtResource("197_kg3le")]
+[node name="office_dark_14_14_7" parent="City" unique_id=171682039 instance=ExtResource("197_kg3le")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 918.6123, -0.014498339, 643.46375)
 metadata/kind = "wall"
 
-[node name="office_low_14_15_0" type="StaticBody3D" parent="City" unique_id=655005319 instance=ExtResource("202_kxnj1")]
+[node name="office_low_14_15_0" parent="City" unique_id=655005319 instance=ExtResource("202_kxnj1")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 885, -0.19341014, 736)
 metadata/kind = "wall"
 
-[node name="apartment_tall_14_15_1" type="StaticBody3D" parent="City" unique_id=930055012 instance=ExtResource("196_j3xyt")]
+[node name="apartment_tall_14_15_1" parent="City" unique_id=930055012 instance=ExtResource("196_j3xyt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 884.6754, -0.1359297, 762.63464)
 metadata/kind = "wall"
 
-[node name="office_flat_14_16_0" type="StaticBody3D" parent="City" unique_id=382871939 instance=ExtResource("200_to6dm")]
+[node name="office_flat_14_16_0" parent="City" unique_id=382871939 instance=ExtResource("200_to6dm")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 885, 0.02853101, 848)
 metadata/kind = "wall"
 
@@ -2662,15 +2627,9 @@ blend_distance = 60.0
 max_distance = 1200.0
 size = Vector3(700, 220, 700)
 
-[node name="Car" type="RigidBody3D" parent="." unique_id=481980568 node_paths=PackedStringArray("arduino") instance=ExtResource("208_0puir")]
+[node name="Car" parent="." unique_id=481980568 node_paths=PackedStringArray("arduino") instance=ExtResource("208_0puir")]
 transform = Transform3D(0.99154574, 0, 0.12975776, 0, 1, 0, -0.12975776, 0, 0.99154574, 688.0935, 0.42377818, -93.66034)
-mass = 1520.0
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.5, -0.25)
 linear_velocity = Vector3(0, -1.1433203, 0)
-linear_damp_mode = 1
-angular_damp_mode = 1
-script = ExtResource("209_v211i")
 forward_gear_ratios = PackedFloat32Array(3.8, 2.2, 1.5, 1.15, 0.9, 0.7)
 arduino = NodePath("../ArduinoLink")
 
@@ -2679,7 +2638,6 @@ process_mode = 3
 process_physics_priority = -1
 script = ExtResource("210_ko5ay")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=450088980 node_paths=PackedStringArray("car") instance=ExtResource("211_pw72j")]
+[node name="HUD" parent="." unique_id=450088980 node_paths=PackedStringArray("car") instance=ExtResource("211_pw72j")]
 process_physics_priority = 10
-script = ExtResource("212_3ebap")
 car = NodePath("../Car")

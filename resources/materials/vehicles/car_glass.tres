@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "clear_glass"
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0, 0, 0, 0.3337153)
+metallic_specular = 0.15
+roughness = 0.25

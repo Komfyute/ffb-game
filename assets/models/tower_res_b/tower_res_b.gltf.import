@@ -40,6 +40,33 @@ materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={
+"materials": {
+"tower_metal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://resources/materials/buildings/tower_metal.tres",
+"use_external/path": "res://resources/materials/buildings/tower_metal.tres"
+},
+"tower_res_b_facade": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://resources/materials/buildings/tower_res_b_facade.tres",
+"use_external/path": "res://resources/materials/buildings/tower_res_b_facade.tres"
+},
+"tower_res_b_panels": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://resources/materials/buildings/tower_res_b_panels.tres",
+"use_external/path": "res://resources/materials/buildings/tower_res_b_panels.tres"
+},
+"tower_trim": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://resources/materials/buildings/tower_trim.tres",
+"use_external/path": "res://resources/materials/buildings/tower_trim.tres"
+},
+"tower_windows": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://resources/materials/buildings/tower_windows.tres",
+"use_external/path": "res://resources/materials/buildings/tower_windows.tres"
+}
+},
 "meshes": {
 "tower_res_b_tower_res_b": {
 "generate/lightmap_uv": 0,
@@ -48,7 +75,7 @@ _subresources={
 "lods/normal_merge_angle": 20.0,
 "save_to_file/enabled": true,
 "save_to_file/fallback_path": "res://assets/models/tower_res_b/tower_res_b.res",
-"save_to_file/path": "uid://chjhcikqk30yv"
+"save_to_file/path": "uid://c6y63n6y4xqrw"
 }
 }
 }

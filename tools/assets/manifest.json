@@ -5,6 +5,7 @@
     "asphalt": "asphalt_01",
     "sidewalk": "concrete_pavers",
     "concrete": "concrete_floor_02",
+    "facade": "concrete_wall_008",
     "forest_floor": "brown_mud_leaves_01",
     "rock": "rock_face_03",
     "dirt": "dirt_floor",
@@ -79,5 +80,7 @@
     "tower_bands": "fb8cd544-7e1f-4d8b-917a-a986c1d67936",
     "tower_res_a": "661e7f3e-729e-428e-9eca-28756f991f9e",
     "tower_res_b": "7c0a6747-6f1d-4f0d-a46c-bdb4c140bed5"
-  }
+  },
+  "_blendkit_blends_doc": "Models built from the original .blend (their BlendKit glTF bake is broken).",
+  "blendkit_blends": ["tower_res_a", "tower_res_b", "tower_blue", "tower_glass", "office_dark", "office_flat", "office_glass", "office_low", "office_modern", "office_white", "house_modern", "house_onestory", "palm_a"]
 }

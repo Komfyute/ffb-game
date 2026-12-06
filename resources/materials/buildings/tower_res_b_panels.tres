@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/facade/facade_albedo.jpg" id="1_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade/facade_normal.jpg" id="2_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/facade/facade_roughness.jpg" id="3_rgh"]
+
+[resource]
+resource_name = "tower_res_b_panels"
+albedo_color = Color(0.95, 0.98, 1, 1)
+albedo_texture = ExtResource("1_alb")
+roughness_texture = ExtResource("3_rgh")
+roughness_texture_channel = 0
+normal_enabled = true
+normal_scale = 0.5
+normal_texture = ExtResource("2_nrm")
+uv1_scale = Vector3(0.369, 0.369, 0.369)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+texture_filter = 5

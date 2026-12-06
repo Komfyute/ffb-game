@@ -7,6 +7,7 @@ Fetched by `tools/assets/fetch_assets.py` from `tools/assets/manifest.json`.
 | asphalt | Poly Haven texture `asphalt_01` | CC0 | https://polyhaven.com/a/asphalt_01 |
 | sidewalk | Poly Haven texture `concrete_pavers` | CC0 | https://polyhaven.com/a/concrete_pavers |
 | concrete | Poly Haven texture `concrete_floor_02` | CC0 | https://polyhaven.com/a/concrete_floor_02 |
+| facade | Poly Haven texture `concrete_wall_008` | CC0 | https://polyhaven.com/a/concrete_wall_008 |
 | forest_floor | Poly Haven texture `brown_mud_leaves_01` | CC0 | https://polyhaven.com/a/brown_mud_leaves_01 |
 | rock | Poly Haven texture `rock_face_03` | CC0 | https://polyhaven.com/a/rock_face_03 |
 | dirt | Poly Haven texture `dirt_floor` | CC0 | https://polyhaven.com/a/dirt_floor |

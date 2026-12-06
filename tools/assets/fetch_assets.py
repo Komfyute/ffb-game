@@ -86,6 +86,22 @@ def bk_model(name, asset_id):
     save(os.path.join(folder, f"{name}.glb"), get(target))
 
 
+def bk_blend(name, asset_id):
+    """The author's original .blend, for models whose BlendKit glTF bake is
+    broken (tools/assets/optimize.py builds those from it)."""
+    folder = os.path.join(OUT, "blendkit", name, "original")
+    if done(folder):
+        return
+    meta = json.loads(get(f"https://www.blenderkit.com/api/v1/assets/{asset_id}/"))
+    blend = [f for f in meta.get("files", []) if f.get("fileType") == "blend"]
+    if not blend:
+        print(f"  ! {name}: no .blend", file=sys.stderr)
+        return
+    target = json.loads(get(blend[0]["downloadUrl"] + "?scene_uuid=00000000-0000-0000-0000-000000000000"))["filePath"]
+    save(os.path.join(folder, f"{name}.blend"), get(target))
+    save(os.path.join(folder, ".gdignore"), b"")
+
+
 def main():
     manifest = json.load(open(os.path.join(os.path.dirname(__file__), "manifest.json")))
     jobs = [
@@ -103,6 +119,9 @@ def main():
     for name, asset in manifest["blendkit_models"].items():
         print(f"blendkit: {name}", flush=True)
         bk_model(name, asset)
+    for name in manifest.get("blendkit_blends", []):
+        print(f"blendkit .blend: {name}", flush=True)
+        bk_blend(name, manifest["blendkit_models"][name])
     lines = ["# Third-party assets", "", "Fetched by `tools/assets/fetch_assets.py` from `tools/assets/manifest.json`.", "",
              "| Name | Asset | License | Source |", "|---|---|---|---|"] + credits
     save(os.path.join(OUT, "CREDITS.md"), ("\n".join(lines) + "\n").encode())

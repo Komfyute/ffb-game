@@ -5,7 +5,8 @@ extends SceneTree
 ## collider. Trees get their impostor as the far LOD and wind-swayed leaves.
 ## The scenes are ordinary .tscn files: edit them freely afterwards; rerun
 ## only to regenerate from scratch.
-##   godot --headless -s res://tools/world/make_prop_scenes.gd
+##   godot --headless -s res://tools/world/make_prop_scenes.gd [-- name ...]
+## With names, only those scenes are regenerated.
 
 const MODELS := "res://assets/models"
 const OUT := "res://scenes/props"
@@ -65,21 +66,29 @@ const TREES := {
 
 
 func _initialize() -> void:
+	var only := OS.get_cmdline_user_args()
+	var want := func(name: String) -> bool: return only.is_empty() or name in only
 	for name in PROPS:
-		var spec: Array = PROPS[name]
-		_save(_prop(name, spec[0], spec[1], spec[2]), "%s/street/%s.tscn" % [OUT, name])
+		if want.call(name):
+			var spec: Array = PROPS[name]
+			_save(_prop(name, spec[0], spec[1], spec[2]), "%s/street/%s.tscn" % [OUT, name])
 	for name in NATURE:
-		var spec: Array = NATURE[name]
-		_save(_prop(name, spec[0], spec[1], spec[2]), "%s/nature/%s.tscn" % [OUT, name])
+		if want.call(name):
+			var spec: Array = NATURE[name]
+			_save(_prop(name, spec[0], spec[1], spec[2]), "%s/nature/%s.tscn" % [OUT, name])
 	for name in BUILDINGS:
-		# Towers are the skyline: drawn out to where the haze hides them.
-		var view_end: float = 3000.0 if name.begins_with("tower_") else 1500.0
-		_save(_with_occluder(_prop(name, "box", view_end, true)), "%s/buildings/%s.tscn" % [OUT, name])
+		if want.call(name):
+			# Towers are the skyline: drawn out to where the haze hides them.
+			var view_end: float = 3000.0 if name.begins_with("tower_") else 1500.0
+			_save(_with_occluder(_prop(name, "box", view_end, true)), "%s/buildings/%s.tscn" % [OUT, name])
 	for id in TREES:
-		_save(_tree(id, TREES[id][0], TREES[id][1]), "%s/trees/%s.tscn" % [OUT, id])
+		if want.call(id):
+			_save(_tree(id, TREES[id][0], TREES[id][1]), "%s/trees/%s.tscn" % [OUT, id])
 	for id in PALMS:
-		_save(_palm(id, PALMS[id][0], PALMS[id][1]), "%s/trees/%s.tscn" % [OUT, id])
-	_save(_grass_clump(), "%s/ground/grass_clump.tscn" % OUT)
+		if want.call(id):
+			_save(_palm(id, PALMS[id][0], PALMS[id][1]), "%s/trees/%s.tscn" % [OUT, id])
+	if want.call("grass_clump"):
+		_save(_grass_clump(), "%s/ground/grass_clump.tscn" % OUT)
 	quit()
 
 

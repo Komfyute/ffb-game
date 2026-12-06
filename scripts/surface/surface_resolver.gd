@@ -66,28 +66,28 @@ static func resolve(collider: Object, point: Vector3, speed: float, sample: Surf
 	var best_weight: float = 0.0
 	var best_priority: int = -2147483648
 	for zone in _zones:
-		var zone_profile: SurfaceProfile = zone.active_profile(conditions)
-		if zone_profile == null or zone.priority < best_priority:
+		if zone.priority < best_priority:
 			continue
+		# The weight starts with a bounds check: far zones cost almost nothing.
 		var weight: float = zone.weight_at(point)
 		if weight <= 0.0:
+			continue
+		var zone_profile: SurfaceProfile = zone.active_profile(conditions)
+		if zone_profile == null:
 			continue
 		if zone.priority > best_priority or weight > best_weight:
 			best = zone_profile
 			best_weight = weight
 			best_priority = zone.priority
 
-	sample.material_key = key
 	if best == null:
 		sample.profile = base
 		sample.friction = base_friction
 		sample.rolling = base.rolling_resistance_multiplier
-		sample.zone_weight = 0.0
 		return
 	sample.profile = best if best_weight >= 0.5 else base
 	sample.friction = lerpf(base_friction, best.friction_at(speed), best_weight)
 	sample.rolling = lerpf(base.rolling_resistance_multiplier, best.rolling_resistance_multiplier, best_weight)
-	sample.zone_weight = best_weight
 
 
 static func _default_profile() -> SurfaceProfile:

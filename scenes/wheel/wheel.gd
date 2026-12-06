@@ -164,6 +164,8 @@ var _ground_distance: float = 0.0
 # Hub position below the mount along the axis, and the hub's absolute
 # velocity along the axis (world frame).
 var _hub_offset: float = 0.0
+var _mount: Vector3 = Vector3.ZERO
+var _body: RigidBody3D
 var _hub_velocity: float = 0.0
 # Load-dependent Magic Formula values for the current substep.
 var _d_x: float = 0.0
@@ -188,10 +190,12 @@ func _ready() -> void:
 	# The mesh spins in _process; the car body around it is interpolated.
 	_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_hub_offset = length
+	_body = get_parent() as RigidBody3D
 
 
 ## Samples the road under the wheel. Call once per physics tick before substeps.
 func prepare() -> void:
+	_mount = global_position # the chassis does not move between substeps
 	_axis = global_basis.y.normalized()
 	_in_contact = _suspension_ray.is_colliding()
 	if not _in_contact:
@@ -203,15 +207,14 @@ func prepare() -> void:
 		_in_contact = false
 		return
 	# Distance along the suspension axis from the mount to the road plane.
-	_ground_distance = (global_position - hit).dot(_normal) / _axis_dot_normal
+	_ground_distance = (_mount - hit).dot(_normal) / _axis_dot_normal
 
 	_forward = -global_basis.z
 	_forward -= _normal * _forward.dot(_normal)
 	_forward = _forward.normalized()
 	_lateral = _forward.cross(_normal)
 
-	var body := get_parent() as RigidBody3D
-	var ground_speed: float = body.linear_velocity.length() if body != null else 0.0
+	var ground_speed: float = _body.linear_velocity.length() if _body != null else 0.0
 	SurfaceResolver.resolve(_suspension_ray.get_collider(), hit, ground_speed, surface)
 
 
@@ -221,7 +224,7 @@ func prepare() -> void:
 func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -> Vector3:
 	var safe_inertia: float = maxf(inertia, 0.001)
 	var hub_mass: float = maxf(unsprung_mass, 0.1)
-	var mount_arm: Vector3 = global_position - com
+	var mount_arm: Vector3 = _mount - com
 	var mount_velocity: Vector3 = v + w.cross(mount_arm)
 	var mount_axial_speed: float = mount_velocity.dot(_axis)
 
@@ -275,14 +278,14 @@ func substep(h: float, v: Vector3, w: Vector3, com: Vector3, gravity: Vector3) -
 		_ground_distance += h * mount_velocity.dot(_normal) / _axis_dot_normal
 
 	if normal_load <= 0.0:
-		contact_point = global_position - _axis * (_hub_offset + radius)
+		contact_point = _mount - _axis * (_hub_offset + radius)
 		aligning_torque = 0.0
 		_deflection_x = 0.0
 		_deflection_y = 0.0
 		_set_idle_telemetry()
 		return body_force
 
-	contact_point = global_position - _axis * _ground_distance
+	contact_point = _mount - _axis * _ground_distance
 	var contact_velocity: Vector3 = v + w.cross(contact_point - com)
 	var vx: float = contact_velocity.dot(_forward)
 	var vy: float = contact_velocity.dot(_lateral)
@@ -324,7 +327,9 @@ func _step_tire(
 	# Effective rolling radius (MF): the belt barely shortens under load, so it
 	# stays between the free and the loaded radius.
 	var rolling_radius: float = radius - fz0 / cz * (d_reff * atan(b_reff * rho) + f_reff * rho)
-	var loaded_radius: float = radius - maxf(tire_deflection, 0.0)
+	# A drooped wheel meeting a step can read more deflection than the tyre
+	# has; keep the rolling radius positive.
+	var loaded_radius: float = maxf(radius - maxf(tire_deflection, 0.0), 0.5 * radius)
 
 	# Deflection (string) model, Pacejka ch. 7: du/dt = slip velocity - |Vx| u / sigma.
 	# Integrated implicitly, so it is stable at any speed and holds the car at rest.

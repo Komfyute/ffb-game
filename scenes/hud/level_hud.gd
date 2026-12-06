@@ -43,6 +43,8 @@ var _result: Control
 var _result_title: Label
 var _result_stars: Label
 var _result_body: Label
+var _shown: bool = false
+var _coach_color := Color.TRANSPARENT
 var _countdown: float = -1.0 # seconds left; < 0 = not counting
 var _big: Label # countdown digits, then the lap timer
 var _best: Label
@@ -60,7 +62,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") and not _started and not _is_time_trial():
+	if event.is_action_pressed("ui_accept") and _shown and not _started and not _is_time_trial():
 		start()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
@@ -75,8 +77,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Called once the drive is on screen: a time trial starts its countdown.
+## Called once the drive is on screen (the loading cover is gone): the
+## briefing takes Enter from now on, a time trial starts its countdown.
 func shown() -> void:
+	_shown = true
 	if _is_time_trial() and not _started and _countdown < 0.0:
 		_countdown = COUNTDOWN
 		_big.visible = true
@@ -138,7 +142,10 @@ func _update_live(runner: LevelRunner) -> void:
 	_progress.text = runner.progress_text()
 	var coach: Array = _coach_line(car, metrics)
 	_coach.text = coach[0]
-	_coach.add_theme_color_override("font_color", coach[1])
+	# A theme override re-lays the label out: only set it when it changes.
+	if coach[1] != _coach_color:
+		_coach_color = coach[1]
+		_coach.add_theme_color_override("font_color", _coach_color)
 
 
 ## What to tell the driver right now: [text, colour], most urgent first.

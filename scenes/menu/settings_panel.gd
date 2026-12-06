@@ -25,6 +25,8 @@ var _failed: bool = false
 var _ports: OptionButton
 var _readout: Label
 var _steer_bar: HSlider
+var _status_color := Color.TRANSPARENT
+var _shake_changed: bool = false
 var _throttle_bar: ProgressBar
 var _brake_bar: ProgressBar
 var _center_button: Button
@@ -61,7 +63,8 @@ func _build() -> void:
 		shake_value.text = "끔  ·  멀미가 나면 끄세요" if v <= 0.0 else "%d%%" % roundi(v * 100.0)
 	show_shake.call(shake.value)
 	shake.value_changed.connect(func(v: float) -> void:
-		Game.set_camera_shake(v)
+		Game.set_camera_shake(v, false) # saved once, when the panel closes
+		_shake_changed = true
 		show_shake.call(v))
 	var shake_row := _row("카메라 흔들림", shake)
 	shake_row.add_child(shake_value)
@@ -154,23 +157,36 @@ func _process(_delta: float) -> void:
 	_wheel_toggle.set_pressed_no_signal(link.enabled)
 	if not link.enabled:
 		_link_status.text = "연결 실패 · 꺼짐 (핸들 연결과 포트를 확인하세요)" if _failed else "꺼짐 (키보드로 조작)"
-		_link_status.add_theme_color_override("font_color", COLOR_WARN if _failed else COLOR_DIM)
+		_set_status_color(COLOR_WARN if _failed else COLOR_DIM)
 	elif link.is_receiving():
 		_link_status.text = "연결됨 · %s · %d Hz" % [link.get_port_name(), link.frames_per_second]
-		_link_status.add_theme_color_override("font_color", COLOR_GOOD)
+		_set_status_color(COLOR_GOOD)
 	elif link.is_link_open():
 		_link_status.text = "%s 열림 · 신호 없음" % link.get_port_name()
-		_link_status.add_theme_color_override("font_color", COLOR_WARN)
+		_set_status_color(COLOR_WARN)
 	else:
 		var target: String = link.port if link.port != "" else AUTO_PORT
 		_link_status.text = "%s 연결 시도 중 · 남은 시도 %d회" % [target, link.attempts_left()]
-		_link_status.add_theme_color_override("font_color", COLOR_WARN)
+		_set_status_color(COLOR_WARN)
 	var receiving: bool = link.is_receiving()
 	_steer_bar.value = -link.steering if receiving else 0.0 # bar grows to the right for right turns
 	_throttle_bar.value = link.throttle if receiving else 0.0
 	_brake_bar.value = link.brake if receiving else 0.0
 	_readout.text = ("%+.0f°" % -link.steering_degrees()) if receiving else "-"
 	_center_button.disabled = not receiving
+
+
+func _exit_tree() -> void:
+	if _shake_changed:
+		Game.settings.save()
+		_shake_changed = false
+
+
+## A theme override re-lays the label out: only set it when it changes.
+func _set_status_color(color: Color) -> void:
+	if color != _status_color:
+		_status_color = color
+		_link_status.add_theme_color_override("font_color", color)
 
 
 func _fill_ports() -> void:

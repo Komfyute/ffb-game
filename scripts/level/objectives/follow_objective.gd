@@ -59,7 +59,10 @@ func update(runner: LevelRunner, delta: float) -> Status:
 			other.pace = 1.0
 			return Status.DONE
 		return Status.RUNNING
-	return Status.DONE if safe_s >= hold_seconds else Status.RUNNING
+	if safe_s >= hold_seconds:
+		other.pace = 1.0 # let the lead drive on at its own speed
+		return Status.DONE
+	return Status.RUNNING
 
 
 func progress_text(_runner: LevelRunner) -> String:

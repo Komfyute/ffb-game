@@ -8,6 +8,9 @@ extends Node
 ## The headless tests use it to prove levels and maps can be driven; it also
 ## suits demos and AI traffic.
 
+## Distances ahead (m) checked for corners and speed limits.
+const PROBES: Array[float] = [8.0, 20.0, 35.0, 55.0, 80.0]
+
 var car: Car
 var path: Path3D
 ## Lateral offset (m right of centre) when no lateral plan is given.
@@ -36,8 +39,6 @@ var tracker: RouteTracker
 var controls := CarControls.new()
 var _integral: float = 0.0
 var _braking: bool = false
-## The speed (m/s) the driver allowed itself on the last update (telemetry).
-var allowed_speed: float = 0.0
 var _allowed_smooth: float = INF
 
 ## Speed error (m/s over the allowed speed) that starts braking, the error at
@@ -93,7 +94,7 @@ func step(delta: float) -> void:
 	# Speed: the slowest of the plan, the curves ahead, a planned stop, hazards
 	# and the gap to a lead car.
 	var allowed: float = speed_at(s) / 3.6
-	for probe in [8.0, 20.0, 35.0, 55.0, 80.0]:
+	for probe in PROBES:
 		var k: float = _route_curvature(s + probe)
 		if k > 0.0005:
 			var corner: float = sqrt(expected_mu * 9.81 * 0.7 / k)
@@ -129,7 +130,6 @@ func step(delta: float) -> void:
 		_allowed_smooth = allowed
 	else:
 		_allowed_smooth = minf(allowed, _allowed_smooth + ALLOWED_RISE_RATE * delta)
-	allowed_speed = _allowed_smooth
 	_set_pedals(_allowed_smooth, speed, emergency, delta)
 
 
@@ -198,9 +198,9 @@ func speed_at(s: float) -> float:
 
 
 func _route_curvature(at_s: float) -> float:
-	var a: Vector3 = tracker.transform_at(at_s - 5.0).origin
-	var b: Vector3 = tracker.transform_at(at_s).origin
-	var c: Vector3 = tracker.transform_at(at_s + 5.0).origin
+	var a: Vector3 = tracker.point_at(at_s - 5.0)
+	var b: Vector3 = tracker.point_at(at_s)
+	var c: Vector3 = tracker.point_at(at_s + 5.0)
 	var ab := Vector2(b.x - a.x, b.z - a.z)
 	var bc := Vector2(c.x - b.x, c.z - b.z)
 	return absf(ab.angle_to(bc)) / 5.0

@@ -315,10 +315,6 @@ func add_obstacle(obstacle_name: StringName, node: Node3D) -> void:
 	add_child(node)
 
 
-func get_obstacle(obstacle_name: StringName) -> Node3D:
-	return _obstacles.get(obstacle_name)
-
-
 func say(text: String, kind: String = "info", seconds: float = 3.0) -> void:
 	message.emit(text, kind, seconds)
 

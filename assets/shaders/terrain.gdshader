@@ -115,7 +115,6 @@ struct material {
 
 varying vec3 v_vertex;
 varying float v_vertex_xz_dist;
-varying vec3 v_camera_pos;
 
 ////////////////////////
 // Vertex
@@ -193,6 +192,9 @@ float get_region_blend(vec2 uv2) {
 	float b = check_region(uv2 + offset.yy);
 	float c = check_region(uv2 + offset.yx);
 	float d = check_region(uv2 + offset.xx);
+	if (a + b + c + d == 4.0) {
+		return 0.0; // all four neighbours present: no blend, skip exp/log
+	}
 	vec2 blend_factor = vec2(2.0 + 126.0 * (1.0 - region_blend));
 	vec2 f = clamp(fract(uv2), 1e-6, 1.0 - 1e-6);
 	vec2 w = 1.0 / (1.0 + exp(blend_factor * log((1.0 - f) / f)));
@@ -203,7 +205,6 @@ float get_region_blend(vec2 uv2) {
 
 void vertex() {
 	// Save Camera Position to varying for access in later functions
-	v_camera_pos = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 
 	// Get vertex of flat plane in world coordinates and set world UV
 	v_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -653,7 +654,9 @@ void fragment() {
 	float roughness = clamp(mat.normal_rough.a - wetness, 0., 1.);
 	
 	// Specular w/ non-light-facing suppression. Apply wetness after so it reflects the sky after sunset
-	float terrain_facing_light = clamp(dot(w_normal, normalize(_light_direction)), 0.0, 1.0);
+	// _light_direction stays zero unless Terrain3D.light_target is set; avoid normalize(0) = NaN.
+	float terrain_facing_light = dot(_light_direction, _light_direction) > 0.0
+		? clamp(dot(w_normal, normalize(_light_direction)), 0.0, 1.0) : 0.0;
 	float specular = 1. - mat.normal_rough.a;
 	specular *= mix(0.0, 1.0, terrain_facing_light);
 	specular = clamp(specular + wetness, 0., 1.);

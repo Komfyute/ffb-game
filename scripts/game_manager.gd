@@ -58,11 +58,12 @@ func set_graphics_quality(level: GraphicsQuality.Quality) -> void:
 		settings.save()
 
 
-## Sets the driver's-eye camera sway and shake (0 = off, 1 = default) and saves it.
-func set_camera_shake(amount: float) -> void:
+## Sets the driver's-eye camera sway (0 = off, 1 = default); `save` writes the
+## settings file (a slider passes false while dragging and saves at the end).
+func set_camera_shake(amount: float, save: bool = true) -> void:
 	HeadCamera.strength = amount
-	if not is_equal_approx(settings.camera_shake, amount):
-		settings.camera_shake = amount
+	settings.camera_shake = amount
+	if save:
 		settings.save()
 
 

@@ -270,7 +270,7 @@ func _test_time_trial_flow() -> void:
 	_check(session.runner.is_running() and session.car.controls_enabled, "GO should start the lap and free the car")
 	_check(session.runner.elapsed < 0.5, "the clock should start at GO")
 	# Jump to the finish: the lap ends, is ranked first and listed.
-	session.runner.route.s = session.runner.finish_s
+	session.runner.route.s = session.runner.finish_s + 1.0
 	session.runner.advance(1.0 / 60.0)
 	_check(session.runner.state == LevelRunner.State.PASSED, "crossing the line after a lap should finish")
 	await process_frame

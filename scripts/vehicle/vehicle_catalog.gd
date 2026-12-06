@@ -17,9 +17,3 @@ static func all() -> Array[VehiclePreset]:
 	)
 	return presets
 
-
-static func find(id: String) -> VehiclePreset:
-	for preset in all():
-		if preset.id == id:
-			return preset
-	return null

@@ -190,17 +190,8 @@ static func _pcm_loop(wav: AudioStreamWAV) -> AudioStreamWAV:
 func _normalization_gain(stream: AudioStream) -> float:
 	if not (stream is AudioStreamWAV):
 		return 1.0
-	var wav := stream as AudioStreamWAV
-	var data := wav.data
-	if wav.format == AudioStreamWAV.FORMAT_8_BITS:
-		var peak_8 := 0
-		for i in data.size():
-			peak_8 = maxi(peak_8, absi(data.decode_s8(i)))
-		return minf(1.0 / (float(peak_8) / 128.0), MAX_NORMALIZATION_GAIN) if peak_8 > 0 else 1.0
-	var peak := 0
-	for i in range(0, data.size() - 1, 2):
-		peak = maxi(peak, absi(data.decode_s16(i)))
-	return minf(1.0 / (float(peak) / 32768.0), MAX_NORMALIZATION_GAIN) if peak > 0 else 1.0
+	var peak: float = EngineAudio.pcm_peak(stream as AudioStreamWAV)
+	return minf(1.0 / peak, MAX_NORMALIZATION_GAIN) if peak > 0.0 else 1.0
 
 
 func _set_gain(gain: float) -> void:

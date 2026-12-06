@@ -147,7 +147,7 @@ func _implicit_pressure(initial: float, scale: float, pumping: float, initial_fl
 	var low: float = minf(initial, estimate)
 	var high: float = maxf(initial, estimate)
 	for i in 24:
-		if high - low < 0.0001:
+		if high - low < 0.01: # Pa; the manifold swings by kPa
 			break
 		var middle: float = 0.5 * (low + high)
 		if middle - initial - scale * (_throttle_flow(middle) - pumping * middle) < 0.0:

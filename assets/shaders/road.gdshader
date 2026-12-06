@@ -84,10 +84,26 @@ void fragment() {
 	// Rotate a second sample to hide repetition.
 	vec2 uv_w2 = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * world_pos.xz / (asphalt_tile_m * 2.7);
 	float blend = smoothstep(0.35, 0.65, vnoise(world_pos.xz * 0.05));
-	vec3 albedo = mix(texture(asphalt_albedo, uv_w).rgb, texture(asphalt_albedo, uv_w2).rgb, blend) * asphalt_tint;
-	float rough = mix(texture(asphalt_roughness, uv_w).r, texture(asphalt_roughness, uv_w2).r, blend);
-	vec3 nts = mix(texture(asphalt_normal, uv_w).rgb, texture(asphalt_normal, uv_w2).rgb, blend) * 2.0 - 1.0;
-	nts.xy *= normal_strength;
+	// Sample a set only where it shows (blend is exactly 0 or 1 over much of
+	// the road); explicit gradients keep the mip choice right inside branches.
+	vec2 dx1 = dFdx(uv_w), dy1 = dFdy(uv_w), dx2 = dFdx(uv_w2), dy2 = dFdy(uv_w2);
+	vec3 alb1 = vec3(0.0), alb2 = vec3(0.0);
+	float rough1 = 0.0, rough2 = 0.0;
+	vec2 nrm1 = vec2(0.0), nrm2 = vec2(0.0);
+	if (blend < 1.0) {
+		alb1 = textureGrad(asphalt_albedo, uv_w, dx1, dy1).rgb;
+		rough1 = textureGrad(asphalt_roughness, uv_w, dx1, dy1).r;
+		nrm1 = textureGrad(asphalt_normal, uv_w, dx1, dy1).rg;
+	}
+	if (blend > 0.0) {
+		alb2 = textureGrad(asphalt_albedo, uv_w2, dx2, dy2).rgb;
+		rough2 = textureGrad(asphalt_roughness, uv_w2, dx2, dy2).r;
+		nrm2 = textureGrad(asphalt_normal, uv_w2, dx2, dy2).rg;
+	}
+	vec3 albedo = mix(alb1, alb2, blend) * asphalt_tint;
+	float rough = mix(rough1, rough2, blend);
+	// The normal maps are BC5 (RG only): x and y of the tangent-space normal.
+	vec2 nts = (mix(nrm1, nrm2, blend) * 2.0 - 1.0) * normal_strength;
 
 	float large = fbm(world_pos.xz * 0.04);
 	albedo *= 1.0 - variation + 2.0 * variation * large;
@@ -111,41 +127,48 @@ void fragment() {
 
 	// Paint.
 	vec2 mask = texture(marking_mask, UV).rg;
-	float wear = smoothstep(0.35, 0.75, fbm(world_pos.xz * 1.7)) * paint_wear;
-	float paint = clamp((mask.r + mask.g) * (1.0 - wear), 0.0, 1.0);
+	float paint = 0.0;
+	if (mask.r + mask.g > 0.0) {
+		float wear = smoothstep(0.35, 0.75, fbm(world_pos.xz * 1.7)) * paint_wear;
+		paint = clamp((mask.r + mask.g) * (1.0 - wear), 0.0, 1.0);
+	}
 	vec3 paint_col = mask.g > mask.r ? yellow_paint : white_paint;
 	albedo = mix(albedo, paint_col, paint);
 	rough = mix(rough, paint_roughness, paint);
-	nts.xy *= 1.0 - paint * 0.7;
+	nts *= 1.0 - paint * 0.7;
 
 	// Rain: darker, glossier; puddles in low spots and along the tracks.
 	float wet = clamp(road_wetness, 0.0, 1.0);
-	float puddle = smoothstep(0.62, 0.7, fbm(world_pos.xz * 0.18) + tracks * 0.08) * smoothstep(0.4, 1.0, wet);
+	float puddle = 0.0;
+	if (wet > 0.4) {
+		puddle = smoothstep(0.62, 0.7, fbm(world_pos.xz * 0.18) + tracks * 0.08) * smoothstep(0.4, 1.0, wet);
+	}
 	albedo *= mix(1.0, 0.55 + paint * 0.2, wet);
 	rough = mix(rough, 0.12, wet * 0.85);
 	rough = mix(rough, 0.02, puddle);
-	nts.xy *= 1.0 - max(wet * 0.5, puddle);
+	nts *= 1.0 - max(wet * 0.5, puddle);
 	albedo *= 1.0 - puddle * 0.15;
 
 	// Snow: settles off the wheel tracks and on the shoulders first.
 	float snow = clamp(road_snow, 0.0, 1.0);
 	float settle = 0.0;
-	vec3 snow_ts = vec3(0.0, 0.0, 1.0);
+	vec2 snow_ts = vec2(0.0);
 	if (snow > 0.0) {
 		vec2 suv = world_pos.xz / snow_tile_m;
 		float lane_bias = lane ? -tracks * 0.9 : 0.35;
 		settle = clamp(snow * 1.5 - 0.5 + lane_bias + (fbm(world_pos.xz * 0.6) - 0.5) * 0.9, 0.0, 1.0);
 		albedo = mix(albedo, texture(snow_albedo, suv).rgb, settle);
 		rough = mix(rough, 0.6, settle);
-		snow_ts = texture(snow_normal, suv).rgb * 2.0 - 1.0;
+		snow_ts = texture(snow_normal, suv).rg * 2.0 - 1.0;
 		// Slush in the tracks: wet look.
 		rough = mix(rough, 0.2, snow * tracks * (1.0 - settle));
 		albedo *= mix(1.0, 0.7, snow * tracks * (1.0 - settle));
 	}
-	nts = normalize(mix(nts, snow_ts, settle));
+	nts = mix(nts, snow_ts, settle);
 
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.02, 1.0);
 	SPECULAR = 0.1;
-	NORMAL = planar_normal(normalize(vec3(nts.xy, max(nts.z, 0.2))), normalize(world_normal), VIEW_MATRIX);
+	// Bump depth: z = 0.2 * sqrt(1 + |xy|^2) is the tuned strength of these maps.
+	NORMAL = planar_normal(normalize(vec3(nts, 0.2 * sqrt(1.0 + dot(nts, nts)))), normalize(world_normal), VIEW_MATRIX);
 }

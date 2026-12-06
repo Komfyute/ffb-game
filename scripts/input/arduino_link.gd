@@ -72,9 +72,6 @@ const CONNECT_ATTEMPTS := 3
 var steering: float = 0.0
 var throttle: float = 0.0
 var brake: float = 0.0
-var buttons: int = 0
-## Last steering-wheel torque given to send_force(), in N*m, positive = clockwise.
-var force_torque: float = 0.0
 ## Last motor command sent, -32767..32767.
 var force_command: int = 0
 
@@ -129,13 +126,6 @@ func get_port_name() -> String:
 	return _open_port
 
 
-## Makes the last reported wheel position the straight-ahead position locally.
-func recenter() -> void:
-	if _has_state:
-		_steering_center = _steering_counts
-		steering = 0.0
-
-
 ## Takes the sensor reading right now as straight ahead, also for the next
 ## connection: sets steering_raw_center (store it to keep it). Returns false
 ## without a reading from the wheel.
@@ -156,8 +146,11 @@ func steering_degrees() -> float:
 
 ## Names of the serial ports present now.
 func list_port_names() -> PackedStringArray:
+	return _port_names(_manager.list_ports())
+
+
+static func _port_names(ports: Dictionary) -> PackedStringArray:
 	var names := PackedStringArray()
-	var ports: Dictionary = _manager.list_ports()
 	for key in ports:
 		var name: String = str((ports[key] as Dictionary).get("port_name", ""))
 		if name != "":
@@ -202,7 +195,6 @@ func _close() -> void:
 
 ## Sends a steering-wheel torque (N*m, positive = clockwise) to the motor.
 func send_force(torque: float) -> void:
-	force_torque = torque
 	var sign: float = -1.0 if invert_force else 1.0
 	force_command = roundi(clampf(sign * gain * torque / full_scale_torque, -1.0, 1.0) * 32767.0)
 	if not is_link_open():
@@ -234,9 +226,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _try_open() -> bool:
-	var name: String = port if port != "" else _find_arduino_port()
+	# One enumeration per attempt (it is slow on Windows).
+	var ports: Dictionary = _manager.list_ports()
+	var name: String = port if port != "" else _find_arduino_port(ports)
 	# Only open a port that is there: opening a missing one logs an error.
-	if name == "" or not list_port_names().has(name):
+	if name == "" or not _port_names(ports).has(name):
 		return false
 	if _manager.open(name, baud_rate, timeout_ms, GdSerialManager.MODE_RAW):
 		_open_port = name
@@ -251,8 +245,7 @@ func _try_open() -> bool:
 	return false
 
 
-func _find_arduino_port() -> String:
-	var ports: Dictionary = _manager.list_ports()
+func _find_arduino_port(ports: Dictionary) -> String:
 	for key in ports:
 		var info: Dictionary = ports[key]
 		var description: String = (str(info.get("port_type", "")) + " " + str(info.get("device_name", ""))).to_upper()
@@ -274,7 +267,6 @@ func _on_port_lost(lost_port: String) -> void:
 		steering = 0.0
 		throttle = 0.0
 		brake = 0.0
-		buttons = 0
 		frames_per_second = 0
 		disconnected.emit(lost_port)
 

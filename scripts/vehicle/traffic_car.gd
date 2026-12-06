@@ -16,7 +16,6 @@ extends Node3D
 ## tick); the Car body is a top-level child, so the physics owns its motion.
 
 const HALF_LENGTH := 2.2
-const HALF_WIDTH := 0.92
 ## Deceleration (m/s^2) when easing off for `pace`: a lift, not a brake.
 const PACE_LIFT_DECEL := 1.0
 ## Still used by props that only need the shape of a car.
@@ -77,11 +76,9 @@ var active: bool = false:
 var pace: float = 1.0
 ## Brake lights are on while the brake pedal is pressed.
 var braking: bool = false
-## Other cars this one watches in its lane (the player's car and the other
-## traffic); filled from the "vehicles" group when empty.
-var watch_vehicles: bool = true
 
 var car: Car
+var _lights_set: bool = false
 var pilot: RouteAutopilot
 
 var _start_s: float = 0.0
@@ -105,7 +102,7 @@ var _full_substeps: int = 4
 func _ready() -> void:
 	if path != null and path.curve != null:
 		_length = path.curve.get_baked_length()
-		_closed = path.curve.closed
+		_closed = RouteTracker.is_loop(path.curve)
 	_build()
 	# Each tick: orders, then the driver's pedals, then the car's physics.
 	process_physics_priority = -2
@@ -118,9 +115,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if active and path != null:
 		_update_orders(delta)
+	var was_braking: bool = braking
 	braking = car.brake_position > 0.05 or not active
-	if _brake_material != null:
+	# Only touch the material when the lights change (each set re-uploads it).
+	if _brake_material != null and (braking != was_braking or not _lights_set):
 		_brake_material.emission_energy_multiplier = 3.0 if braking else 0.0
+		_lights_set = true
 	global_transform = car.global_transform
 	set_meta(&"velocity", car.linear_velocity)
 	_audio_check -= delta
@@ -274,8 +274,6 @@ func _paint(body: MeshInstance3D) -> void:
 ## The car ahead could brake too, so its own stopping distance counts as room.
 ## The RouteAutopilot turns this into a speed it can still stop from.
 func _lane_hazard() -> float:
-	if not watch_vehicles:
-		return INF
 	var inverse: Transform3D = car.global_transform.affine_inverse()
 	var nearest: float = INF
 	var followed: Car = null

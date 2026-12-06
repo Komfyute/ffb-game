@@ -48,9 +48,11 @@ void fragment() {
 	rough = mix(rough, 0.1, wet * 0.9); // painted kerbs get slippery when wet
 
 	float snow = clamp(road_snow, 0.0, 1.0);
-	float settle = clamp(snow * 1.6 - 0.4 + (vnoise(world_pos.xz * 1.3) - 0.5) * 0.6, 0.0, 1.0);
-	albedo = mix(albedo, texture(snow_albedo, world_pos.xz / 3.0).rgb, settle);
-	rough = mix(rough, 0.6, settle);
+	if (snow > 0.0) { // with no snow, settle is always 0
+		float settle = clamp(snow * 1.6 - 0.4 + (vnoise(world_pos.xz * 1.3) - 0.5) * 0.6, 0.0, 1.0);
+		albedo = mix(albedo, texture(snow_albedo, world_pos.xz / 3.0).rgb, settle);
+		rough = mix(rough, 0.6, settle);
+	}
 
 	ALBEDO = albedo;
 	ROUGHNESS = rough;

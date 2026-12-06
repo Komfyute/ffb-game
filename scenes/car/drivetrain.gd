@@ -70,6 +70,12 @@ var _input_row: int = -1
 
 
 ## axles: [[left, right], ...] front first. Reads the drivetrain settings of car.
+var _active := PackedInt32Array()
+var _max_impulse := PackedFloat64Array()
+var _inverse_k := PackedFloat64Array()
+var _softness := PackedFloat64Array()
+
+
 func _init(car: Car, axles: Array) -> void:
 	_add_body(0.0)  # GROUND, never moves
 	_add_body(car.output_shaft_inertia)  # OUTPUT
@@ -193,10 +199,13 @@ func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> 
 
 	# Rows that can pass no torque (released brakes, open lock-up) are skipped.
 	# The rest start from last substep's impulse (warm start).
-	var active := PackedInt32Array()
-	var max_impulse := PackedFloat64Array()
-	var inverse_k := PackedFloat64Array()
-	var softness := PackedFloat64Array()
+	# Scratch rows, kept between substeps (no allocation per step).
+	if _active.size() != _a.size():
+		_active.resize(_a.size())
+		_max_impulse.resize(_a.size())
+		_inverse_k.resize(_a.size())
+		_softness.resize(_a.size())
+	var count: int = 0
 	for row in _a.size():
 		if _limit[row] <= 0.0:
 			_impulse[row] = 0.0
@@ -205,23 +214,23 @@ func step(h: float, engine_torque: float, brake_torques: PackedFloat64Array) -> 
 		var limit: float = _limit[row] * h
 		_impulse[row] = clampf(_impulse[row], -limit, limit)
 		_apply(row, _impulse[row])
-		active.append(row)
-		max_impulse.append(limit)
-		inverse_k.append(1.0 / (_k[row] + gamma))
-		softness.append(gamma)
+		_active[count] = row
+		_max_impulse[count] = limit
+		_inverse_k[count] = 1.0 / (_k[row] + gamma)
+		_softness[count] = gamma
+		count += 1
 
 	var speed: PackedFloat64Array = _speed
-	var count: int = active.size()
 	for iteration in ITERATIONS:
 		for i in count:
-			var row: int = active[i]
+			var row: int = _active[i]
 			var a: int = _a[row]
 			var b: int = _b[row]
 			var c: int = _c[row]
 			var old: float = _impulse[row]
 			var relative: float = _ja[row] * speed[a] + _jb[row] * speed[b] + _jc[row] * speed[c]
 			var total: float = clampf(
-				old - (relative + softness[i] * old) * inverse_k[i], -max_impulse[i], max_impulse[i]
+				old - (relative + _softness[i] * old) * _inverse_k[i], -_max_impulse[i], _max_impulse[i]
 			)
 			var delta: float = total - old
 			_impulse[row] = total

@@ -293,17 +293,33 @@ func _load_recording(recording: AudioStreamWAV) -> AudioStreamWAV:
 	return recording
 
 
-## PCM samples are signed. Scan both channels for stereo recordings as well.
-func _recording_peak(recording: AudioStreamWAV) -> float:
-	var data := recording.data
+## Peak sample (0..1) of 8- or 16-bit PCM, both channels. Scanning a
+## recording in GDScript takes a while, and every car (traffic too) starts the
+## same ones, so peaks are cached by their sample data.
+static var _peak_cache: Dictionary = {}
+
+
+static func pcm_peak(recording: AudioStreamWAV) -> float:
+	var data: PackedByteArray = recording.data
+	var key: Array = [recording.format, data]
+	if _peak_cache.has(key):
+		return _peak_cache[key]
 	var peak := 0
+	var result: float
 	if recording.format == AudioStreamWAV.FORMAT_8_BITS:
 		for i in data.size():
 			peak = maxi(peak, absi(data.decode_s8(i)))
-		return peak / 128.0
-	for i in range(0, data.size() - 1, 2):
-		peak = maxi(peak, absi(data.decode_s16(i)))
-	return peak / 32768.0
+		result = peak / 128.0
+	else:
+		for i in range(0, data.size() - 1, 2):
+			peak = maxi(peak, absi(data.decode_s16(i)))
+		result = peak / 32768.0
+	_peak_cache[key] = result
+	return result
+
+
+func _recording_peak(recording: AudioStreamWAV) -> float:
+	return pcm_peak(recording)
 
 
 func _valid_positions() -> bool:

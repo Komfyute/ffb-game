@@ -36,13 +36,10 @@ var collisions: int = 0
 var cone_hits: int = 0
 
 var max_speed: float = 0.0
-var distance_m: float = 0.0
 
 # Current state.
 var off_road: bool = false
 var spinning: bool = false
-## Fraction of wheels on a road surface right now.
-var wheels_on_road: int = 4
 ## Dominant surface under the car this tick.
 var surface: SurfaceProfile
 var grip: float = 1.0
@@ -70,7 +67,6 @@ func reset() -> void:
 	collisions = 0
 	cone_hits = 0
 	max_speed = 0.0
-	distance_m = 0.0
 	off_road = false
 	spinning = false
 	_primed = false
@@ -82,7 +78,6 @@ func update(car: Car, delta: float) -> void:
 	var telemetry: VehicleTelemetry = car.telemetry
 	var speed: float = car.linear_velocity.length()
 	max_speed = maxf(max_speed, speed)
-	distance_m += speed * delta
 	_scan_wheels(car)
 
 	if off_road:
@@ -135,7 +130,6 @@ func _scan_wheels(car: Car) -> void:
 		var profile: SurfaceProfile = wheel.surface.profile
 		if profile != null:
 			counts[profile] = int(counts.get(profile, 0)) + 1
-	wheels_on_road = on_road
 	if touching > 0:
 		grip = grip_sum / touching
 	var best_count: int = 0

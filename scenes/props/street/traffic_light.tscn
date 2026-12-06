@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cynjh1yaulrky"]
 
-[ext_resource type="ArrayMesh" path="res://assets/models/traffic_light/traffic_light.res" id="1_ulaqb"]
+[ext_resource type="ArrayMesh" uid="uid://ufx6ycbsc3yw" path="res://assets/models/traffic_light/traffic_light.res" id="1_ulaqb"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_k2xkw"]
 height = 5.4269986
@@ -15,5 +15,5 @@ visibility_range_fade_mode = 1
 mesh = ExtResource("1_ulaqb")
 
 [node name="Collider" type="CollisionShape3D" parent="." unique_id=817632619]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7134993, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2191318, 2.7134993, -0.3017171)
 shape = SubResource("CylinderShape3D_k2xkw")

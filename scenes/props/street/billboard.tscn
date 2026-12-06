@@ -1,9 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ddu0whmu4v7dl"]
 
-[ext_resource type="ArrayMesh" path="res://assets/models/billboard/billboard.res" id="1_8vift"]
+[ext_resource type="ArrayMesh" uid="uid://cqwowfhinwq28" path="res://assets/models/billboard/billboard.res" id="1_8vift"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_vkydf"]
-size = Vector3(5.118396, 8.099134, 3.0877607)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ulaqb"]
+height = 5.0625
+radius = 0.20263672
 
 [node name="Billboard" type="StaticBody3D" unique_id=347798291]
 
@@ -14,5 +15,5 @@ visibility_range_fade_mode = 1
 mesh = ExtResource("1_8vift")
 
 [node name="Collider" type="CollisionShape3D" parent="." unique_id=848320043]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00019931793, 4.049567, 3.8027763e-05)
-shape = SubResource("BoxShape3D_vkydf")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00019931793, 2.5183172, 3.8027763e-05)
+shape = SubResource("CylinderShape3D_ulaqb")

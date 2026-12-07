@@ -4,6 +4,8 @@ extends SceneTree
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
 const WHEEL_SCENE := preload("res://scenes/wheel/wheel.tscn")
 const FULL_COMMAND := 32767
+## Steering wheel angle of the lane change in the 140 km/h test.
+const HIGH_SPEED_WHEEL_DEGREES := 8.0
 var errors: Array[String] = []
 var dt := 1.0 / Engine.physics_ticks_per_second
 
@@ -218,11 +220,13 @@ func _test_gives_up_connecting() -> void:
 	link.queue_free()
 
 
+## The steering wheel turns the road wheels at the fixed steering ratio at every
+## speed. Only the keyboard gets the speed-dependent reduction.
 func _test_mapping() -> void:
 	var car := Car.new()
 	var link := ArduinoLink.new()
 	car.arduino = link
-	car.wheel_connected = true
+	var lock := deg_to_rad(car.max_steering_angle_degrees)
 	var previous_scale := 1.1
 	for speed in [0.0, 15.0, 30.0, 55.0]:
 		var scale := car._steering_scale(speed)
@@ -230,33 +234,50 @@ func _test_mapping() -> void:
 		_check(is_equal_approx(scale, car._steering_scale(-speed)), "Reverse speed must use the same steering scale")
 		previous_scale = scale
 		for input in [-1.0, -0.5, -0.2, 0.0, 0.2, 0.5, 1.0]:
-			link.steering = input * car.max_steering_angle_degrees * car.steering_ratio / (link.steering_range_degrees * 0.5)
+			car.wheel_connected = false
+			var key_angle := _keyboard_angle(car, input, speed)
+			_check(absf(car.steering_input_for_angle(key_angle, speed) - input) < 0.0001, "Keyboard steering input/angle mapping is not invertible")
+			_check(absf(key_angle) <= lock * scale + 0.0001, "Keyboard steering must shrink with speed")
+
+			car.wheel_connected = true
+			link.steering = input
 			car._update_steering(speed, dt)
-			var angle := car.steering_angle
-			_check(absf(car.steering_input_for_angle(angle, speed) - input) < 0.0001, "Steering input/angle mapping is not invertible")
-			_check(is_equal_approx(car.get_handwheel_degrees(), link.steering * link.steering_range_degrees * 0.5), "HUD must show the real handwheel angle")
-			if absf(input) < 0.9:
-				var sensitivity := car._steering_sensitivity
-				link.steering += 0.001 * car.max_steering_angle_degrees * car.steering_ratio / (link.steering_range_degrees * 0.5)
-				car._update_steering(speed, dt)
-				var measured := (car.steering_angle - angle) / (0.001 * deg_to_rad(car.max_steering_angle_degrees))
-				_check(absf(measured - sensitivity) < 0.002, "Force-feedback gain does not match steering sensitivity")
-	link.steering = 0.2
+			_check(absf(rad_to_deg(car.steering_angle) - link.steering_degrees() / car.steering_ratio) < 0.0001, "The steering wheel must turn the road wheels at the fixed steering ratio at %.0f m/s" % speed)
+			_check(is_equal_approx(car.get_handwheel_degrees(), link.steering_degrees()), "HUD must show the real handwheel angle")
+
+	# A wheel with more travel than the car's steering lock stops at the lock.
+	var range_degrees := link.steering_range_degrees
+	link.steering_range_degrees = 1440.0
+	link.steering = 1.0
 	car._update_steering(0.0, dt)
-	var low_angle := absf(car.steering_angle)
+	_check(is_equal_approx(car.steering_angle, lock), "The steering wheel must not turn the road wheels past the steering lock")
+	link.steering_range_degrees = range_degrees
+
+	link.steering = 0.2
+	var wheel_degrees := link.steering_degrees()
+	car._update_steering(0.0, dt)
+	var low_angle := car.steering_angle
 	car._update_steering(140.0 / 3.6, dt)
-	var high_angle := absf(car.steering_angle)
-	_check(high_angle < low_angle * 0.2 and high_angle > 0.0, "Physical-wheel steering is not reduced at high speed")
-	var input := link.steering * link.steering_range_degrees * 0.5 / (car.max_steering_angle_degrees * car.steering_ratio)
+	var high_angle := car.steering_angle
+	_check(low_angle > 0.0 and is_equal_approx(high_angle, low_angle), "The steering wheel must not be reduced at high speed")
 	car.wheel_connected = false
-	car.steering_angle = 0.0
-	Input.action_press("steer_left", input)
-	car._update_steering(140.0 / 3.6, 1.0)
-	Input.action_release("steer_left")
-	_check(absf(car.steering_angle - high_angle) < 0.0001, "Keyboard and wheel input must use the same speed curve")
-	print("90-degree wheel input: low-speed %.2f deg, 140 km/h %.2f deg road-wheel angle" % [rad_to_deg(low_angle), rad_to_deg(high_angle)])
+	var key_input := wheel_degrees / (car.max_steering_angle_degrees * car.steering_ratio)
+	var key_high := _keyboard_angle(car, key_input, 140.0 / 3.6)
+	_check(is_equal_approx(_keyboard_angle(car, key_input, 0.0), low_angle), "Keyboard and wheel must steer the same at a standstill")
+	_check(key_high < low_angle * 0.2 and key_high > 0.0, "Keyboard steering is not reduced at high speed")
+	print("%.0f-degree wheel input: %.2f deg road-wheel angle at any speed; the same keyboard input at 140 km/h: %.2f deg" % [wheel_degrees, rad_to_deg(high_angle), rad_to_deg(key_high)])
 	car.free()
 	link.free()
+
+
+## Road-wheel angle the keyboard settles at for a steering axis value (positive = left).
+func _keyboard_angle(car: Car, axis: float, speed: float) -> float:
+	Input.action_press("steer_left" if axis >= 0.0 else "steer_right", absf(axis))
+	car.steering_angle = 0.0
+	car._update_steering(speed, 10.0)
+	Input.action_release("steer_left")
+	Input.action_release("steer_right")
+	return car.steering_angle
 
 
 func _test_high_speed() -> void:
@@ -283,14 +304,24 @@ func _test_high_speed() -> void:
 		elapsed += dt
 	Input.action_release("accelerate")
 	_check(car.get_forward_speed() * 3.6 >= 140.0, "Failed to reach high-speed steering test speed")
-	fake.steering = 0.2
+	# The wheel is not reduced with speed, so this is a real motorway input.
+	var lane_change := HIGH_SPEED_WHEEL_DEGREES / (fake.steering_range_degrees * 0.5)
+	fake.steering = lane_change
 	var peak_yaw := 0.0
 	for i in roundi(1.0 / dt):
 		await physics_frame
 		peak_yaw = maxf(peak_yaw, absf(car.angular_velocity.dot(car.global_basis.y)))
 	_check(is_finite(peak_yaw) and peak_yaw < 1.0, "Excessive yaw rate in the high-speed steering test")
 	_check(car.get_forward_speed() * 3.6 > 100.0, "Car lost control during high-speed steering")
-	fake.steering = -0.2
+	_check(absf(rad_to_deg(car.steering_angle) - HIGH_SPEED_WHEEL_DEGREES / car.steering_ratio) < 0.001, "The steering wheel must keep the fixed steering ratio at 140 km/h")
+	var kingpin := 0.0
+	for wheel in car.get_wheels():
+		if wheel.is_steer:
+			kingpin += wheel.aligning_torque + car.caster_trail * wheel.current_lateral_force
+	var column_torque := -kingpin / car.steering_ratio * (1.0 - car.power_steering_assist)
+	_check(column_torque > 0.3 and absf(car.steering_feedback_torque - column_torque) < 0.001, "At 140 km/h the feedback must be the full column torque, not reduced with speed (%.2f Nm, column %.2f Nm)" % [car.steering_feedback_torque, column_torque])
+	var feedback := car.steering_feedback_torque
+	fake.steering = -lane_change
 	for i in roundi(1.0 / dt):
 		await physics_frame
 		peak_yaw = maxf(peak_yaw, absf(car.angular_velocity.dot(car.global_basis.y)))
@@ -300,6 +331,6 @@ func _test_high_speed() -> void:
 		peak_yaw = maxf(peak_yaw, absf(car.angular_velocity.dot(car.global_basis.y)))
 	_check(is_finite(peak_yaw) and peak_yaw < 1.0, "Excessive yaw rate during high-speed direction changes")
 	_check(car.get_forward_speed() * 3.6 > 100.0, "Car spun during the high-speed lane-change test")
-	print("140 km/h, +/-90-degree handwheel input: peak yaw %.2f rad/s, final speed %.1f km/h" % [peak_yaw, car.get_forward_speed() * 3.6])
+	print("140 km/h, +/-%.0f-degree handwheel input: peak yaw %.2f rad/s, feedback %+.2f Nm, final speed %.1f km/h" % [HIGH_SPEED_WHEEL_DEGREES, peak_yaw, feedback, car.get_forward_speed() * 3.6])
 	world.queue_free()
 	await process_frame

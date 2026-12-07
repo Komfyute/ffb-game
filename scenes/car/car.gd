@@ -133,12 +133,15 @@ const PEDAL_DEADZONE := 0.02
 ## steers directly and its pedals add to the keyboard.
 @export var arduino: ArduinoLink
 @export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 36.0
-## Steering wheel angle / road wheel angle.
+## Steering wheel angle / road wheel angle. The Arduino steering wheel always
+## turns the road wheels at this fixed ratio, like a real steering column.
 @export_range(5.0, 25.0, 0.1) var steering_ratio: float = 15.5
 ## Mechanical trail from caster (m); adds to the tyre pneumatic trail.
 @export_range(0.0, 0.1, 0.001) var caster_trail: float = 0.025
 ## Share of the kingpin torque taken by power steering.
 @export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.85
+## Keyboard only (and scripted drivers): a key is all or nothing, so its
+## steering angle shrinks with speed. The steering wheel is never reduced.
 ## Speed in m/s at which the steering angle reaches high_speed_steering_ratio.
 @export_range(1.0, 100.0, 1.0) var steering_reduction_speed: float = 35.0
 ## Remaining steering fraction at steering_reduction_speed; it keeps decreasing above it.
@@ -214,8 +217,6 @@ var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 var _shift_load: float = 0.0
-## Local derivative of road-wheel angle with respect to linear steering input.
-var _steering_sensitivity: float = 1.0
 
 
 func _ready() -> void:
@@ -408,24 +409,20 @@ func _read_pedals(forward_speed: float, delta: float = 1.0) -> void:
 	brake_position = demand_brake
 
 
-## Speed-dependent steering applies to both the physical wheel and keyboard.
+## The steering wheel turns the road wheels at the fixed steering_ratio at any
+## speed. The keyboard and scripted drivers get the speed-dependent reduction.
 func _update_steering(forward_speed: float, delta: float) -> void:
 	var limit: float = deg_to_rad(max_steering_angle_degrees)
+	if wheel_connected and autopilot == null:
+		var handwheel: float = arduino.steering_degrees() if controls_enabled else 0.0
+		_set_steering_angle(clampf(deg_to_rad(handwheel) / maxf(steering_ratio, 0.001), -limit, limit))
+		return
 	var input: float = Input.get_axis("steer_right", "steer_left") if controls_enabled else 0.0
 	if autopilot != null and controls_enabled:
 		input = clampf(autopilot.steer, -1.0, 1.0)
-	elif wheel_connected and controls_enabled:
-		var handwheel: float = arduino.steering * arduino.steering_range_degrees * 0.5
-		input = clampf(handwheel / maxf(max_steering_angle_degrees * steering_ratio, 0.001), -1.0, 1.0)
-	var speed_scale: float = _steering_scale(forward_speed)
-	var curve: float = _steering_curve(forward_speed)
-	var curved_input: float = lerpf(input, input * absf(input), curve)
-	var target: float = limit * speed_scale * curved_input
-	_steering_sensitivity = speed_scale * (1.0 - curve + 2.0 * curve * absf(input))
-	if wheel_connected and autopilot == null:
-		_set_steering_angle(target)
-	else:
-		_set_steering_angle(move_toward(steering_angle, target, steering_response * delta))
+	var curved_input: float = lerpf(input, input * absf(input), _steering_curve(forward_speed))
+	var target: float = limit * _steering_scale(forward_speed) * curved_input
+	_set_steering_angle(move_toward(steering_angle, target, steering_response * delta))
 
 
 func _steering_scale(speed: float) -> float:
@@ -438,7 +435,7 @@ func _steering_curve(speed: float) -> float:
 	return clampf(high_speed_steering_curve, 0.0, 0.9) * clampf(absf(speed) / maxf(steering_reduction_speed, 0.001), 0.0, 1.0)
 
 
-## Inverse mapping for controllers that request a road-wheel angle.
+## Inverse of the keyboard mapping, for scripted drivers that request a road-wheel angle.
 func steering_input_for_angle(angle: float, speed: float) -> float:
 	var limit: float = deg_to_rad(max_steering_angle_degrees) * _steering_scale(speed)
 	if limit <= 0.0:
@@ -605,7 +602,9 @@ func _update_brake_torques(delta: float) -> void:
 
 
 ## Kingpin torque = aligning moment + lateral force * caster trail on each
-## steered wheel, brought to the steering wheel through the ratio and assist.
+## steered wheel, brought to the steering wheel through the fixed steering
+## ratio and the assist. The speed-dependent keyboard steering is an input aid,
+## not a change of ratio, so it does not weaken the torque at speed.
 func _update_steering_feedback() -> void:
 	var kingpin: float = 0.0
 	for wheel in _wheels:
@@ -613,6 +612,6 @@ func _update_steering_feedback() -> void:
 			kingpin += wheel.aligning_torque + caster_trail * wheel.current_lateral_force
 	# A positive (counter-clockwise from above) moment on the road wheels turns
 	# the steering wheel anticlockwise, so clockwise torque is its negative.
-	steering_feedback_torque = -kingpin * _steering_sensitivity / maxf(steering_ratio, 0.001) * (1.0 - power_steering_assist)
+	steering_feedback_torque = -kingpin / maxf(steering_ratio, 0.001) * (1.0 - power_steering_assist)
 	if arduino != null:
 		arduino.send_force(steering_feedback_torque)

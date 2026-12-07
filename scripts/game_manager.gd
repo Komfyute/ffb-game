@@ -3,68 +3,106 @@ extends Node
 ## and road conditions; it shows a loading screen, loads the level's world in
 ## the background, assembles the drive (DrivingSession), adds the level HUD and
 ## swaps the scene. During a drive Esc opens the pause menu (settings, restart,
-## back to the menu). It also keeps the best result of each level and the
-## player's settings. The steering-wheel link lives here so it stays connected
-## across scene changes.
-
-signal level_started(session: DrivingSession)
+## back to the menu, quit); a restart keeps the world and only replaces the car and
+## the level's own things, so it is instant. A map run on its own from the
+## editor (F6) becomes its free-drive level. It also keeps the best result of
+## each level and the player's settings. The steering-wheel link lives here so
+## it stays connected across scene changes.
 
 const MENU_SCENE_PATH := "res://scenes/menu/main_menu.tscn"
 const PROGRESS_PATH := "user://progress.cfg"
 ## Frames the loading screen stays up over the new world: the car settles on
 ## its springs and the first views compile their shaders behind it.
 const SETTLE_FRAMES := 30
+const WHEEL_TUNING_PATH := "res://scenes/tuning/wheel_tuning.tscn"
+## Least time between two "wheel protected" notices on the HUD.
+const PROTECT_NOTICE_MSEC := 8000
 
 var arduino: ArduinoLink
-var current_level: Level = null
-var current_preset: VehiclePreset = null
-var current_conditions: RoadConditions = null
 var session: DrivingSession = null
-var settings: GameSettings = GameSettings.new()
+var settings := GameSettings.load_from_disk()
 ## Time-trial top tens.
 var lap_records := LapRecords.new()
-## Graphics preset (GraphicsQuality.Quality), saved with the settings.
-var graphics_quality: GraphicsQuality.Quality = GraphicsQuality.Quality.HIGH:
-	set = set_graphics_quality
 
 var _progress := ConfigFile.new()
 var _loading: bool = false
 var _pause_menu: PauseMenu = null
-## The last world scene, kept loaded so a restart does not read it again.
-var _world_cache: Dictionary[String, PackedScene] = {}
+var _level_hud: LevelHud = null
+var _protect_notice_msec: int = -PROTECT_NOTICE_MSEC
 
 
 func _ready() -> void:
-	settings = GameSettings.load_from_disk()
 	arduino = ArduinoLink.new()
 	arduino.name = "ArduinoLink"
 	settings.apply_to_wheel(arduino)
-	arduino.connect_failed.connect(func() -> void: _save_wheel_enabled(false))
+	arduino.connected.connect(func(_port: String) -> void: _notify("핸들이 연결되었습니다", "info"))
+	arduino.disconnected.connect(func(_port: String) -> void:
+		_notify("핸들 연결이 끊겼습니다 — 키보드로 조작합니다", "danger"))
+	arduino.motor_protected.connect(_on_motor_protected)
 	add_child(arduino)
 	_progress.load(PROGRESS_PATH)
-	graphics_quality = settings.graphics
+	GraphicsQuality.apply_viewport(get_viewport(), settings.graphics)
+	_apply_window_mode()
 	HeadCamera.strength = settings.camera_shake
+	_drive_edited_map.call_deferred()
 
 
-func set_graphics_quality(level: GraphicsQuality.Quality) -> void:
-	graphics_quality = level
-	if not is_inside_tree():
+## F6 on a map in the editor runs that scene alone: drive it as its free-drive
+## level, with the wheel, the HUD and the pause menu.
+func _drive_edited_map() -> void:
+	var scene := get_tree().current_scene as Node3D
+	if scene == null:
 		return
-	GraphicsQuality.apply_viewport(get_viewport(), level)
-	if session != null and is_instance_valid(session.world):
-		GraphicsQuality.apply_tree(session.world, level)
-	if settings.graphics != level:
-		settings.graphics = level
-		settings.save()
+	for level in LevelCatalog.all():
+		if level.is_free_drive() and level.world_path == scene.scene_file_path:
+			session = DrivingSession.create(level, null, null, arduino, true, scene)
+			_add_level_hud()
+			GraphicsQuality.apply_tree(scene, settings.graphics)
+			_drive_shown()
+			return
 
 
-## Sets the driver's-eye camera sway (0 = off, 1 = default); `save` writes the
-## settings file (a slider passes false while dragging and saves at the end).
-func set_camera_shake(amount: float, save: bool = true) -> void:
+## Applies a graphics preset now and saves it with the settings.
+func set_graphics_quality(quality: GraphicsQuality.Quality) -> void:
+	settings.graphics = quality
+	settings.save()
+	GraphicsQuality.apply_viewport(get_viewport(), quality)
+	if session != null:
+		GraphicsQuality.apply_tree(session.world, quality)
+
+
+## Full screen or a window, saved with the settings.
+func set_fullscreen(on: bool) -> void:
+	settings.fullscreen = on
+	settings.save()
+	_apply_window_mode()
+
+
+func _apply_window_mode() -> void:
+	# The editor's embedded game window cannot change mode.
+	if not get_window().is_embedded():
+		get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if settings.fullscreen else Window.MODE_WINDOWED
+
+
+func _on_motor_protected() -> void:
+	# Hard cornering can trip the guard again and again: say it now and then.
+	var now: int = Time.get_ticks_msec()
+	if now - _protect_notice_msec > PROTECT_NOTICE_MSEC:
+		_protect_notice_msec = now
+		_notify("핸들 보호 — 큰 힘을 줄였습니다", "warning")
+
+
+## Shows a notice on the drive's HUD (nothing outside a drive).
+func _notify(text: String, kind: String) -> void:
+	if _level_hud != null:
+		_level_hud.notify(text, kind)
+
+
+## Sets the driver's-eye camera sway (0 = off, 1 = default). Not saved here:
+## the settings panel's slider calls this while dragging and saves at the end.
+func set_camera_shake(amount: float) -> void:
 	HeadCamera.strength = amount
 	settings.camera_shake = amount
-	if save:
-		settings.save()
 
 
 ## Uses another serial port for the wheel ("" = find the Arduino) and saves it.
@@ -75,16 +113,12 @@ func set_wheel_port(port: String) -> void:
 	arduino.reconnect(port)
 
 
-## Switches the wheel on (try to connect; off again if that fails) or off.
+## Switches the wheel on (try to connect) or off, and saves the choice. A
+## connection that fails switches the link off for this run only.
 func set_wheel_enabled(on: bool) -> void:
 	arduino.enabled = on
-	_save_wheel_enabled(on)
-
-
-func _save_wheel_enabled(on: bool) -> void:
-	if settings.wheel_enabled != on:
-		settings.wheel_enabled = on
-		settings.save()
+	settings.wheel_enabled = on
+	settings.save()
 
 
 ## Makes the wheel's current position straight ahead, and saves it.
@@ -96,13 +130,10 @@ func calibrate_wheel_center() -> bool:
 	return true
 
 
-
-
 ## Starts a level behind a loading screen. `preset` and `conditions` override
 ## the level's recommended car and weather (null = use the level's).
-## Emits level_started when the drive is on screen.
 func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadConditions = null) -> void:
-	if level == null or (level.world_path == "" and level.world_scene == null):
+	if level == null or level.world_path == "":
 		push_error("Game.start_level: level or its world is missing")
 		return
 	if _loading:
@@ -116,12 +147,9 @@ func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadCon
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_free_current_scene()
-	current_level = level
-	current_preset = preset
-	current_conditions = conditions
 
 	screen.set_progress(0.05, "월드 불러오는 중")
-	var world: PackedScene = await _load_world(level, screen)
+	var world: PackedScene = await _load_world(level.world_path, screen)
 	if world == null:
 		push_error("Game.start_level: cannot load %s" % level.world_path)
 		screen.queue_free()
@@ -130,51 +158,64 @@ func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadCon
 		return
 	screen.set_progress(0.8, "차량과 코스 준비 중")
 	await get_tree().process_frame
-	var by_path: bool = level.world_path != ""
-	if by_path:
-		level.world_scene = world # the session instantiates it; don't keep it on the level
-	session = DrivingSession.create(level, preset, conditions, arduino)
-	if by_path:
-		level.world_scene = null
-	var hud := LevelHud.new()
-	hud.session = session
-	hud.records = lap_records
-	hud.pause_requested.connect(toggle_pause)
-	hud.menu_requested.connect(go_to_menu)
-	hud.restart_requested.connect(restart_level)
-	hud.finished.connect(_record_result)
-	session.world.add_child(hud)
-	GraphicsQuality.apply_tree(session.world, graphics_quality)
-	get_tree().root.add_child(session.world)
-	get_tree().current_scene = session.world
+	var scene := world.instantiate() as Node3D
+	session = DrivingSession.create(level, preset, conditions, arduino, true, scene)
+	_add_level_hud()
+	GraphicsQuality.apply_tree(scene, settings.graphics)
+	get_tree().root.add_child(scene)
+	get_tree().current_scene = scene
 	screen.set_progress(0.9, "화면 준비 중")
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame
 	screen.finish()
-	hud.shown()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_loading = false
-	level_started.emit(session)
+	_drive_shown()
 
 
-## Reloads the current level with the same car and weather (retry).
+func _add_level_hud() -> void:
+	_level_hud = LevelHud.new()
+	_level_hud.session = session
+	_level_hud.records = lap_records
+	_level_hud.pause_requested.connect(toggle_pause)
+	_level_hud.menu_requested.connect(go_to_menu)
+	_level_hud.restart_requested.connect(restart_level)
+	_level_hud.finished.connect(_record_result)
+	session.world.add_child(_level_hud)
+
+
+func _drive_shown() -> void:
+	_level_hud.shown()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Starts the current level again with the same car and weather, in the world
+## that is already loaded.
 func restart_level() -> void:
-	if current_level != null:
-		start_level(current_level, current_preset, current_conditions)
+	if session != null and not _loading:
+		_restart.call_deferred() # the request comes from the HUD being replaced
+
+
+func _restart() -> void:
+	_close_pause_menu()
+	_level_hud.free()
+	session.restart()
+	_add_level_hud()
+	_drive_shown()
 
 
 func go_to_menu() -> void:
 	_close_pause_menu()
 	var menu: Node = (load(MENU_SCENE_PATH) as PackedScene).instantiate()
-	current_level = null
 	session = null
+	_level_hud = null
 	_swap_scene(menu)
 	SurfaceResolver.reset()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func is_paused() -> bool:
-	return _pause_menu != null
+## Opens the wheel tuning screen (from the menu's settings).
+func open_wheel_tuning() -> void:
+	_swap_scene((load(WHEEL_TUNING_PATH) as PackedScene).instantiate())
 
 
 ## Opens or closes the pause menu over the drive.
@@ -190,6 +231,7 @@ func toggle_pause() -> void:
 	_pause_menu.resume_requested.connect(_close_pause_menu)
 	_pause_menu.restart_requested.connect(restart_level)
 	_pause_menu.menu_requested.connect(go_to_menu)
+	_pause_menu.quit_requested.connect(get_tree().quit)
 	get_tree().root.add_child(_pause_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -203,13 +245,8 @@ func _close_pause_menu() -> void:
 	get_tree().paused = false
 
 
-## Loads the level's world on a background thread, reporting progress.
-func _load_world(level: Level, screen: LoadingScreen) -> PackedScene:
-	var path: String = level.world_path
-	if path == "":
-		return level.world_scene # set directly (tests)
-	if _world_cache.has(path):
-		return _world_cache[path]
+## Loads a world scene on a background thread, reporting progress.
+func _load_world(path: String, screen: LoadingScreen) -> PackedScene:
 	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
 		return null
 	var progress: Array = []
@@ -221,10 +258,7 @@ func _load_world(level: Level, screen: LoadingScreen) -> PackedScene:
 			return null
 		screen.set_progress(0.05 + 0.7 * float(progress[0]))
 		await get_tree().process_frame
-	var world := ResourceLoader.load_threaded_get(path) as PackedScene
-	_world_cache.clear() # keep only the latest world
-	_world_cache[path] = world
-	return world
+	return ResourceLoader.load_threaded_get(path) as PackedScene
 
 
 func _free_current_scene() -> void:
@@ -240,12 +274,11 @@ func best_result(level_id: String) -> Dictionary:
 	return {
 		"stars": int(_progress.get_value(level_id, "stars", 0)),
 		"score": int(_progress.get_value(level_id, "score", 0)),
-		"time": float(_progress.get_value(level_id, "time", 0.0)),
 	}
 
 
 func _record_result(passed: bool) -> void:
-	if not passed or session == null or session.level.time_trial:
+	if not passed or session.level.time_trial:
 		return
 	var runner: LevelRunner = session.runner
 	var level_id: String = session.level.id

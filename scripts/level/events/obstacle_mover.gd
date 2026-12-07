@@ -19,8 +19,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if body == null:
-		return
 	var previous: Vector3 = body.global_position
 	_time += delta
 	var lateral: float
@@ -37,5 +35,4 @@ func _physics_process(delta: float) -> void:
 
 
 func _place(lateral: float) -> void:
-	if body != null and path != null:
-		body.global_transform = RouteTracker.frame_at(path, s, lateral)
+	body.global_transform = RouteTracker.frame_at(path, s, lateral)

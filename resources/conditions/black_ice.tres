@@ -9,7 +9,6 @@
 script = ExtResource("2_sbpm2")
 id = "black_ice"
 display_name = "영하의 새벽 · 국지적 결빙"
-description = "도로는 대부분 말라 보이지만 다리 위, 그늘진 구간, 고였던 물이 얇게 얼어 있습니다."
 spot_surfaces = Dictionary[String, ExtResource("3_uh221")]({
 "bridge": ExtResource("4_fnr2e"),
 "puddle": ExtResource("4_fnr2e"),

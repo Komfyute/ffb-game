@@ -6,10 +6,6 @@ extends Resource
 ## string while the rule holds, or the reason the attempt failed. Rules can
 ## also add penalty points without failing.
 
-func start(_runner: LevelRunner) -> void:
-	pass
-
-
 @abstract func check(runner: LevelRunner, delta: float) -> String
 
 

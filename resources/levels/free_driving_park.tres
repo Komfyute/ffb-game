@@ -3,9 +3,7 @@
 [ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_6r0to"]
 [ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_naker"]
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_simbb"]
-[ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_5t5g5"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="5_fxgjw"]
-[ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="6_qc4ko"]
 [ext_resource type="Script" path="res://scripts/level/props/ambient_traffic_prop.gd" id="9_ambient"]
 
 [sub_resource type="Resource" id="Resource_ambient0"]

@@ -17,5 +17,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotation.x = clampf(rotation.x, -PI / 2, PI / 2)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	position = node.get_global_transform_interpolated().origin

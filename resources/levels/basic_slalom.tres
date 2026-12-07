@@ -8,7 +8,6 @@
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_wtu6u"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="7_ecwco"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_w3cer"]
-[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_oycrp"]
 [ext_resource type="Script" path="res://scripts/level/objectives/gate_objective.gd" id="10_2gnk3"]
 [ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="11_v417l"]
 [ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="12_mrrpl"]

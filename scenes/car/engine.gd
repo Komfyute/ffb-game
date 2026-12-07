@@ -22,6 +22,11 @@ const FUEL_CUT_MARGIN_RPM := 300.0
 const LIMITER_HYSTERESIS_RPM := 150.0
 const MAX_PRESSURE_STEP := AMBIENT_PRESSURE * 0.1
 const MAX_AIR_STEPS := 32
+## Discharge coefficient of the throttle plate.
+const THROTTLE_DISCHARGE_COEFFICIENT := 0.8
+const VOLUMETRIC_EFFICIENCY := 0.92
+## Friction torque = x + y * w + z * w^2 (w in rad/s).
+const FRICTION_COEFFICIENTS := Vector3(12.0, 0.02, 0.00002)
 
 ## Manifold absolute pressure (Pa) and the fuel cut state, for telemetry.
 var manifold_pressure: float = AMBIENT_PRESSURE * 0.4
@@ -32,10 +37,7 @@ var _idle_rpm: float
 var _redline_rpm: float
 var _displacement: float
 var _bore_area: float
-var _discharge: float
 var _manifold_volume: float
-var _volumetric_efficiency: float
-var _friction: Vector3
 var _idle_air: float = 0.01
 var _limiter: bool = false
 var _throttle_area: float = 0.0
@@ -44,15 +46,10 @@ var _throttle_area: float = 0.0
 func _init(car: Car) -> void:
 	_curve = car.engine_torque_curve
 	_idle_rpm = car.engine_idle_rpm
-	_redline_rpm = maxf(car.engine_redline_rpm, car.engine_idle_rpm + 500.0)
+	_redline_rpm = car.engine_redline_rpm
 	_displacement = car.engine_displacement_liters * 0.001
 	_bore_area = PI * pow(car.throttle_diameter_mm * 0.001, 2.0) * 0.25
-	_discharge = car.throttle_discharge_coefficient
 	_manifold_volume = car.intake_manifold_volume_liters * 0.001
-	_volumetric_efficiency = car.volumetric_efficiency
-	_friction = Vector3(
-		car.engine_friction_static, car.engine_friction_linear, car.engine_friction_quadratic
-	)
 
 
 ## True while the engine's rev limiter is cutting fuel.
@@ -87,10 +84,13 @@ func torque(h: float, omega: float, pedal: float) -> float:
 	elif rpm > _idle_rpm + FUEL_CUT_MARGIN_RPM:
 		fuel_cut = true
 
-	var friction: float = _friction.x + _friction.y * omega + _friction.z * omega * omega
+	var friction: float = (
+		FRICTION_COEFFICIENTS.x + FRICTION_COEFFICIENTS.y * omega
+		+ FRICTION_COEFFICIENTS.z * omega * omega
+	)
 	var pumping_loss: float = (AMBIENT_PRESSURE - mean_pressure) * _displacement / (4.0 * PI)
 	var indicated: float = 0.0
-	if not (fuel_cut or _limiter) and _curve != null:
+	if not (fuel_cut or _limiter):
 		# The curve is brake torque at wide-open throttle; indicated torque
 		# scales with the air charge, i.e. with manifold pressure.
 		var wide_open: float = maxf(_curve.sample(clampf(rpm / _redline_rpm, 0.0, 1.0)), 0.0)
@@ -104,15 +104,14 @@ func torque(h: float, omega: float, pedal: float) -> float:
 ## A bounded iteration count also keeps unusually large time steps affordable.
 ## Returns the average pressure over the substep for integrating engine torque.
 func _advance_manifold(h: float, omega: float) -> float:
-	if h <= 0.0:
-		return manifold_pressure
 	var pressure: float = clampf(manifold_pressure, 0.0, AMBIENT_PRESSURE)
 	var pumping: float = _cylinder_flow_per_pascal(omega)
 	var pressure_per_mass: float = GAS_CONSTANT * AMBIENT_TEMPERATURE / _manifold_volume
+	var throttle: float = _throttle_flow_scale()
 	var remaining: float = h
 	var pressure_integral: float = 0.0
 	for i in MAX_AIR_STEPS:
-		var initial_flow: float = _throttle_flow(pressure) - pumping * pressure
+		var initial_flow: float = throttle * _flow_function(pressure) - pumping * pressure
 		if initial_flow == 0.0:
 			pressure_integral += pressure * remaining
 			break
@@ -120,14 +119,14 @@ func _advance_manifold(h: float, omega: float) -> float:
 		if i < MAX_AIR_STEPS - 1:
 			step = minf(step, MAX_PRESSURE_STEP / (pressure_per_mass * absf(initial_flow)))
 		var scale: float = step * pressure_per_mass
-		var middle: float = _implicit_pressure(pressure, 0.5 * scale, pumping, initial_flow)
+		var middle: float = _implicit_pressure(pressure, 0.5 * scale, pumping, initial_flow, throttle)
 		var next: float = 2.0 * middle - pressure
 		# Midpoint can ring for a stiff or unusually large step. Backward Euler
 		# stays between the initial pressure and equilibrium in that case.
 		if next < 0.0 or next > AMBIENT_PRESSURE or (
-			(_throttle_flow(next) - pumping * next) * initial_flow < 0.0
+			(throttle * _flow_function(next) - pumping * next) * initial_flow < 0.0
 		):
-			next = _implicit_pressure(pressure, scale, pumping, initial_flow)
+			next = _implicit_pressure(pressure, scale, pumping, initial_flow, throttle)
 		next = clampf(next, 0.0, AMBIENT_PRESSURE)
 		pressure_integral += 0.5 * (pressure + next) * step
 		pressure = next
@@ -138,9 +137,12 @@ func _advance_manifold(h: float, omega: float) -> float:
 	return pressure_integral / h
 
 
-## Solve p = initial + scale * (throttle_flow(p) - pumping * p).
-## The residual is strictly increasing, so the root is always bracketed.
-func _implicit_pressure(initial: float, scale: float, pumping: float, initial_flow: float) -> float:
+## Solve p = initial + scale * (throttle_flow(p) - pumping * p), with
+## throttle = _throttle_flow_scale(). The residual is strictly increasing, so
+## the root is always bracketed.
+func _implicit_pressure(
+	initial: float, scale: float, pumping: float, initial_flow: float, throttle: float
+) -> float:
 	# Since net flow decreases with pressure, the explicit Euler estimate is
 	# an outer bound on the implicit root as well as the physical endpoints.
 	var estimate: float = clampf(initial + scale * initial_flow, 0.0, AMBIENT_PRESSURE)
@@ -150,29 +152,43 @@ func _implicit_pressure(initial: float, scale: float, pumping: float, initial_fl
 		if high - low < 0.01: # Pa; the manifold swings by kPa
 			break
 		var middle: float = 0.5 * (low + high)
-		if middle - initial - scale * (_throttle_flow(middle) - pumping * middle) < 0.0:
+		# _flow_function(middle), written out: this bisection is the engine's
+		# inner loop and a script call would cost as much as the formula.
+		var ratio: float = clampf(middle / AMBIENT_PRESSURE, 0.0, 1.0)
+		var psi: float = CHOKED_FLOW_FUNCTION
+		if ratio > CRITICAL_PRESSURE_RATIO:
+			psi = sqrt(
+				2.0 * GAMMA / (GAMMA - 1.0)
+				* (pow(ratio, 2.0 / GAMMA) - pow(ratio, (GAMMA + 1.0) / GAMMA))
+			)
+		if middle - initial - scale * (throttle * psi - pumping * middle) < 0.0:
 			low = middle
 		else:
 			high = middle
 	return 0.5 * (low + high)
 
 
-## Compressible flow through the throttle (kg/s) for manifold pressure p.
-func _throttle_flow(p: float) -> float:
+## Throttle flow (kg/s) per unit of the flow function; constant during a tick.
+func _throttle_flow_scale() -> float:
+	return THROTTLE_DISCHARGE_COEFFICIENT * _throttle_area * AMBIENT_PRESSURE / sqrt(GAS_CONSTANT * AMBIENT_TEMPERATURE)
+
+
+## Flow function psi of compressible orifice flow for manifold pressure p:
+## constant while the throttle is choked, falling to zero at ambient pressure.
+func _flow_function(p: float) -> float:
 	var ratio: float = clampf(p / AMBIENT_PRESSURE, 0.0, 1.0)
-	var psi: float = CHOKED_FLOW_FUNCTION
-	if ratio > CRITICAL_PRESSURE_RATIO:
-		psi = sqrt(
-			2.0 * GAMMA / (GAMMA - 1.0)
-			* (pow(ratio, 2.0 / GAMMA) - pow(ratio, (GAMMA + 1.0) / GAMMA))
-		)
-	return _discharge * _throttle_area * AMBIENT_PRESSURE / sqrt(GAS_CONSTANT * AMBIENT_TEMPERATURE) * psi
+	if ratio <= CRITICAL_PRESSURE_RATIO:
+		return CHOKED_FLOW_FUNCTION
+	return sqrt(
+		2.0 * GAMMA / (GAMMA - 1.0)
+		* (pow(ratio, 2.0 / GAMMA) - pow(ratio, (GAMMA + 1.0) / GAMMA))
+	)
 
 
 ## Cylinder air mass flow per pascal of manifold pressure (kg/(s*Pa)):
 ## a four-stroke engine draws its displacement every two revolutions.
 func _cylinder_flow_per_pascal(omega: float) -> float:
 	return (
-		_volumetric_efficiency * _displacement * maxf(omega, 0.0)
+		VOLUMETRIC_EFFICIENCY * _displacement * maxf(omega, 0.0)
 		/ (4.0 * PI * GAS_CONSTANT * AMBIENT_TEMPERATURE)
 	)

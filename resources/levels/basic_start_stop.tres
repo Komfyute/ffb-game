@@ -1,13 +1,11 @@
 [gd_resource type="Resource" script_class="Level" format=3]
 
 [ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_8fr2t"]
-[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_p370r"]
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_53s1n"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_1jsa6"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_yh100"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="6_tnoru"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_8j1xa"]
-[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_038r5"]
 [ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="9_xg5l5"]
 [ext_resource type="Script" path="res://scripts/level/objectives/stop_objective.gd" id="10_inghw"]
 

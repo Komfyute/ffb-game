@@ -9,5 +9,3 @@ display_name = "젖은 보도"
 friction_multiplier = 0.65
 rolling_resistance_multiplier = 1.1
 is_road = false
-description = "젖은 보도."
-debug_color = Color(0.5, 0.5, 0.5, 1)

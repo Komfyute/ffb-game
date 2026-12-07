@@ -4,7 +4,6 @@ extends CanvasLayer
 ## on; F3 (the toggle_debug action) shows the telemetry: engine, drivetrain,
 ## chassis, steering and serial link text, the tyre panel and a strip chart.
 
-const PANEL := Color(0.05, 0.06, 0.07, 0.8)
 const TEXT := Color(0.93, 0.94, 0.95)
 const DIM := Color(0.56, 0.6, 0.64)
 const GRID := Color(1.0, 1.0, 1.0, 0.13)
@@ -13,11 +12,10 @@ const RED := Color(0.95, 0.3, 0.24)
 const GREEN := Color(0.38, 0.82, 0.46)
 const BLUE := Color(0.4, 0.66, 1.0)
 const G := 9.81
+## Telemetry text refreshes per second. Shaping text is the costly part of the HUD.
+const TEXT_RATE := 15.0
 
 @export var car: Car
-@export var show_debug: bool = false
-## Telemetry text refreshes per second. Shaping text is the costly part of the HUD.
-@export_range(1.0, 60.0, 1.0) var text_rate: float = 15.0
 
 ## Body-frame acceleration in g, filtered: x = right, y = up, z = forward.
 var acceleration_g := Vector3.ZERO
@@ -28,51 +26,46 @@ var acceleration_g := Vector3.ZERO
 @onready var _graph: HudStripChart = $Debug/Graph
 
 var _previous_velocity := Vector3.ZERO
+## Sample handed to the strip chart each tick (one array, reused).
+var _graph_sample: Array[float] = [0.0, 0.0, 0.0]
 var _text_timer: float = 0.0
 
 
 func _ready() -> void:
 	# Runs after the Car so it samples the state of the tick just computed.
 	process_physics_priority = 10
-	_debug.visible = show_debug
-	if car != null:
-		_previous_velocity = car.linear_velocity
+	_previous_velocity = car.linear_velocity
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_debug"):
-		show_debug = not show_debug
-		_debug.visible = show_debug
+		_debug.visible = not _debug.visible
 
 
 func _physics_process(delta: float) -> void:
-	if car == null or delta <= 0.0:
-		return
 	var velocity: Vector3 = car.linear_velocity
 	var body: Vector3 = car.global_basis.inverse() * ((velocity - _previous_velocity) / delta)
 	_previous_velocity = velocity
 	acceleration_g = acceleration_g.lerp(Vector3(body.x, body.y, -body.z) / G, 0.15)
-	_graph.push([car.steering_feedback_torque, acceleration_g.x, acceleration_g.z])
+	_graph_sample[0] = car.steering_feedback_torque
+	_graph_sample[1] = acceleration_g.x
+	_graph_sample[2] = acceleration_g.z
+	_graph.push(_graph_sample)
 
 
 func _process(delta: float) -> void:
-	if car == null or not show_debug:
+	if not _debug.visible:
 		return
 	_text_timer -= delta
 	if _text_timer <= 0.0:
-		_text_timer = 1.0 / text_rate
+		_text_timer = 1.0 / TEXT_RATE
 		var columns: PackedStringArray = telemetry_columns()
 		_left.text = columns[0]
 		_right.text = columns[1]
 
 
 func gear_name() -> String:
-	match car.transmission_gear:
-		-1:
-			return "R"
-		0:
-			return "N"
-	return str(car.transmission_gear)
+	return "R" if car.transmission_gear < 0 else str(car.transmission_gear)
 
 
 ## Telemetry as two text columns: powertrain and steering, then chassis and link.
@@ -82,9 +75,7 @@ func telemetry_columns() -> PackedStringArray:
 	var speed: float = car.linear_velocity.length()
 	var basis: Basis = car.global_basis
 	var link: ArduinoLink = car.arduino
-	var motor: float = 0.0
-	if link != null:
-		motor = link.force_command / 327.67
+	var motor_percent: float = link.force_command / 327.67 if link != null else 0.0
 	var lines := PackedStringArray()
 
 	lines.append("ENGINE")
@@ -113,7 +104,7 @@ func telemetry_columns() -> PackedStringArray:
 	lines.append("")
 	lines.append("STEERING")
 	lines.append("  wheel      %+6.1f deg   road %+5.1f deg" % [car.get_handwheel_degrees(), rad_to_deg(car.steering_angle)])
-	lines.append("  feedback   %+6.2f Nm    motor %+4d %%" % [car.steering_feedback_torque, roundi(motor)])
+	lines.append("  feedback   %+6.2f Nm    motor %+4d %%" % [car.steering_feedback_torque, roundi(motor_percent)])
 	var left: String = "\n".join(lines)
 	lines.clear()
 	lines.append("CHASSIS")
@@ -124,7 +115,7 @@ func telemetry_columns() -> PackedStringArray:
 		rad_to_deg(-asin(clampf(basis.x.y, -1.0, 1.0))),
 		rad_to_deg(asin(clampf(-basis.z.y, -1.0, 1.0))),
 	])
-	lines.append("  aero drag  %6.0f N" % (0.5 * car.air_density * car.drag_area * speed * speed))
+	lines.append("  aero drag  %6.0f N" % (0.5 * Car.AIR_DENSITY * car.drag_area * speed * speed))
 	lines.append("")
 	lines.append("SERIAL")
 	if link == null:
@@ -132,7 +123,7 @@ func telemetry_columns() -> PackedStringArray:
 	elif not link.is_link_open():
 		lines.append("  looking for an Arduino")
 	else:
-		lines.append("  %s  %d bps  %d frames/s" % [link.get_port_name(), link.baud_rate, link.frames_per_second])
+		lines.append("  %s  %d bps  %d frames/s" % [link.get_port_name(), ArduinoLink.BAUD_RATE,link.frames_per_second])
 		lines.append("  write %5.2f ms" % link.write_ms)
 	lines.append("")
 	lines.append("PERF")

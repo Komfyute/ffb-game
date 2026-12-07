@@ -68,12 +68,6 @@ func update(world_pos: Vector3) -> void:
 	_update_lateral(world_pos)
 
 
-## Route-relative frame at distance s: origin on the centreline, -Z forward,
-## X to the right of travel, Y up.
-func transform_at(at_s: float, lateral_offset: float = 0.0) -> Transform3D:
-	return frame_at(path, at_s, lateral_offset)
-
-
 ## Closest curve offset within LOCAL_WINDOW of the last one: a 1 m scan, then
 ## a 5 cm refinement around the best sample.
 func _local_closest_offset(local_pos: Vector3) -> float:
@@ -112,18 +106,18 @@ func _update_lateral(world_pos: Vector3) -> void:
 
 ## Centreline point at distance s (frame_at's origin without the frame).
 func point_at(at_s: float) -> Vector3:
-	var offset: float = fposmod(at_s, length) if closed else clampf(at_s, 0.0, length)
-	return path_transform(path) * curve.sample_baked(offset, true)
+	return world_transform(path) * curve.sample_baked(_wrap_offset(at_s), true)
 
 
 ## Frame on any route path at distance s (wrapped on closed paths, clamped on
-## open ones).
+## open ones): origin on the centreline, -Z forward, X to the right of travel,
+## Y up.
 static func frame_at(route_path: Path3D, at_s: float, lateral_offset: float = 0.0) -> Transform3D:
 	if route_path == null or route_path.curve == null:
 		return Transform3D.IDENTITY
 	var c: Curve3D = route_path.curve
 	var total: float = c.get_baked_length()
-	var xform: Transform3D = path_transform(route_path)
+	var xform: Transform3D = world_transform(route_path)
 	if total <= 0.0:
 		return xform
 	var loop: bool = is_loop(c)
@@ -143,6 +137,18 @@ static func frame_at(route_path: Path3D, at_s: float, lateral_offset: float = 0.
 	return Transform3D(basis, point + right * lateral_offset)
 
 
+## The Path3D named `route_name` anywhere under `world`; an empty name gives
+## the world's first Path3D. A name the world does not have is an error (null).
+static func find_path(world: Node, route_name: StringName) -> Path3D:
+	if route_name == &"":
+		var paths: Array[Node] = world.find_children("*", "Path3D", true, false)
+		return paths.front() if not paths.is_empty() else null
+	var named := world.find_child(String(route_name), true, false) as Path3D
+	if named == null:
+		push_error("No route named '%s' in %s" % [route_name, world.name])
+	return named
+
+
 ## A closed curve, or an open one whose last point is back on its first (the
 ## Marina Bay centreline): either way a lap.
 static func is_loop(c: Curve3D) -> bool:
@@ -151,8 +157,8 @@ static func is_loop(c: Curve3D) -> bool:
 	return c.point_count > 2 and c.get_point_position(0).distance_to(c.get_point_position(c.point_count - 1)) < 0.5
 
 
-## Global transform of a path, also before its scene is in the tree.
-static func path_transform(node: Node3D) -> Transform3D:
+## Global transform of a node, also before its scene is in the tree.
+static func world_transform(node: Node3D) -> Transform3D:
 	if node.is_inside_tree():
 		return node.global_transform
 	var xform: Transform3D = node.transform
@@ -166,6 +172,4 @@ static func path_transform(node: Node3D) -> Transform3D:
 
 ## Signed shortest difference on a loop of the given length, in [-length/2, length/2].
 static func wrap_pm(x: float, loop_length: float) -> float:
-	if loop_length <= 0.0:
-		return x
 	return fposmod(x + loop_length * 0.5, loop_length) - loop_length * 0.5

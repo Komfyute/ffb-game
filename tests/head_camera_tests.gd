@@ -36,6 +36,7 @@ func _test_drive() -> void:
 	car.remove_child(audio)
 	audio.free()
 	var camera: HeadCamera = car.get_node("Camera3D")
+	var rest_position: Vector3 = camera.position
 	root.add_child(world)
 	for i in 60:
 		await physics_frame
@@ -96,7 +97,7 @@ func _test_drive() -> void:
 
 	HeadCamera.strength = 0.0
 	await physics_frame
-	_check(camera.position.distance_to(Vector3(0.25762427, 1.0622815, -0.037138402)) < 0.001, "strength 0 should hold the rest pose")
+	_check(camera.position.distance_to(rest_position) < 0.001, "strength 0 should hold the rest pose")
 	HeadCamera.strength = 1.0
 	world.queue_free()
 	await process_frame

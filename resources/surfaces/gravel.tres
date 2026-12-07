@@ -9,5 +9,3 @@ display_name = "자갈 갓길"
 friction_multiplier = 0.6
 rolling_resistance_multiplier = 2.4
 is_road = false
-description = "도로 밖 자갈."
-debug_color = Color(0.5, 0.45, 0.38, 1)

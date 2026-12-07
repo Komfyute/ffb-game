@@ -51,30 +51,7 @@ var _brake_cooldown: float = 0.0
 var _primed: bool = false
 
 
-func reset() -> void:
-	slide_s = 0.0
-	understeer_s = 0.0
-	oversteer_s = 0.0
-	wheelspin_s = 0.0
-	lockup_s = 0.0
-	abs_s = 0.0
-	off_road_s = 0.0
-	spins = 0
-	wall_hits = 0
-	off_road_count = 0
-	harsh_steer_count = 0
-	harsh_brake_count = 0
-	collisions = 0
-	cone_hits = 0
-	max_speed = 0.0
-	off_road = false
-	spinning = false
-	_primed = false
-
-
 func update(car: Car, delta: float) -> void:
-	if car == null or delta <= 0.0:
-		return
 	var telemetry: VehicleTelemetry = car.telemetry
 	var speed: float = car.linear_velocity.length()
 	max_speed = maxf(max_speed, speed)
@@ -82,20 +59,19 @@ func update(car: Car, delta: float) -> void:
 
 	if off_road:
 		off_road_s += delta
-	if telemetry != null:
-		if telemetry.sliding:
-			slide_s += delta
-		if telemetry.understeer:
-			understeer_s += delta
-		if telemetry.oversteer:
-			oversteer_s += delta
-		if telemetry.wheelspin:
-			wheelspin_s += delta
-		if telemetry.lockup:
-			lockup_s += delta
-		if telemetry.spun_out and not spinning:
-			spins += 1
-		spinning = telemetry.spun_out
+	if telemetry.sliding:
+		slide_s += delta
+	if telemetry.understeer:
+		understeer_s += delta
+	if telemetry.oversteer:
+		oversteer_s += delta
+	if telemetry.wheelspin:
+		wheelspin_s += delta
+	if telemetry.lockup:
+		lockup_s += delta
+	if telemetry.spun_out and not spinning:
+		spins += 1
+	spinning = telemetry.spun_out
 	if car.abs_active != 0:
 		abs_s += delta
 

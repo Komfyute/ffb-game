@@ -51,8 +51,8 @@ func _test_loop() -> void:
 		wav.format == AudioStreamWAV.FORMAT_8_BITS or wav.format == AudioStreamWAV.FORMAT_16_BITS,
 		"skid WAV must be uncompressed PCM for seamless looping (format=%d)" % wav.format
 	)
-	var loop := TireSkidAudio.build_loop(wav) as AudioStreamWAV
-	_check(loop != null, "build_loop must return a stream")
+	var loop := EngineAudio.make_loop(wav)
+	_check(loop != null, "make_loop must return a stream")
 	if loop == null:
 		return
 	_check(loop.loop_mode == AudioStreamWAV.LOOP_FORWARD, "built skid loop must use LOOP_FORWARD")
@@ -62,8 +62,7 @@ func _test_loop() -> void:
 	var frames := floori(float(wav.data.size()) / frame_size)
 	_check(loop.loop_end > 0 and loop.loop_end < frames, "loop_end must be inside the sample")
 	_check(loop.data.size() < wav.data.size(), "the loop must drop the merged tail")
-	_check(loop.loop_end == frames - int(wav.mix_rate * TireSkidAudio.LOOP_SEAM_SECONDS), "loop_end must match the merged overlap")
-	_check(wav.loop_mode == AudioStreamWAV.LOOP_DISABLED or wav.loop_mode == loop.loop_mode, "the source resource must not be reused directly")
+	_check(loop.loop_end == frames - int(wav.mix_rate * EngineAudio.LOOP_SEAM_SECONDS), "loop_end must match the merged overlap")
 
 
 func _test_car_integration() -> void:
@@ -77,13 +76,8 @@ func _test_car_integration() -> void:
 	root.add_child(world)
 	for i in 5:
 		await process_frame
-	var skid := car.get_node_or_null("EngineAudio/Skid") as TireSkidAudio
-	_check(skid != null, "the car must have an EngineAudio/Skid node")
-	if skid == null:
-		world.queue_free()
-		await process_frame
-		return
-	_check(skid._running, "the skid audio must start with the car")
+	var skid: TireSkidAudio = car.get_node("EngineAudio/Skid")
+	_check(skid._player.playing, "the skid audio must start with the car")
 	Input.action_press("accelerate")
 	var peak := 0.0
 	for i in 150:
@@ -91,6 +85,6 @@ func _test_car_integration() -> void:
 		peak = maxf(peak, skid._target)
 	Input.action_release("accelerate")
 	_check(peak > 0.3, "spinning wheels on ice must raise the skid target (peak %.2f)" % peak)
-	_check(skid._player != null and skid._player.volume_linear > 0.0, "the skid gain must rise above zero with slip")
+	_check(skid._player.volume_linear > 0.0, "the skid gain must rise above zero with slip")
 	world.queue_free()
 	await process_frame

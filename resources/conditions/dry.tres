@@ -10,7 +10,6 @@
 
 [resource]
 script = ExtResource("2_w8vdv")
-description = "기준 조건. 모든 노면이 마른 상태입니다."
 surfaces = Dictionary[String, ExtResource("3_m53tq")]({
 "asphalt": ExtResource("1_mes07"),
 "concrete": ExtResource("1_mes07"),
@@ -22,4 +21,3 @@ spot_surfaces = Dictionary[String, ExtResource("3_m53tq")]({
 "skidpan": ExtResource("4_42yhj")
 })
 fallback_surface = ExtResource("1_mes07")
-sun_energy = 1.0

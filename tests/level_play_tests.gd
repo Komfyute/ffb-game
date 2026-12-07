@@ -5,8 +5,6 @@ extends SceneTree
 ## Also checks the free-drive levels start on the road.
 ##   godot --headless --fixed-fps 60 -s res://tests/level_play_tests.gd [-- only=basic_slalom,...]
 
-const LEVEL_DIR := "res://resources/levels"
-
 var _failures: int = 0
 var _only: PackedStringArray = PackedStringArray()
 
@@ -37,7 +35,7 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## How a careful driver drives each level.
+## How a careful driver drives each level. Every graded level needs a plan.
 func _plan(level_id: String, pilot: RouteAutopilot, runner: LevelRunner) -> void:
 	pilot.hazard_distance = _hazard_finder(runner, pilot)
 	match level_id:
@@ -105,6 +103,8 @@ func _plan(level_id: String, pilot: RouteAutopilot, runner: LevelRunner) -> void
 			pilot.expected_mu = 0.6
 			pilot.follow_target = runner.get_traffic(&"lead")
 			pilot.follow_gap_s = 3.4
+		_:
+			_check(false, "%s: no driving plan in level_play_tests.gd" % level_id)
 
 
 ## Per-tick plan changes (lane choice for overtaking).
@@ -117,7 +117,7 @@ func _update_plan(level_id: String, pilot: RouteAutopilot, runner: LevelRunner) 
 		var ahead: float = other.s - s
 		if ahead > -14.0 and ahead < 55.0:
 			need_left = true
-	pilot.lateral = 1.75 if need_left else 5.25
+	pilot.lateral = 2.4 if need_left else 5.25 # pure pursuit cuts bends: stay off the centre line
 
 
 ## Distance to the nearest thing in the car's path, predicting moving objects
@@ -132,10 +132,10 @@ func _hazard_finder(runner: LevelRunner, pilot: RouteAutopilot) -> Callable:
 			if other != pilot.follow_target:
 				candidates.append(other)
 		for child in runner.get_children():
-			if child is AnimatableBody3D and not (child is TrafficCar):
+			if child is AnimatableBody3D: # a crossing pedestrian or obstacle
 				candidates.append(child)
 		for node in candidates:
-			var velocity: Vector3 = node.get_meta(&"velocity", Vector3.ZERO)
+			var velocity: Vector3 = node.car.linear_velocity if node is TrafficCar else node.get_meta(&"velocity", Vector3.ZERO)
 			for t in [0.0, 0.5, 1.0, 1.5, 2.0]:
 				var local: Vector3 = inverse * (node.global_position + velocity * t)
 				var forward: float = -local.z

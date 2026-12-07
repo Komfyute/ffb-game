@@ -10,38 +10,32 @@ const STEP := 1.0
 
 ## waypoints: Vector3 (x, height, z). radii: one per waypoint (ends ignored).
 ## Returns evenly spaced points (heights eased between waypoints).
-static func centreline(waypoints: Array[Vector3], radii: PackedFloat32Array, closed := false) -> PackedVector3Array:
+static func centreline(waypoints: Array[Vector3], radii: PackedFloat32Array) -> PackedVector3Array:
 	var count: int = waypoints.size()
 	# Plan view: straights and arcs as a list of 2D pieces.
 	var flat: Array[Vector2] = []
 	for w in waypoints:
 		flat.append(Vector2(w.x, w.z))
-	var pieces: Array = [] # Each: {"type": "line"/"arc", ...}
-	var corner_in: Array[Vector2] = []
-	var corner_out: Array[Vector2] = []
-	corner_in.resize(count)
-	corner_out.resize(count)
-	for i in count:
-		corner_in[i] = flat[i]
-		corner_out[i] = flat[i]
+	var corner_in: Array[Vector2] = flat.duplicate()
+	var corner_out: Array[Vector2] = flat.duplicate()
 	var arcs: Dictionary = {}
 	var wants_arc: Array[bool] = []
 	for i in count:
-		wants_arc.append(_wants_arc(flat, radii, i, closed))
+		wants_arc.append(_wants_arc(flat, radii, i))
 	for i in count:
 		if not wants_arc[i]:
 			continue
-		var prev: Vector2 = flat[(i - 1 + count) % count]
+		var prev: Vector2 = flat[i - 1]
 		var here: Vector2 = flat[i]
-		var next: Vector2 = flat[(i + 1) % count]
+		var next: Vector2 = flat[i + 1]
 		var a: Vector2 = (here - prev).normalized()
 		var b: Vector2 = (next - here).normalized()
 		var turn: float = a.angle_to(b)
 		var radius: float = radii[i]
 		var tangent_len: float = radius * tan(absf(turn) * 0.5)
 		# A neighbour that also curves gets half the straight between them.
-		var share_prev: float = 0.5 if wants_arc[(i - 1 + count) % count] else 1.0
-		var share_next: float = 0.5 if wants_arc[(i + 1) % count] else 1.0
+		var share_prev: float = 0.5 if wants_arc[i - 1] else 1.0
+		var share_next: float = 0.5 if wants_arc[i + 1] else 1.0
 		var max_len: float = minf(here.distance_to(prev) * share_prev, here.distance_to(next) * share_next)
 		if tangent_len > max_len:
 			push_warning("road_geometry: radius %.0f too large at waypoint %d (%s), clamped" % [radius, i, here])
@@ -61,9 +55,8 @@ static func centreline(waypoints: Array[Vector3], radii: PackedFloat32Array, clo
 	var anchor := PackedInt32Array()
 	anchor.resize(count)
 	anchor.fill(-1)
-	var last: int = count if closed else count - 1
-	for i in last:
-		var j: int = (i + 1) % count
+	for i in count - 1:
+		var j: int = i + 1
 		if anchor[i] < 0:
 			anchor[i] = plan.size()
 		_append_line(plan, corner_out[i], corner_in[j])
@@ -71,11 +64,8 @@ static func centreline(waypoints: Array[Vector3], radii: PackedFloat32Array, clo
 			var arc_start: int = plan.size()
 			_append_arc(plan, arcs[j])
 			anchor[j] = (arc_start + plan.size()) / 2
-	if not closed:
-		plan.append(flat[count - 1])
-		anchor[count - 1] = plan.size() - 1
-	elif plan.size() > 1 and plan[0].distance_to(plan[plan.size() - 1]) < STEP * 0.5:
-		plan.remove_at(plan.size() - 1)
+	plan.append(flat[count - 1])
+	anchor[count - 1] = plan.size() - 1
 
 	# Heights: eased between waypoints by distance along the road, so a climb is
 	# spread over the whole stretch between two waypoints, curves included.
@@ -85,19 +75,15 @@ static func centreline(waypoints: Array[Vector3], radii: PackedFloat32Array, clo
 		if k > 0:
 			total += plan[k].distance_to(plan[k - 1])
 		along.append(total)
-	var loop_length: float = total + (plan[0].distance_to(plan[plan.size() - 1]) if closed else 0.0)
 	var key_s := PackedFloat32Array()
 	var key_y := PackedFloat32Array()
 	for i in count:
 		key_s.append(along[anchor[i]])
 		key_y.append(waypoints[i].y)
-	if closed:
-		key_s.append(loop_length)
-		key_y.append(waypoints[0].y)
 	var out := PackedVector3Array()
 	for k in plan.size():
 		out.append(Vector3(plan[k].x, _eased(key_s, key_y, along[k]), plan[k].y))
-	return _resample(out, closed)
+	return _resample(out)
 
 
 ## Height at distance s: smoothstep between the surrounding keys, flat beyond the ends.
@@ -111,14 +97,13 @@ static func _eased(key_s: PackedFloat32Array, key_y: PackedFloat32Array, s: floa
 	return key_y[key_y.size() - 1]
 
 
-static func _wants_arc(flat: Array[Vector2], radii: PackedFloat32Array, i: int, closed: bool) -> bool:
-	var count: int = flat.size()
-	if not closed and (i == 0 or i == count - 1):
+static func _wants_arc(flat: Array[Vector2], radii: PackedFloat32Array, i: int) -> bool:
+	if i == 0 or i == flat.size() - 1:
 		return false
 	if i >= radii.size() or radii[i] <= 0.0:
 		return false
-	var a: Vector2 = (flat[i] - flat[(i - 1 + count) % count]).normalized()
-	var b: Vector2 = (flat[(i + 1) % count] - flat[i]).normalized()
+	var a: Vector2 = (flat[i] - flat[i - 1]).normalized()
+	var b: Vector2 = (flat[i + 1] - flat[i]).normalized()
 	return absf(a.angle_to(b)) >= 0.01
 
 
@@ -143,35 +128,26 @@ static func _append_arc(plan: PackedVector2Array, arc: Dictionary) -> void:
 
 
 ## Even spacing along the 3D polyline.
-static func _resample(points: PackedVector3Array, closed: bool) -> PackedVector3Array:
-	if points.size() < 2:
-		return points
+static func _resample(points: PackedVector3Array) -> PackedVector3Array:
 	var curve := Curve3D.new()
 	curve.bake_interval = STEP * 0.5
 	for p in points:
 		curve.add_point(p)
-	if closed:
-		curve.add_point(points[0])
 	var length: float = curve.get_baked_length()
 	var steps: int = maxi(1, roundi(length / STEP))
 	var out := PackedVector3Array()
-	var count: int = steps if closed else steps + 1
-	for k in count:
+	for k in steps + 1:
 		out.append(curve.sample_baked(length * k / steps))
 	return out
 
 
 ## Horizontal right-hand vector at each sample (perpendicular to travel).
-static func rights(points: PackedVector3Array, closed: bool) -> PackedVector3Array:
+static func rights(points: PackedVector3Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var n: int = points.size()
 	for i in n:
-		var a: Vector3 = points[(i - 1 + n) % n] if (closed or i > 0) else points[i]
-		var b: Vector3 = points[(i + 1) % n] if (closed or i < n - 1) else points[i]
-		var d: Vector3 = b - a
+		var d: Vector3 = points[mini(i + 1, n - 1)] - points[maxi(i - 1, 0)]
 		d.y = 0.0
-		if d.length_squared() < 1e-8:
-			d = Vector3.FORWARD
 		out.append(d.normalized().cross(Vector3.UP).normalized())
 	return out
 

@@ -148,7 +148,6 @@ func _tree(id: String, trunk_radius: float, lod_distance: float) -> Node3D:
 	# Terrain3D's instancer reads MeshInstance3D children in order as LODs.
 	var near := MeshInstance3D.new()
 	near.name = "LOD0"
-	near.mesh = mesh
 	near.visibility_range_end = lod_distance
 	near.visibility_range_end_margin = 10.0
 	near.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -156,7 +155,6 @@ func _tree(id: String, trunk_radius: float, lod_distance: float) -> Node3D:
 	root.add_child(near)
 	var far := MeshInstance3D.new()
 	far.name = "LOD1"
-	far.mesh = impostor
 	far.visibility_range_begin = lod_distance
 	far.visibility_range_begin_margin = 10.0
 	far.visibility_range_end = 500.0
@@ -231,7 +229,6 @@ func _grass_clump() -> Node3D:
 	root.name = "GrassClump"
 	var mi := MeshInstance3D.new()
 	mi.name = "LOD0"
-	mi.mesh = mesh
 	mi.visibility_range_end = 45.0
 	mi.visibility_range_end_margin = 10.0
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

@@ -1,16 +1,16 @@
 extends SceneTree
-## Run from the project folder: godot --headless -s res://tests/engine_air_tests.gd
-## Uses an explicitly configured Car, not a vehicle scene or torque resource.
+## The engine's intake manifold and torque (CarEngine) against an independent
+## reference, on an explicitly configured Car, not a vehicle scene.
+##   godot --headless --fixed-fps 60 -s res://tests/engine_air_tests.gd
 
-const ENGINE_SCRIPT := preload("res://scenes/car/engine.gd")
 const PA := 101325.0
 const RT := 287.05 * 298.0
 const GAMMA := 1.4
 const VOLUME := 0.003
 const DISPLACEMENT := 0.0024
-const VE := 0.9
+const VE := CarEngine.VOLUMETRIC_EFFICIENCY
 const BORE_AREA := PI * 0.06 * 0.06 / 4.0
-const DISCHARGE := 0.8
+const DISCHARGE := CarEngine.THROTTLE_DISCHARGE_COEFFICIENT
 
 var errors: Array[String] = []
 
@@ -25,19 +25,14 @@ func _new_engine() -> CarEngine:
 	car.engine_redline_rpm = 6500.0
 	car.engine_displacement_liters = 2.4
 	car.throttle_diameter_mm = 60.0
-	car.throttle_discharge_coefficient = DISCHARGE
 	car.intake_manifold_volume_liters = 3.0
-	car.volumetric_efficiency = VE
-	car.engine_friction_static = 12.0
-	car.engine_friction_linear = 0.02
-	car.engine_friction_quadratic = 0.00002
 	var curve := Curve.new()
 	curve.min_value = 0.0
 	curve.max_value = 400.0
 	curve.add_point(Vector2(0.0, 200.0))
 	curve.add_point(Vector2(1.0, 200.0))
 	car.engine_torque_curve = curve
-	var engine: CarEngine = ENGINE_SCRIPT.new(car)
+	var engine := CarEngine.new(car)
 	car.free()
 	return engine
 
@@ -113,17 +108,15 @@ func _test_transients() -> void:
 	engine.manifold_pressure = initial
 	engine.update_air(1.0, omega, 1.0 / 60.0)
 	var critical := pow(2.0 / (GAMMA + 1.0), GAMMA / (GAMMA - 1.0))
-	var just_below: float = engine._throttle_flow((critical - 0.00000001) * PA)
-	var just_above: float = engine._throttle_flow((critical + 0.00000001) * PA)
+	var just_below: float = engine._throttle_flow_scale() * engine._flow_function((critical - 0.00000001) * PA)
+	var just_above: float = engine._throttle_flow_scale() * engine._flow_function((critical + 0.00000001) * PA)
 	_check(absf(just_below - just_above) < 1.0e-10,
 		"throttle flow must be continuous at the choked-flow boundary")
 	var reference_4ms := _reference(initial, BORE_AREA, omega, 1.0 / 240.0)
 	var reference_10ms := _reference(initial, BORE_AREA, omega, 0.01)
 	var reference_100ms := _reference(initial, BORE_AREA, omega, 0.1)
-	var old_draw_rate := VE * DISPLACEMENT * omega / (4.0 * PI * VOLUME)
-	var old_4ms := initial + (reference_100ms - initial) * (1.0 - exp(-old_draw_rate / 240.0))
-	print("WOT reference: 4.167 ms %.1f kPa, 10 ms %.1f kPa, 100 ms %.1f kPa; old lag at 4.167 ms ~%.1f kPa" % [
-		reference_4ms / 1000.0, reference_10ms / 1000.0, reference_100ms / 1000.0, old_4ms / 1000.0])
+	print("WOT reference: 4.167 ms %.1f kPa, 10 ms %.1f kPa, 100 ms %.1f kPa" % [
+		reference_4ms / 1000.0, reference_10ms / 1000.0, reference_100ms / 1000.0])
 	_check(reference_4ms > initial + 20000.0, "WOT reference should fill rapidly")
 	for step in [1.0 / 240.0, 1.0 / 480.0, 1.0 / 960.0]:
 		engine.manifold_pressure = initial
@@ -218,19 +211,20 @@ func _test_substep_speed_and_torque() -> void:
 	_simulate(engine, fast, 0.4, 0.02, 0.001)
 	_near(engine.manifold_pressure, expected, 80.0, "changing rpm within a physics tick")
 
-	# WOT curve remains brake torque at atmospheric pressure; no air step occurs.
+	# WOT curve remains brake torque at atmospheric pressure (over a time too
+	# short for the manifold to change).
 	engine.manifold_pressure = PA
-	var torque: float = engine.torque(0.0, _omega(3000.0), 1.0)
+	var torque: float = engine.torque(1e-9, _omega(3000.0), 1.0)
 	_near(torque, 200.0, 0.01, "WOT torque curve meaning")
 	engine.manifold_pressure = 0.5 * PA
 	var w := _omega(3000.0)
-	var friction := 12.0 + 0.02 * w + 0.00002 * w * w
+	var friction := CarEngine.FRICTION_COEFFICIENTS.x + CarEngine.FRICTION_COEFFICIENTS.y * w + CarEngine.FRICTION_COEFFICIENTS.z * w * w
 	var pumping_loss := 0.5 * PA * DISPLACEMENT / (4.0 * PI)
-	_near(engine.torque(0.0, w, 1.0), (200.0 + friction) * 0.5 - friction - pumping_loss,
+	_near(engine.torque(1e-9, w, 1.0), (200.0 + friction) * 0.5 - friction - pumping_loss,
 		0.01, "partial-pressure torque calculation")
-	engine.torque(0.0, _omega(6500.0), 1.0)
+	engine.torque(1e-9, _omega(6500.0), 1.0)
 	_check(engine._limiter, "rev limiter must still engage")
-	engine.torque(0.0, _omega(3000.0), 0.0)
+	engine.torque(1e-9, _omega(3000.0), 0.0)
 	_check(engine.fuel_cut, "overrun fuel cut must still engage")
 
 
@@ -241,7 +235,7 @@ func _test_transient_torque() -> void:
 	engine.manifold_pressure = 0.4 * PA
 	engine.update_air(1.0, omega, 1.0 / 60.0)
 	var mean_pressure := _reference_mean(engine.manifold_pressure, BORE_AREA, omega, duration)
-	var friction := 12.0 + 0.02 * omega + 0.00002 * omega * omega
+	var friction := CarEngine.FRICTION_COEFFICIENTS.x + CarEngine.FRICTION_COEFFICIENTS.y * omega + CarEngine.FRICTION_COEFFICIENTS.z * omega * omega
 	var pumping_loss := (PA - mean_pressure) * DISPLACEMENT / (4.0 * PI)
 	var expected := (200.0 + friction) * mean_pressure / PA - friction - pumping_loss
 	var actual := engine.torque(duration, omega, 1.0)
@@ -272,30 +266,12 @@ func _test_large_steps() -> void:
 						previous_direction = direction
 
 
-func _benchmark() -> void:
-	var engine := _new_engine()
-	var w := _omega(3000.0)
-	engine.update_air(1.0, w, 1.0 / 60.0)
-	var start := Time.get_ticks_usec()
-	for i in 20000:
-		engine.torque(1.0 / 240.0, w, 1.0)
-	var elapsed := Time.get_ticks_usec() - start
-	print("20,000 steady torque/air substeps: %.2f ms (%.2f µs/substep)" % [elapsed / 1000.0, elapsed / 20000.0])
-	start = Time.get_ticks_usec()
-	for i in 5000:
-		engine.manifold_pressure = 0.4 * PA
-		engine.torque(1.0 / 240.0, w, 1.0)
-	elapsed = Time.get_ticks_usec() - start
-	print("5,000 rapid-fill torque/air substeps: %.2f ms (%.2f µs/substep)" % [elapsed / 1000.0, elapsed / 5000.0])
-
-
 func _run() -> void:
 	_test_transients()
 	_test_closed_and_stopped()
 	_test_substep_speed_and_torque()
 	_test_transient_torque()
 	_test_large_steps()
-	_benchmark()
 	if not errors.is_empty():
 		for error in errors:
 			printerr("FAIL: ", error)

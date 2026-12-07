@@ -9,27 +9,26 @@ extends Resource
 ## so a new car is a new set of spec values rather than hand-tuned constants.
 ##
 ## The geometry (wheelbase, track, mounts) comes from the car scene; the
-## presets share the one body model. `car_overrides` and `wheel_overrides` set
-## raw properties after the derivation, for anything the spec does not cover.
+## presets share the one body model.
 
 enum Drive { FWD, RWD, AWD }
 
-const DEFAULT_CAR_SCENE := "res://scenes/car/car.tscn"
+const CAR_SCENE := "res://scenes/car/car.tscn"
 const G := 9.81
+## Driver and fuel on top of the curb mass (kg).
+const PAYLOAD_KG := 75.0
+## Spring force left at full droop, as a share of the static corner load.
+const DROOP_PRELOAD_SHARE := 0.3
 
 @export var id: String = ""
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 ## Menu order (lowest first).
 @export var order: int = 0
-## Car scene to instantiate; empty = the default car.
-@export var car_scene: PackedScene
 @export var drive_layout: Drive = Drive.FWD
 
 @export_group("Body")
 @export var curb_mass_kg: float = 1350.0
-## Driver and fuel on top of the curb mass.
-@export var payload_kg: float = 75.0
 ## Share of the weight on the front axle with the payload aboard.
 @export_range(0.3, 0.7, 0.005) var front_weight_share: float = 0.6
 ## Centre of gravity above the ground (m).
@@ -55,8 +54,6 @@ const G := 9.81
 @export_range(0.3, 0.8, 0.01) var front_roll_share: float = 0.60
 ## Suspension travel above the static ride position, to full bump (m).
 @export var bump_travel_m: float = 0.085
-## Spring force left at full droop, as a share of the static corner load.
-@export_range(0.0, 0.8, 0.01) var droop_preload_share: float = 0.3
 @export var front_roll_center_m: float = 0.07
 @export var rear_roll_center_m: float = 0.11
 @export var front_unsprung_kg: float = 40.0
@@ -98,7 +95,6 @@ const G := 9.81
 @export var converter_torque_ratio: float = 1.95
 
 @export_group("Drivetrain")
-@export var front_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
 @export var rear_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
 @export var center_differential: Drivetrain.DiffType = Drivetrain.DiffType.OPEN
 ## Torque share to the front axle through the centre differential (AWD).
@@ -110,8 +106,6 @@ const G := 9.81
 @export var lsd_coast_ratio: float = 0.0
 
 @export_group("Brakes and Steering")
-## Traction control fitted and on by default (levels may switch it off).
-@export var traction_control: bool = true
 ## Deceleration the brakes can produce at full pedal on ideal grip (g); above
 ## the tyre grip, so a hard stop reaches the ABS.
 @export var brake_capacity_g: float = 1.35
@@ -122,25 +116,16 @@ const G := 9.81
 @export var turning_circle_m: float = 10.8
 @export_range(0.0, 0.95, 0.01) var power_steering_assist: float = 0.85
 
-@export_group("Raw overrides")
-## Set after the derivation: property name -> value.
-@export var car_overrides: Dictionary[String, Variant] = {}
-@export var wheel_overrides: Dictionary[String, Variant] = {}
-
 
 ## Spawns the car scene with this preset applied; the caller adds it to the tree.
 func instantiate_car() -> Car:
-	var scene: PackedScene = car_scene if car_scene != null else load(DEFAULT_CAR_SCENE)
-	var car := scene.instantiate() as Car
-	if car == null:
-		push_error("VehiclePreset %s: car scene root is not a Car" % id)
-		return null
+	var car := (load(CAR_SCENE) as PackedScene).instantiate() as Car
 	apply_to(car)
 	return car
 
 
 func total_mass() -> float:
-	return curb_mass_kg + payload_kg
+	return curb_mass_kg + PAYLOAD_KG
 
 
 ## Unloaded tyre radius (m) from the size code.
@@ -168,10 +153,6 @@ func peak_power() -> Vector2:
 
 ## Applies the spec to a car that is not in the scene tree yet.
 func apply_to(car: Car) -> void:
-	if car == null:
-		return
-	if car.is_inside_tree():
-		push_warning("VehiclePreset %s applied to a car already in the tree" % id)
 	var wheels: Array[Wheel] = []
 	for child in car.get_children():
 		if child is Wheel:
@@ -217,7 +198,7 @@ func apply_to(car: Car) -> void:
 		spring_rates.append(spring_rate)
 		var critical: float = 2.0 * sqrt(spring_rate * corner_sprung)
 		var corner_force: float = corner_sprung * G
-		var droop_force: float = corner_force * droop_preload_share
+		var droop_force: float = corner_force * DROOP_PRELOAD_SHARE
 		# Droop travel so the static force sits bump_travel_m below full bump.
 		var droop: float = (corner_force - droop_force) / spring_rate
 		for wheel in axle_wheels:
@@ -295,7 +276,6 @@ func apply_to(car: Car) -> void:
 		car.lockup_capacity = peak * 1.4
 
 	# Drivetrain.
-	car.front_differential = front_differential
 	car.rear_differential = rear_differential
 	car.center_differential = center_differential
 	car.center_front_split = center_front_split
@@ -307,7 +287,6 @@ func apply_to(car: Car) -> void:
 	# Brakes: torque for brake_capacity_g at the tyre radius.
 	car.max_brake_torque = brake_capacity_g * mass * G * radius
 	car.brake_front_bias = brake_front_bias
-	car.tcs_enabled = traction_control
 
 	# Steering: lock angle from the turning circle (outer front wheel on the
 	# kerb circle; the car steers both wheels by the same angle).
@@ -317,18 +296,13 @@ func apply_to(car: Car) -> void:
 	car.steering_ratio = steering_ratio
 	car.power_steering_assist = power_steering_assist
 
-	_set_all(car, car_overrides)
-	for wheel in wheels:
-		_set_all(wheel, wheel_overrides)
-
 
 ## One line for menus.
 func spec_text() -> String:
-	var layout: String = ["FWD", "RWD", "AWD"][drive_layout]
 	var power: Vector2 = peak_power()
 	var torque: Vector2 = peak_torque()
 	return "%s · %s kg · %.1f L %d PS / %d N·m · %d단 AT" % [
-		layout, _thousands(roundi(total_mass())), displacement_l,
+		Drive.keys()[drive_layout], _thousands(roundi(total_mass())), displacement_l,
 		roundi(power.x * 1.35962), roundi(torque.x), gear_ratios.size(),
 	]
 
@@ -347,21 +321,12 @@ func _build_curve() -> Curve:
 	for p in torque_curve:
 		top = maxf(top, p.y)
 	curve.max_value = top * 1.1
-	curve.min_value = 0.0
 	# Below the first point the torque falls toward zero at 0 rpm.
 	var first: Vector2 = torque_curve[0]
 	curve.add_point(Vector2(0.0, first.y * 0.6), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
 	for p in torque_curve:
 		curve.add_point(Vector2(clampf(p.x / redline_rpm, 0.0, 1.0), p.y), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
 	return curve
-
-
-func _set_all(target: Object, values: Dictionary) -> void:
-	for key in values:
-		if not (StringName(key) in target):
-			push_warning("VehiclePreset %s: %s has no property '%s'" % [id, target.get_class(), key])
-			continue
-		target.set(key, values[key])
 
 
 static func _thousands(value: int) -> String:

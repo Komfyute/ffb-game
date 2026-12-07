@@ -20,6 +20,8 @@ signal connected(port: String)
 signal disconnected(port: String)
 ## Gave up connecting after CONNECT_ATTEMPTS tries; `enabled` is now false.
 signal connect_failed
+## The motor guard cut a large force back (see MotorGuard).
+signal motor_protected
 
 const SYNC := 0xA5
 const STATE_SIZE := 7
@@ -29,6 +31,34 @@ const ARDUINO_VENDOR_IDS := ["2341", "2A03", "1A86", "10C4", "0403"]
 const RECONNECT_INTERVAL := 2.0
 ## Tries (RECONNECT_INTERVAL apart) before giving up and switching off.
 const CONNECT_ATTEMPTS := 3
+## Must match BAUD_RATE in the firmware.
+const BAUD_RATE := 1000000
+## gdserial's reader thread holds the port lock while it waits up to this
+## long for bytes, and every send_force() write waits for that lock: at 50 ms
+## a quiet port (no STATE frames, or the Arduino still booting) held the game
+## near 20 fps. The same value is the write timeout, so it stays above the
+## 1 ms USB frame.
+const TIMEOUT_MS := 2
+## Raw pedal readings fully pressed (MIN) and at rest (MAX). The throttle
+## sensor's travel crosses the top of the 10-bit ADC, so its low readings
+## count as 1024 more.
+const THROTTLE_RAW_MIN := 999
+const THROTTLE_RAW_MAX := 1100
+const BRAKE_RAW_MIN := 710
+const BRAKE_RAW_MAX := 800
+## ADC counts per degree of steering wheel rotation (an AS5600 read on
+## its analog OUT pin gives 1024 counts per sensor turn = 2.844 per degree;
+## multiply by the gear ratio if the sensor turns faster than the wheel).
+const COUNTS_PER_DEGREE := 2.844
+## End stop at both ends of steering_range_degrees (the wheel has no
+## mechanical stop). Over this many degrees before an end, force that pushes
+## the wheel further out fades away, so at the end the motor never pushes
+## outward. The fade keeps the motor from switching on and off at the end.
+const END_STOP_FADE_DEGREES := 15.0
+## Past an end the motor pushes the wheel back in, rising to full output this
+## many degrees past it. This force comes first: it does not depend on `gain`
+## and the road cannot push against it.
+const END_STOP_FULL_FORCE_DEGREES := 20.0
 
 ## Serial port such as "COM3". Empty: use the first port that looks like an
 ## Arduino (USB vendor IDs of Arduino, CH340, CP210x and FTDI chips).
@@ -38,45 +68,19 @@ const CONNECT_ATTEMPTS := 3
 ## itself off again (connect_failed), so a missing wheel costs nothing.
 @export var enabled: bool = true:
 	set = set_enabled
-## Must match BAUD_RATE in the firmware.
-@export var baud_rate: int = 1000000
-## gdserial's reader thread holds the port lock while it waits up to this
-## long for bytes, and every send_force() write waits for that lock: at 50 ms
-## a quiet port (no STATE frames, or the Arduino still booting) held the game
-## near 20 fps. The same value is the write timeout, so it stays above the
-## 1 ms USB frame.
-@export_range(1, 50, 1) var timeout_ms: int = 2
 
 @export_category("Calibration")
-## ADC counts per degree of steering wheel rotation (an AS5600 read on
-## its analog OUT pin gives 1024 counts per sensor turn = 2.844 per degree;
-## multiply by the gear ratio if the sensor turns faster than the wheel).
-@export var counts_per_degree: float = 2.844
 ## Steering ADC reading at the straight-ahead position at startup.
 @export_range(0, 1023, 1) var steering_raw_center: int = 330
-## Lock-to-lock rotation of the steering wheel in degrees.
-@export_range(90.0, 1440.0, 10.0) var steering_range_degrees: float = 450
-@export var invert_steering: bool = false
-## Raw ADC values (0..1023) of the pedals at rest and fully pressed.
-@export var throttle_raw_min: int = 999
-@export var throttle_raw_max: int = 1100
-@export var brake_raw_min: int = 710
-@export var brake_raw_max: int = 800
+## Lock-to-lock rotation of the steering wheel in degrees. The car being
+## driven sets it to its own lock-to-lock (about three turns for a road car).
+@export_range(90.0, 1440.0, 10.0) var steering_range_degrees: float = 1080.0
 
 @export_category("Force Feedback")
 ## Steering-wheel torque (N*m) that maps to full motor output.
 @export_range(0.5, 30.0, 0.5) var full_scale_torque: float = 8.0
 @export_range(0.0, 2.0, 0.05) var gain: float = 1.0
 @export var invert_force: bool = false
-## End stop at both ends of steering_range_degrees (the wheel has no
-## mechanical stop). Over this many degrees before an end, force that pushes
-## the wheel further out fades away, so at the end the motor never pushes
-## outward. The fade keeps the motor from switching on and off at the end.
-@export_range(0.0, 90.0, 1.0) var end_stop_fade_degrees: float = 15.0
-## Past an end the motor pushes the wheel back in, rising to full output this
-## many degrees past it. This force comes first: it does not depend on `gain`
-## and the road cannot push against it.
-@export_range(1.0, 90.0, 1.0) var end_stop_full_force_degrees: float = 20.0
 
 ## Latest inputs. steering: -1 (full right) .. +1 (full left), the same sign
 ## as Input.get_axis("steer_right", "steer_left").
@@ -87,8 +91,12 @@ var steering: float = 0.0
 var handwheel_degrees: float = 0.0
 var throttle: float = 0.0
 var brake: float = 0.0
+## Steering wheel speed (deg/s, positive = turning left), smoothed.
+var handwheel_speed: float = 0.0
 ## Last motor command sent, -32767..32767.
 var force_command: int = 0
+## Limits large and lasting motor output; its settings are the player's.
+var guard := MotorGuard.new()
 
 ## Reports received per second, for the HUD.
 var frames_per_second: int = 0
@@ -103,8 +111,8 @@ var _last_frame_msec: int = 0
 var _rx := PackedByteArray()
 var _has_state: bool = false
 var _last_steering_raw: int = 0
+var _speed_from_degrees: float = 0.0
 var _steering_counts: int = 0
-var _steering_center: int = 0
 var _frame_count: int = 0
 var _count_start_msec: int = 0
 
@@ -149,7 +157,6 @@ func calibrate_center() -> bool:
 		return false
 	steering_raw_center = _last_steering_raw
 	_steering_counts = 0
-	_steering_center = 0
 	steering = 0.0
 	handwheel_degrees = 0.0
 	return true
@@ -191,11 +198,6 @@ func set_enabled(on: bool) -> void:
 		_close()
 
 
-## True while switched on but not connected yet (still trying).
-func is_connecting() -> bool:
-	return enabled and not is_link_open()
-
-
 ## Connection tries left before giving up.
 func attempts_left() -> int:
 	return _attempts_left
@@ -210,12 +212,24 @@ func _close() -> void:
 
 
 ## Sends a steering-wheel torque (N*m, positive = clockwise) to the motor,
-## after the end stop (see end_stop()).
+## after the end stop (see end_stop()) and the motor guard.
 func send_force(torque: float) -> void:
-	var output: float = gain * torque / full_scale_torque
+	send_output(gain * torque / full_scale_torque)
+
+
+## Sends a motor output (1 = full, positive = clockwise), after the end stop
+## and, unless `guarded` is off (the motor self-tests), the motor guard. Call
+## it once per physics tick.
+func send_output(output: float, guarded: bool = true) -> void:
 	# A wheel angle that is no longer being reported says nothing about the end.
 	if is_receiving():
 		output = end_stop(output, handwheel_degrees)
+	if guarded:
+		var was_protecting: bool = guard.protecting
+		# Clockwise output turns the wheel right, toward negative degrees.
+		output = guard.filter(output, -signf(output) * handwheel_speed, get_physics_process_delta_time())
+		if guard.protecting and not was_protecting:
+			motor_protected.emit()
 	_send_command(roundi((-1.0 if invert_force else 1.0) * clampf(output, -1.0, 1.0) * 32767.0))
 
 
@@ -235,9 +249,9 @@ func end_stop(output: float, degrees: float) -> float:
 	# output that pushes back to the centre has the sign of `degrees`.
 	var inward: float = signf(degrees)
 	if output * inward < 0.0:
-		output *= clampf(margin / maxf(end_stop_fade_degrees, 0.001), 0.0, 1.0)
+		output *= clampf(margin / END_STOP_FADE_DEGREES, 0.0, 1.0)
 	if margin < 0.0:
-		output += inward * -margin / maxf(end_stop_full_force_degrees, 0.001)
+		output += inward * -margin / END_STOP_FULL_FORCE_DEGREES
 	return output
 
 
@@ -245,8 +259,10 @@ func _send_command(command: int) -> void:
 	force_command = command
 	if not is_link_open():
 		return
+	var frame := PackedByteArray([SYNC, 0, 0])
+	frame.encode_s16(1, command)
 	var start: int = Time.get_ticks_usec()
-	_manager.write(_open_port, encode_force(force_command))
+	_manager.write(_open_port, frame)
 	write_ms = (Time.get_ticks_usec() - start) / 1000.0
 
 
@@ -264,6 +280,8 @@ func _physics_process(delta: float) -> void:
 					connect_failed.emit()
 		return
 	_manager.poll_events()
+	handwheel_speed = lerpf(handwheel_speed, (handwheel_degrees - _speed_from_degrees) / delta, 0.4)
+	_speed_from_degrees = handwheel_degrees
 	var now: int = Time.get_ticks_msec()
 	if now - _count_start_msec >= 1000:
 		frames_per_second = roundi(_frame_count * 1000.0 / (now - _count_start_msec))
@@ -278,12 +296,11 @@ func _try_open() -> bool:
 	# Only open a port that is there: opening a missing one logs an error.
 	if name == "" or not _port_names(ports).has(name):
 		return false
-	if _manager.open(name, baud_rate, timeout_ms, GdSerialManager.MODE_RAW):
+	if _manager.open(name, BAUD_RATE, TIMEOUT_MS,GdSerialManager.MODE_RAW):
 		_open_port = name
 		_attempts_left = CONNECT_ATTEMPTS # tries again if it is unplugged later
 		_rx.clear()
 		_has_state = false
-		_steering_center = 0
 		_frame_count = 0
 		_count_start_msec = Time.get_ticks_msec()
 		connected.emit(name)
@@ -312,6 +329,7 @@ func _on_port_lost(lost_port: String) -> void:
 		_has_state = false
 		steering = 0.0
 		handwheel_degrees = 0.0
+		handwheel_speed = 0.0
 		throttle = 0.0
 		brake = 0.0
 		frames_per_second = 0
@@ -320,7 +338,7 @@ func _on_port_lost(lost_port: String) -> void:
 
 ## Takes received bytes in any chunking and applies every complete report.
 ## Sync bytes inside a complete report are data, not frame boundaries.
-func feed(data: PackedByteArray) -> int:
+func feed(data: PackedByteArray) -> void:
 	_rx.append_array(data)
 	var size: int = _rx.size()
 	var start: int = 0
@@ -338,20 +356,18 @@ func feed(data: PackedByteArray) -> int:
 	if frames > 0:
 		_last_frame_msec = Time.get_ticks_msec()
 		_frame_count += frames
-	return frames
 
 
 ## Converts steering counts and pedal ADC readings into normalized inputs.
 func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> void:
 	if throttle_raw < 512:
 		throttle_raw += 1024
-	var direction: float = 1.0 if invert_steering else -1.0
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
-	handwheel_degrees = direction * steering_counts / maxf(counts_per_degree, 0.001)
+	handwheel_degrees = -steering_counts / COUNTS_PER_DEGREE
 	steering = clampf(handwheel_degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
 	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
-	throttle = 1.0 - _pedal(throttle_raw, throttle_raw_min, throttle_raw_max)
-	brake = 1.0 - _pedal(brake_raw, brake_raw_min, brake_raw_max)
+	throttle = 1.0 - _pedal(throttle_raw, THROTTLE_RAW_MIN, THROTTLE_RAW_MAX)
+	brake = 1.0 - _pedal(brake_raw, BRAKE_RAW_MIN, BRAKE_RAW_MAX)
 
 
 func _read_state(start: int) -> void:
@@ -367,16 +383,8 @@ func _read_state(start: int) -> void:
 			change += STEERING_ADC_RANGE
 		_steering_counts += change
 	_last_steering_raw = raw
-	apply_state(_steering_counts - _steering_center, _rx.decode_u16(start + 3), _rx.decode_u16(start + 5))
+	apply_state(_steering_counts,_rx.decode_u16(start + 3), _rx.decode_u16(start + 5))
 
 
 func _pedal(raw: int, low: int, high: int) -> float:
-	if high == low:
-		return 0.0
 	return clampf(float(raw - low) / float(high - low), 0.0, 1.0)
-
-
-static func encode_force(command: int) -> PackedByteArray:
-	var frame := PackedByteArray([SYNC, 0, 0])
-	frame.encode_s16(1, clampi(command, -32767, 32767))
-	return frame

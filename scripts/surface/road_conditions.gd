@@ -11,11 +11,10 @@ extends Resource
 ## so one map gives puddles in the rain and black ice on a cold morning.
 ## Missing keys fall back to `parent`, so a condition only lists what changes.
 
-enum Weather { CLEAR, OVERCAST, RAIN, SNOW }
+enum Weather { CLEAR, RAIN, SNOW }
 
 @export var id: String = "dry"
 @export var display_name: String = "맑음 · 마른 노면"
-@export_multiline var description: String = ""
 ## Ground material key -> profile.
 @export var surfaces: Dictionary[String, SurfaceProfile] = {}
 ## Map hazard-spot tag -> profile. A spot with no entry stays inactive.
@@ -42,40 +41,35 @@ enum Weather { CLEAR, OVERCAST, RAIN, SNOW }
 @export_range(0.0, 1.5, 0.01) var sun_energy: float = 1.0
 @export var sky_top_color: Color = Color(0.36, 0.52, 0.78)
 @export var sky_horizon_color: Color = Color(0.68, 0.74, 0.82)
-@export_group("")
 
 
-## Profile for a ground material key, following the parent chain.
+## Ground material key -> profile, as resolved through the parent chain
+## (wheels ask every tick).
+var _resolved: Dictionary[StringName, SurfaceProfile] = {}
+
+
+## Profile for a ground material key: this condition's, else the parent
+## chain's, else the first fallback_surface in the chain.
 func surface_for(key: StringName) -> SurfaceProfile:
-	var node: RoadConditions = self
-	var depth: int = 0
-	while node != null and depth < 16:
-		var found: SurfaceProfile = node.surfaces.get(String(key))
-		if found != null:
-			return found
-		node = node.parent
-		depth += 1
-	return _fallback()
+	if not _resolved.has(key):
+		var found: SurfaceProfile = null
+		var fallback: SurfaceProfile = null
+		var node: RoadConditions = self
+		while node != null:
+			if found == null:
+				found = node.surfaces.get(String(key))
+			if fallback == null:
+				fallback = node.fallback_surface
+			node = node.parent
+		_resolved[key] = found if found != null else fallback
+	return _resolved[key]
 
 
 ## Profile for a hazard-spot tag, following the parent chain; null = inactive.
 func spot_surface(tag: StringName) -> SurfaceProfile:
 	var node: RoadConditions = self
-	var depth: int = 0
-	while node != null and depth < 16:
+	while node != null:
 		if node.spot_surfaces.has(String(tag)):
 			return node.spot_surfaces[String(tag)]
 		node = node.parent
-		depth += 1
-	return null
-
-
-func _fallback() -> SurfaceProfile:
-	var node: RoadConditions = self
-	var depth: int = 0
-	while node != null and depth < 16:
-		if node.fallback_surface != null:
-			return node.fallback_surface
-		node = node.parent
-		depth += 1
 	return null

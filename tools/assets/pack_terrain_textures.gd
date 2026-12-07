@@ -3,9 +3,9 @@ extends SceneTree
 ## <name>_albedo_height.png (RGB albedo, A height) and
 ## <name>_normal_rough.png (RGB OpenGL normal, A roughness), all one size.
 ##   godot --headless -s res://tools/assets/pack_terrain_textures.gd
+##   ... pack_terrain_textures.gd -- asphalt sidewalk   (only those)
 ## Each world picks its own Terrain3D texture ids (see TerrainSurfaces.keys
 ## in the world scene).
-##   ... pack_terrain_textures.gd -- asphalt sidewalk   (only those)
 
 const SIZE := 1024
 const OUT := "res://assets/textures/terrain"
@@ -20,7 +20,6 @@ const SOURCES := [
 	["sidewalk", "res://assets/textures/sidewalk"],
 	["concrete", "res://assets/textures/concrete"],
 ]
-## Pack only these names when given on the command line (after --).
 
 
 func _initialize() -> void:

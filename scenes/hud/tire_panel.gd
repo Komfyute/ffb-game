@@ -7,15 +7,7 @@ const CIRCLE_RADIUS := 34.0
 
 @export var hud: DrivingHud
 @export var font: Font
-
-var _panel := StyleBoxFlat.new()
-
-
-func _ready() -> void:
-	if font == null:
-		font = ThemeDB.fallback_font
-	_panel.bg_color = DrivingHud.PANEL
-	_panel.set_corner_radius_all(6)
+@export var panel: StyleBox
 
 
 func _process(_delta: float) -> void:
@@ -24,20 +16,18 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if hud == null or hud.car == null:
-		return
 	var car: Car = hud.car
 	# get_wheels() is front axle first, left before right: the cells' order.
 	var wheels: Array[Wheel] = car.get_wheels()
 	var cell_size := Vector2((size.x - 8.0) * 0.5, (size.y - 8.0) * 0.5)
-	var static_load: float = car.mass * DrivingHud.G / maxf(wheels.size(), 1)
+	var static_load: float = car.mass * DrivingHud.G / wheels.size()
 	for i in wheels.size():
 		var origin := Vector2((i & 1) * (cell_size.x + 8.0), (i >> 1) * (cell_size.y + 8.0))
 		_draw_cell(Rect2(origin, cell_size), wheels[i], car, i, static_load)
 
 
 func _draw_cell(cell: Rect2, wheel: Wheel, car: Car, index: int, static_load: float) -> void:
-	draw_style_box(_panel, cell)
+	draw_style_box(panel, cell)
 	draw_string(font, cell.position + Vector2(10.0, 20.0), wheel.name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, DrivingHud.TEXT)
 
 	var load: float = wheel.current_normal_load
@@ -67,7 +57,6 @@ func _draw_cell(cell: Rect2, wheel: Wheel, car: Car, index: int, static_load: fl
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(load / (2.0 * static_load), 0.0, 1.0), bar.size.y)), DrivingHud.BLUE)
 	draw_line(bar.position + Vector2(bar.size.x * 0.5, -3.0), bar.position + Vector2(bar.size.x * 0.5, bar.size.y + 3.0), DrivingHud.DIM, 1.0)
 
-	var brake: float = car.brake_torques[index] if index < car.brake_torques.size() else 0.0
 	var abs_on: bool = (car.abs_active >> index) & 1 == 1
 	var lines := [
 		["Fz", "%5d N" % roundi(load)],
@@ -76,7 +65,7 @@ func _draw_cell(cell: Rect2, wheel: Wheel, car: Car, index: int, static_load: fl
 		["Fx", "%+6d N" % roundi(wheel.current_longitudinal_force)],
 		["Fy", "%+6d N" % roundi(wheel.current_lateral_force)],
 		["v", "%5.1f km/h" % (wheel.angular_speed * wheel.radius * 3.6)],
-		["brk", "%5d Nm" % roundi(brake)],
+		["brk", "%5d Nm" % roundi(car.brake_torques[index])],
 		["sus", "%4d mm" % roundi(wheel.compression * 1000.0)],
 	]
 	var text_x: float = cell.position.x + 100.0

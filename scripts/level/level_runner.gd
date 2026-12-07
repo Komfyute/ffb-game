@@ -7,8 +7,8 @@ extends Node3D
 ## so restarting the level rebuilds everything.
 ##
 ## Collisions are classified by node metadata: anything with "surface" metadata
-## is ground; otherwise the "kind" metadata ("traffic", "obstacle", "cone",
-## "barrier") says what was hit, and anything else counts as a wall.
+## is ground; otherwise the KIND_META metadata ("traffic", "obstacle",
+## "pedestrian", "cone") says what was hit, and anything else counts as a wall.
 
 signal stage_started(index: int, stage: LevelStage)
 ## A popup for the HUD; kind is "info", "warning" or "danger".
@@ -44,9 +44,8 @@ var score: int = 0
 var stars: int = 0
 
 var _traffic: Dictionary[StringName, TrafficCar] = {}
-var _obstacles: Dictionary[StringName, Node3D] = {}
-var _props_root: Node3D
-var _prepared: bool = false
+## Parent of everything the level places (props, gate arches, stop lines).
+var props: Node3D
 
 
 ## Call before adding the runner to the tree. `source` is deep-copied so each
@@ -58,51 +57,32 @@ func setup(source: Level, target_car: Car, target_world: Node) -> void:
 	name = "LevelRunner"
 
 
+## Finds the route and builds the props.
 func _ready() -> void:
-	prepare()
-
-
-## Finds the route and builds the props. Idempotent; tests call it directly.
-func prepare() -> void:
-	if _prepared or level == null:
-		return
-	_prepared = true
-	var path: Path3D = find_route(level.route)
-	route = RouteTracker.new(path)
-	_props_root = Node3D.new()
-	_props_root.name = "Props"
-	add_child(_props_root)
+	route = RouteTracker.new(RouteTracker.find_path(world, level.route))
+	props = Node3D.new()
+	props.name = "Props"
+	add_child(props)
 	for prop in level.props:
 		if prop != null:
-			prop.build(self, _props_root)
-	if car != null:
-		car.contact_monitor = true
-		car.max_contacts_reported = maxi(car.max_contacts_reported, 8)
-		if not car.body_entered.is_connected(_on_body_entered):
-			car.body_entered.connect(_on_body_entered)
+			prop.build(self, props)
+	car.contact_monitor = true
+	car.max_contacts_reported = maxi(car.max_contacts_reported, 8)
+	car.body_entered.connect(_on_body_entered)
 
 
 ## Starts the attempt (after the briefing).
 func begin() -> void:
-	prepare()
-	elapsed = 0.0
-	metrics.reset()
-	if route != null and route.is_valid() and car != null:
-		route.begin(car.global_position, level.spawn_s)
+	route.begin(car.global_position, level.spawn_s)
 	for traffic_car in _traffic.values():
 		traffic_car.active = true
+	state = State.RUNNING
 	if level.time_trial:
 		# From the grid behind the line, the lap runs from the next line crossing
 		# (or this one, when starting on it) to the one after it.
 		finish_s = (ceilf(route.s / route.length - 0.001) + 1.0) * route.length
-	if level.is_free_drive() or level.time_trial:
-		state = State.RUNNING
-		return
-	for rule in level.rules:
-		if rule != null:
-			rule.start(self)
-	state = State.RUNNING
-	_start_stage(0)
+	elif not level.stages.is_empty():
+		_start_stage(0)
 
 
 func _physics_process(delta: float) -> void:
@@ -111,12 +91,11 @@ func _physics_process(delta: float) -> void:
 
 ## One tick. Public so headless tests can drive it without a physics loop.
 func advance(delta: float) -> void:
-	if state != State.RUNNING or car == null:
+	if state != State.RUNNING:
 		return
 	elapsed += delta
 	stage_elapsed += delta
-	if route != null and route.is_valid():
-		route.update(car.global_position)
+	route.update(car.global_position)
 	metrics.update(car, delta)
 	if level.time_trial:
 		if car_s() >= finish_s:
@@ -124,9 +103,7 @@ func advance(delta: float) -> void:
 		return
 	if level.is_free_drive():
 		return
-	var stage: LevelStage = current_stage()
-	if stage == null:
-		return
+	var stage: LevelStage = level.stages[stage_index]
 	for event in stage.events:
 		if event != null and event.should_fire(self):
 			event.fired = true
@@ -137,9 +114,6 @@ func advance(delta: float) -> void:
 	for rule in stage.rules:
 		if _check_rule(rule, delta):
 			return
-	if stage.objective == null:
-		_next_stage()
-		return
 	match stage.objective.update(self, delta):
 		LevelObjective.Status.DONE:
 			_next_stage()
@@ -160,14 +134,8 @@ func _check_rule(rule: LevelRule, delta: float) -> bool:
 func _start_stage(index: int) -> void:
 	stage_index = index
 	stage_elapsed = 0.0
-	var stage: LevelStage = current_stage()
-	if stage == null:
-		return
-	for rule in stage.rules:
-		if rule != null:
-			rule.start(self)
-	if stage.objective != null:
-		stage.objective.start(self)
+	var stage: LevelStage = level.stages[index]
+	stage.objective.start(self)
 	stage_started.emit(index, stage)
 
 
@@ -195,10 +163,7 @@ func _finish(passed: bool, reason: String) -> void:
 func _compute_score() -> int:
 	var points: float = metrics.penalty_points(level.penalize_harsh_inputs)
 	for stage in level.stages:
-		if stage == null:
-			continue
-		if stage.objective != null:
-			points += stage.objective.penalty_points()
+		points += stage.objective.penalty_points()
 		for rule in stage.rules:
 			if rule != null:
 				points += rule.penalty_points()
@@ -210,38 +175,32 @@ func _compute_score() -> int:
 
 func _compute_stars() -> int:
 	var result: int = 1
-	if score >= level.star2_score:
+	if score >= Level.STAR2_SCORE:
 		result = 2
-	if score >= level.star3_score and (level.star3_time <= 0.0 or elapsed <= level.star3_time):
+	if score >= Level.STAR3_SCORE and (level.star3_time <= 0.0 or elapsed <= level.star3_time):
 		result = 3
 	return result
 
 
 # --- Queries used by objectives, rules and events ---------------------------
 
-func current_stage() -> LevelStage:
-	if level == null or stage_index < 0 or stage_index >= level.stages.size():
-		return null
-	return level.stages[stage_index]
-
-
 ## Car distance along the level route (m).
 func car_s() -> float:
-	return route.s if route != null else 0.0
+	return route.s
 
 
 ## Car offset right of the route centreline (m).
 func car_lateral() -> float:
-	return route.lateral if route != null else 0.0
+	return route.lateral
 
 
 func speed_kmh() -> float:
-	return car.linear_velocity.length() * 3.6 if car != null else 0.0
+	return car.linear_velocity.length() * 3.6
 
 
 ## Signed speed along the car's nose (km/h).
 func forward_kmh() -> float:
-	return car.get_forward_speed() * 3.6 if car != null else 0.0
+	return car.get_forward_speed() * 3.6
 
 
 func is_running() -> bool:
@@ -252,39 +211,17 @@ func is_finished() -> bool:
 	return state == State.PASSED or state == State.FAILED
 
 
-func props_root() -> Node3D:
-	return _props_root
-
-
-## World Path3D by node name; empty name or no match = the first Path3D found.
+## A route by node name; empty = the level route.
 func find_route(route_name: StringName) -> Path3D:
-	if world == null:
-		return null
-	if route_name != &"":
-		var named: Node = world.find_child(String(route_name), true, false)
-		if named is Path3D:
-			return named
-		push_warning("LevelRunner: route '%s' not found, using the first Path3D" % route_name)
-	return _first_path(world)
+	return route.path if route_name == &"" else RouteTracker.find_path(world, route_name)
 
 
-func _first_path(node: Node) -> Path3D:
-	if node is Path3D:
-		return node
-	for child in node.get_children():
-		var found: Path3D = _first_path(child)
-		if found != null:
-			return found
-	return null
+## Frame on the level route.
+func route_frame(at_s: float, lateral: float = 0.0) -> Transform3D:
+	return RouteTracker.frame_at(route.path, at_s, lateral)
 
 
-## Frame on a route (the level route when route_name is empty).
-func route_frame(at_s: float, lateral: float = 0.0, route_name: StringName = &"") -> Transform3D:
-	var path: Path3D = route.path if route_name == &"" and route != null else find_route(route_name)
-	return RouteTracker.frame_at(path, at_s, lateral)
-
-
-# --- Traffic and obstacles ---------------------------------------------------
+# --- Traffic -----------------------------------------------------------------
 
 func add_traffic(traffic_name: StringName, traffic_car: TrafficCar) -> void:
 	if _traffic.has(traffic_name):
@@ -307,34 +244,21 @@ func all_traffic() -> Array[TrafficCar]:
 	return list
 
 
-func add_obstacle(obstacle_name: StringName, node: Node3D) -> void:
-	if _obstacles.has(obstacle_name):
-		_obstacles[obstacle_name].queue_free()
-	node.name = String(obstacle_name)
-	_obstacles[obstacle_name] = node
-	add_child(node)
-
-
-func say(text: String, kind: String = "info", seconds: float = 3.0) -> void:
+func say(text: String, kind: String, seconds: float) -> void:
 	message.emit(text, kind, seconds)
 
 
 # --- Collisions --------------------------------------------------------------
 
 func _on_body_entered(body: Node) -> void:
-	if state != State.RUNNING or body == null:
+	if state != State.RUNNING or body.has_meta(SurfaceResolver.SURFACE_META):
 		return
-	if body.has_meta(SurfaceResolver.SURFACE_META):
+	var kind: String = body.get_meta(KIND_META, "wall")
+	if kind == "cone":
+		if not body.has_meta(&"hit"):
+			body.set_meta(&"hit", true)
+			metrics.cone_hits += 1
 		return
-	var kind: String = str(body.get_meta(KIND_META, "wall"))
-	match kind:
-		"cone":
-			if not body.has_meta(&"hit"):
-				body.set_meta(&"hit", true)
-				metrics.cone_hits += 1
-			return
-		"ground":
-			return
 	var relative: float = car.linear_velocity.length()
 	if body is RigidBody3D or body is AnimatableBody3D:
 		var other_velocity: Vector3 = (
@@ -381,16 +305,13 @@ func on_collision(kind: String, relative_speed: float) -> void:
 
 ## Share of the timed lap driven, 0..1 (time trial).
 func lap_progress() -> float:
-	if route == null or route.length <= 0.0:
-		return 0.0
 	return clampf(1.0 - (finish_s - car_s()) / route.length, 0.0, 1.0)
 
 
 func progress_text() -> String:
-	var stage: LevelStage = current_stage()
-	if stage == null or stage.objective == null:
+	if stage_index < 0:
 		return ""
-	return stage.objective.progress_text(self)
+	return level.stages[stage_index].objective.progress_text(self)
 
 
 func result_lines() -> PackedStringArray:
@@ -398,10 +319,7 @@ func result_lines() -> PackedStringArray:
 	lines.append("시간          %.1f초" % elapsed)
 	lines.append("점수          %d / 100" % score)
 	for stage in level.stages:
-		if stage == null:
-			continue
-		if stage.objective != null:
-			lines.append_array(stage.objective.result_lines(self))
+		lines.append_array(stage.objective.result_lines(self))
 		for rule in stage.rules:
 			if rule != null:
 				lines.append_array(rule.result_lines(self))

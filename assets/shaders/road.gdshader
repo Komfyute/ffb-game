@@ -117,7 +117,7 @@ void fragment() {
 		float off = abs(UV2.x - (COLOR.r - 0.5) * 20.0);
 		// Two wheel tracks 1.6 m apart, smeared wider where the cars slide.
 		tracks = smoothstep(1.6, 0.3, abs(off - 0.8)) * COLOR.g;
-		tracks *= 0.55 + 0.45 * vnoise(world_pos.xz * vec2(0.4, 0.4));
+		tracks *= 0.55 + 0.45 * vnoise(world_pos.xz * 0.4);
 	} else if (lane) {
 		tracks = smoothstep(0.12, 0.02, abs(across - 0.27)) + smoothstep(0.12, 0.02, abs(across - 0.73));
 		tracks *= 0.6 + 0.4 * vnoise(world_pos.xz * 0.3);

@@ -12,7 +12,6 @@
 script = ExtResource("2_dkku3")
 id = "wet"
 display_name = "비 · 젖은 노면"
-description = "비가 내려 노면이 젖었습니다. 곳곳에 물웅덩이가 있고, 고속에서는 수막현상이 생깁니다."
 surfaces = Dictionary[String, ExtResource("3_s7kun")]({
 "asphalt": ExtResource("5_kacsq"),
 "concrete": ExtResource("5_kacsq"),
@@ -23,7 +22,7 @@ spot_surfaces = Dictionary[String, ExtResource("3_s7kun")]({
 "puddle": ExtResource("4_oc4aq")
 })
 parent = ExtResource("1_mw06s")
-weather = 2
+weather = 1
 wetness = 0.9
 fog_density = 0.004
 precipitation_rate = 7000.0

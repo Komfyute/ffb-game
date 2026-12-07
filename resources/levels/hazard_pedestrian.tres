@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="5_y4ygu"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="6_s8xlm"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="7_mocmj"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="8_vq005"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_he2cr"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_qaw5u"]
@@ -72,6 +73,9 @@ board_color = Color(0.95, 0.85, 0.2, 1)
 [sub_resource type="Resource" id="Resource_mccug"]
 script = ExtResource("7_mocmj")
 
+[sub_resource type="Resource" id="Resource_mccug_line"]
+script = ExtResource("91_line")
+
 [sub_resource type="Resource" id="Resource_1j3qr"]
 script = ExtResource("11_m4y8w")
 target_s = 250.0
@@ -90,7 +94,6 @@ rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_853fk")])
 
 [sub_resource type="Resource" id="Resource_me6xi"]
 script = ExtResource("13_qgldb")
-obstacle_name = &"child"
 obstacle_s = 345.0
 from_lateral = 5.8
 to_lateral = -1.5
@@ -148,5 +151,5 @@ route = &"route_avenue"
 spawn_s = 10.0
 props = Array[ExtResource("2_wfe26")]([SubResource("Resource_a3ejp"), SubResource("Resource_aaenb"), SubResource("Resource_uciqw"), SubResource("Resource_yqee5"), SubResource("Resource_wxaen"), SubResource("Resource_tb44j"), SubResource("Resource_q4jt7")])
 stages = Array[ExtResource("9_he2cr")]([SubResource("Resource_jyacu"), SubResource("Resource_io6u1"), SubResource("Resource_5uxsa")])
-rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_mccug")])
+rules = Array[ExtResource("6_s8xlm")]([SubResource("Resource_mccug"), SubResource("Resource_mccug_line")])
 penalize_harsh_inputs = false

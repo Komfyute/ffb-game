@@ -7,12 +7,13 @@ extends StaticBody3D
 ## The world builder fills these for what it places; props painted later in
 ## the editor have no collision unless added here.
 
+const CYLINDER_HEIGHT := 4.0
+
 ## Upright cylinders: x, y, z of the base centre, w = radius.
 @export var cylinders: PackedVector4Array:
 	set(value):
 		cylinders = value
 		_queue_rebuild()
-@export var cylinder_height: float = 4.0
 ## Boxes, 7 floats each: x, y, z of the base centre, yaw, size x, size y, size z.
 @export var boxes: PackedFloat32Array:
 	set(value):
@@ -38,12 +39,12 @@ func _rebuild() -> void:
 	PhysicsServer3D.body_clear_shapes(get_rid())
 	for c in cylinders:
 		var radius: float = snappedf(c.w, 0.05)
-		var shape: CylinderShape3D = _shape(Vector3(radius, cylinder_height, 0.0), func():
+		var shape: CylinderShape3D = _shape(Vector3(radius, CYLINDER_HEIGHT, 0.0), func():
 			var s := CylinderShape3D.new()
 			s.radius = radius
-			s.height = cylinder_height
+			s.height = CYLINDER_HEIGHT
 			return s)
-		var xform := Transform3D(Basis(), Vector3(c.x, c.y + cylinder_height * 0.5, c.z))
+		var xform := Transform3D(Basis(), Vector3(c.x, c.y + CYLINDER_HEIGHT * 0.5, c.z))
 		PhysicsServer3D.body_add_shape(get_rid(), shape.get_rid(), xform)
 	for i in range(0, boxes.size() - 6, 7):
 		var size := Vector3(boxes[i + 4], boxes[i + 5], boxes[i + 6]).snappedf(0.05)

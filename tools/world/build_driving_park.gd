@@ -23,8 +23,6 @@ func _initialize() -> void:
 ## world build scripts (tools/marina_bay) extend this one.
 func _build(builder: Object, scene_path: String, data_dir: String) -> void:
 	var res_dir: String = data_dir + "/res"
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(data_dir))
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://resources/materials"))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(res_dir))
 	for folder in [data_dir, res_dir]:
 		var dir := DirAccess.open(folder)
@@ -35,8 +33,7 @@ func _build(builder: Object, scene_path: String, data_dir: String) -> void:
 	var world: Node3D = builder.build_world(data_dir, root)
 	await process_frame
 	await process_frame
-	if builder.has_method(&"bake_roads"):
-		builder.bake_roads()
+	builder.bake_roads()
 	print("  externalised %d resources" % _externalise(world, res_dir))
 	var packed := PackedScene.new()
 	var error: int = packed.pack(world)

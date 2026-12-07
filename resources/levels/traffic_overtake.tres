@@ -6,10 +6,10 @@
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_vu4nh"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_y6n16"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_qxms4"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="7_20mvx"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="8_3ijps"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_kihuy"]
-[ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_jpooh"]
 [ext_resource type="Script" path="res://scripts/level/objectives/overtake_objective.gd" id="11_xlt0l"]
 
 [sub_resource type="Resource" id="Resource_24h6m"]
@@ -37,6 +37,9 @@ color = Color(0.4, 0.42, 0.45, 1)
 
 [sub_resource type="Resource" id="Resource_rasib"]
 script = ExtResource("6_qxms4")
+
+[sub_resource type="Resource" id="Resource_rasib_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_u2xls"]
 script = ExtResource("7_20mvx")
@@ -74,5 +77,5 @@ spawn_s = 40.0
 spawn_lateral = 5.25
 props = Array[ExtResource("2_egatw")]([SubResource("Resource_24h6m"), SubResource("Resource_s4c5n"), SubResource("Resource_y3awy")])
 stages = Array[ExtResource("9_kihuy")]([SubResource("Resource_myaf8")])
-rules = Array[ExtResource("5_y6n16")]([SubResource("Resource_rasib"), SubResource("Resource_u2xls")])
+rules = Array[ExtResource("5_y6n16")]([SubResource("Resource_rasib"), SubResource("Resource_rasib_line"), SubResource("Resource_u2xls")])
 star3_time = 60.0

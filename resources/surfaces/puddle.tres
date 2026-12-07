@@ -11,7 +11,5 @@ rolling_resistance_multiplier = 1.8
 aquaplane_start_kmh = 55.0
 aquaplane_full_kmh = 95.0
 aquaplane_grip = 0.22
-description = "고인 물. 속도가 높을수록 타이어가 물 위에 뜹니다(수막현상)."
-debug_color = Color(0.2, 0.35, 0.6, 1)
 zone_visibility = 0.75
 zone_tint = Color(0.35, 0.42, 0.5, 1)

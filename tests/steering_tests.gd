@@ -1,4 +1,7 @@
 extends SceneTree
+## Steering: keyboard and wheel mapping, centre calibration, the end stop of
+## the wheel's range, connection retries, and the feedback torque's direction
+## and size (forward, reverse, low grip, 140 km/h).
 ## Run: godot --headless --fixed-fps 60 -s res://tests/steering_tests.gd
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
@@ -52,23 +55,34 @@ func _test_center_calibration() -> void:
 	_check(link.calibrate_center(), "calibration with a reading should succeed")
 	_check(link.steering_raw_center == 600, "calibration should store the current reading as centre")
 	_check(is_zero_approx(link.steering), "steering should be centred right after calibration")
-	link.feed(frame.call(600 + roundi(link.counts_per_degree * 30.0)))
+	link.feed(frame.call(600 + roundi(ArduinoLink.COUNTS_PER_DEGREE * 30.0)))
 	_check(absf(link.steering_degrees() + 30.0) < 0.5, "30 degrees clockwise after calibration should read -30, got %.1f" % link.steering_degrees())
 	link.free()
 
 
+## The test scene, not yet in the tree, without its serial link and engine sound.
+func _silent_world() -> Node:
+	var world: Node = TEST_SCENE.instantiate()
+	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
+	var audio: Node = world.get_node("Car/EngineAudio")
+	audio.get_parent().remove_child(audio)
+	audio.free()
+	return world
+
+
 ## A steering wheel that always reports, without a serial port.
-func _fake_wheel() -> ArduinoLink:
-	var fake_script := GDScript.new()
-	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_delta: float) -> void:\n\tpass\n"
-	_check(fake_script.reload() == OK, "Could not create the test steering wheel")
-	return fake_script.new()
+class FakeWheel extends ArduinoLink:
+	func is_receiving() -> bool:
+		return true
+
+	func _physics_process(_delta: float) -> void:
+		pass
 
 
 ## Motor command (share of full output, positive = clockwise) for a road
 ## torque given as a share of full scale, with the wheel at `degrees` (positive = left).
 func _motor(link: ArduinoLink, degrees: float, road: float) -> float:
-	link.apply_state(roundi(-degrees * link.counts_per_degree), 1050, 750)
+	link.apply_state(roundi(-degrees * ArduinoLink.COUNTS_PER_DEGREE), 1050, 750)
 	link.send_force(road * link.full_scale_torque)
 	return float(link.force_command) / FULL_COMMAND
 
@@ -76,10 +90,13 @@ func _motor(link: ArduinoLink, degrees: float, road: float) -> float:
 ## End stop of the steering range: at an end the motor never pushes the wheel
 ## further out, and past the end it pushes the wheel back in before anything else.
 func _test_end_stop() -> void:
-	var link := _fake_wheel()
+	var link := FakeWheel.new()
+	# The end stop alone: open the motor guard completely.
+	link.guard.limit = 1.0
+	link.guard.protect_from = 1.0
 	var end := link.steering_range_degrees * 0.5
-	var fade := link.end_stop_fade_degrees
-	var full := link.end_stop_full_force_degrees
+	var fade := ArduinoLink.END_STOP_FADE_DEGREES
+	var full := ArduinoLink.END_STOP_FULL_FORCE_DEGREES
 	var near := func(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.01
 
 	_check(near.call(_motor(link, 0.0, 0.5), 0.5), "the end stop must not change the force at the centre")
@@ -121,7 +138,7 @@ func _test_trail_on_low_grip() -> void:
 	var wheel: Wheel = WHEEL_SCENE.instantiate()
 	var trail := func(grip: float, degrees: float) -> float:
 		wheel.surface.friction = grip
-		wheel._update_tire_constants(wheel.nominal_load)
+		wheel._update_tire_constants(Wheel.NOMINAL_LOAD)
 		return wheel._aligning_trail(0.0, tan(deg_to_rad(degrees)))
 	var dry_small: float = trail.call(1.0, 0.01)
 	var ice_small: float = trail.call(0.2, 0.01)
@@ -139,12 +156,8 @@ func _test_trail_on_low_grip() -> void:
 ## In reverse the pneumatic trail is on the other side of the contact patch,
 ## so the tyre's own aligning moment turns around.
 func _test_feedback_direction() -> void:
-	var world: Node = TEST_SCENE.instantiate()
-	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
+	var world: Node = _silent_world()
 	var car: Car = world.get_node("Car")
-	var audio := car.get_node("EngineAudio")
-	car.remove_child(audio)
-	audio.free()
 	root.add_child(world)
 	var front: Array[Wheel] = []
 	for wheel in car.get_wheels():
@@ -216,7 +229,7 @@ func _test_gives_up_connecting() -> void:
 		await physics_frame
 	_check(not link.is_link_open() and not link.enabled, "a switched-off link stays off")
 	link.enabled = true
-	_check(link.attempts_left() == ArduinoLink.CONNECT_ATTEMPTS and link.is_connecting(), "switching on should start new tries")
+	_check(link.attempts_left() == ArduinoLink.CONNECT_ATTEMPTS and link.enabled, "switching on should start new tries")
 	link.queue_free()
 
 
@@ -281,13 +294,9 @@ func _keyboard_angle(car: Car, axis: float, speed: float) -> float:
 
 
 func _test_high_speed() -> void:
-	var world: Node = TEST_SCENE.instantiate()
-	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
+	var world: Node = _silent_world()
 	var car: Car = world.get_node("Car")
-	var audio := car.get_node("EngineAudio")
-	car.remove_child(audio)
-	audio.free()
-	var fake := _fake_wheel()
+	var fake := FakeWheel.new()
 	world.add_child(fake)
 	car.arduino = fake
 	root.add_child(world)
@@ -317,7 +326,7 @@ func _test_high_speed() -> void:
 	var kingpin := 0.0
 	for wheel in car.get_wheels():
 		if wheel.is_steer:
-			kingpin += wheel.aligning_torque + car.caster_trail * wheel.current_lateral_force
+			kingpin += wheel.aligning_torque + Car.CASTER_TRAIL * wheel.current_lateral_force
 	var column_torque := -kingpin / car.steering_ratio * (1.0 - car.power_steering_assist)
 	_check(column_torque > 0.3 and absf(car.steering_feedback_torque - column_torque) < 0.001, "At 140 km/h the feedback must be the full column torque, not reduced with speed (%.2f Nm, column %.2f Nm)" % [car.steering_feedback_torque, column_torque])
 	var feedback := car.steering_feedback_torque

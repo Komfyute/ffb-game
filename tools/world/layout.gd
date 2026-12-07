@@ -34,15 +34,13 @@ const NODES := {
 const CITY_X := [-100.0, 20.0, 140.0, 260.0, 380.0]
 const CITY_Z := [20.0, 140.0, 260.0]
 
-## Road kinds: lanes, verge surface and look.
-##   lanes: number of 3.5 m lanes; verge: width of the shoulder / pavement;
-##   verge_surface: its surface key; edge_rail: guardrails where the road is
-##   raised more than this (m), or always on bridges.
+## Road kinds. lanes: number of 3.5 m lanes; verge: width of the shoulder or
+## pavement (m).
 const KINDS := {
-	"ring": {"lanes": 4, "verge": 2.5, "verge_surface": "gravel", "rail_height": 1.5, "lamps": 0.0},
-	"country": {"lanes": 2, "verge": 1.2, "verge_surface": "gravel", "rail_height": 2.0, "lamps": 0.0},
-	"city": {"lanes": 2, "verge": 3.5, "verge_surface": "sidewalk", "rail_height": 99.0, "lamps": 32.0},
-	"access": {"lanes": 2, "verge": 1.5, "verge_surface": "gravel", "rail_height": 99.0, "lamps": 0.0},
+	"ring": {"lanes": 4, "verge": 2.5},
+	"country": {"lanes": 2, "verge": 1.2},
+	"city": {"lanes": 2, "verge": 3.5},
+	"access": {"lanes": 2, "verge": 1.5},
 }
 
 
@@ -100,7 +98,6 @@ static func roads() -> Array[Dictionary]:
 			{"tag": "puddle", "t": Vector2(0.36, 0.375), "lateral": -1.75, "half_width": 1.9},
 			{"tag": "shade", "t": Vector2(0.80, 0.93), "lateral": 0.0, "half_width": 4.5},
 		],
-		"forest": true,
 	})
 
 	# --- Hub to the training pad gate.

@@ -12,7 +12,6 @@
 script = ExtResource("2_n0jbm")
 id = "snow"
 display_name = "눈 · 눈길"
-description = "도로에 눈이 다져져 있습니다. 그늘과 다리 위는 얼어 있습니다."
 surfaces = Dictionary[String, ExtResource("3_yqdxe")]({
 "asphalt": ExtResource("5_k7bu1"),
 "concrete": ExtResource("5_k7bu1"),
@@ -26,7 +25,7 @@ spot_surfaces = Dictionary[String, ExtResource("3_yqdxe")]({
 "skidpan": ExtResource("4_5xtyv")
 })
 parent = ExtResource("1_11oao")
-weather = 3
+weather = 2
 snow_cover = 1.0
 road_snow = 0.75
 fog_density = 0.006

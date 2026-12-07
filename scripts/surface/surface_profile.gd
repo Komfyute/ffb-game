@@ -8,7 +8,7 @@ extends Resource
 ## tyre compound's own `Wheel.friction`; `rolling_resistance_multiplier` scales
 ## the tyre's q_sy1. Standing water also loses grip with speed (aquaplaning).
 
-## Stable key used in logs, tests and the HUD.
+## Stable key, for tests and logs.
 @export var id: String = "asphalt"
 @export var display_name: String = "마른 아스팔트"
 ## Peak-grip multiplier: dry asphalt 1.0, wet about 0.7, packed snow 0.35,
@@ -26,19 +26,12 @@ extends Resource
 @export_range(0.0, 250.0, 1.0) var aquaplane_full_kmh: float = 0.0
 ## Grip left, as a fraction of friction_multiplier, once fully aquaplaning.
 @export_range(0.0, 1.0, 0.01) var aquaplane_grip: float = 0.3
-@export_group("")
-
-## Short description for the briefing and the free-drive menu.
-@export_multiline var description: String = ""
-## Colour for debug views and HUD chips.
-@export var debug_color: Color = Color(0.35, 0.35, 0.38)
 
 @export_group("Zone look")
 ## How visible a SurfaceZone of this profile is drawn on the road: 0 invisible,
 ## 1 obvious. Black ice should stay faint; a puddle is easy to see.
 @export_range(0.0, 1.0, 0.01) var zone_visibility: float = 0.0
 @export var zone_tint: Color = Color(0.5, 0.6, 0.75)
-@export_group("")
 
 
 ## Grip multiplier at a given ground speed (m/s).

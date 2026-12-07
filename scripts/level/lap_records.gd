@@ -7,12 +7,12 @@ extends RefCounted
 const PATH := "user://lap_records.cfg"
 const KEEP := 10
 
-var path: String = PATH
+var _path: String
 var _config := ConfigFile.new()
 
 
-func _init(file_path: String = PATH) -> void:
-	path = file_path
+func _init(path: String = PATH) -> void:
+	_path = path
 	_config.load(path)
 
 
@@ -37,7 +37,7 @@ func add(level_id: String, time: float, car: String, weather: String) -> int:
 	list.insert(rank, entry)
 	list.resize(mini(list.size(), KEEP))
 	_config.set_value(level_id, "laps", list)
-	_config.save(path)
+	_config.save(_path)
 	return rank + 1
 
 

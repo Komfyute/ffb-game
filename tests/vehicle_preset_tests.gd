@@ -13,11 +13,10 @@ const EXPECT := {
 }
 
 var _failures: int = 0
-var _dt: float
+var _dt: float = 1.0 / Engine.physics_ticks_per_second
 
 
 func _initialize() -> void:
-	_dt = 1.0 / Engine.physics_ticks_per_second
 	_run.call_deferred()
 
 
@@ -35,7 +34,16 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-func _spawn(preset: VehiclePreset) -> Array:
+func _wait(seconds: float) -> void:
+	for i in roundi(seconds / _dt):
+		await physics_frame
+
+
+func _test_preset(preset: VehiclePreset) -> void:
+	_check(EXPECT.has(preset.id), "%s: no expected figures in vehicle_preset_tests.gd" % preset.id)
+	if not EXPECT.has(preset.id):
+		return
+	var expect: Array = EXPECT[preset.id]
 	# A flat asphalt plane, nothing else: no HUD or camera to depend on the car.
 	var world := Node3D.new()
 	var ground := StaticBody3D.new()
@@ -56,20 +64,6 @@ func _spawn(preset: VehiclePreset) -> Array:
 	root.add_child(world)
 	var controls := CarControls.new()
 	car.autopilot = controls
-	return [world, car, controls]
-
-
-func _wait(seconds: float) -> void:
-	for i in roundi(seconds / _dt):
-		await physics_frame
-
-
-func _test_preset(preset: VehiclePreset) -> void:
-	var expect: Array = EXPECT.get(preset.id, [[0.0, 99.0], [0.0, 999.0], [0.0, 9.0]])
-	var parts := _spawn(preset)
-	var world: Node3D = parts[0]
-	var car: Car = parts[1]
-	var controls: CarControls = parts[2]
 	car.controls_enabled = false
 	await _wait(2.0)
 
@@ -129,7 +123,7 @@ func _test_preset(preset: VehiclePreset) -> void:
 			peak_g = maxf(peak_g, lateral_g)
 		if is_nan(roll_at_half_g) and lateral_g >= 0.5:
 			roll_at_half_g = rad_to_deg(absf(car.global_basis.get_euler().z)) / 0.5
-		if car.telemetry != null and car.telemetry.spun_out:
+		if car.telemetry.spun_out:
 			break
 		if speed < target - 4.0 and t > 12.0:
 			break

@@ -6,12 +6,14 @@
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_8vx8n"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_k5wf7"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_xyes1"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="7_5x8bf"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="8_adpcr"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="9_h4s4k"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="10_ky7a1"]
 [ext_resource type="Script" path="res://scripts/level/events/traffic_command_event.gd" id="11_817it"]
 [ext_resource type="Script" path="res://scripts/level/objectives/follow_objective.gd" id="12_bq2vd"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="90_speed"]
 
 [sub_resource type="Resource" id="Resource_y0i3n"]
 script = ExtResource("3_tbx8r")
@@ -20,6 +22,9 @@ color = Color(0.2, 0.35, 0.72, 1)
 
 [sub_resource type="Resource" id="Resource_tua36"]
 script = ExtResource("6_xyes1")
+
+[sub_resource type="Resource" id="Resource_tua36_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_bkw68"]
 script = ExtResource("7_5x8bf")
@@ -52,6 +57,9 @@ instruction = "앞차와 3초 이상 거리를 두고 따라가세요."
 objective = SubResource("Resource_x6l7v")
 events = Array[ExtResource("10_ky7a1")]([SubResource("Resource_8dgv5"), SubResource("Resource_bbsmh")])
 
+[sub_resource type="Resource" id="Resource_roadlimit"]
+script = ExtResource("90_speed")
+
 [resource]
 script = ExtResource("8_adpcr")
 id = "traffic_following_rain"
@@ -70,4 +78,4 @@ route = &"route_avenue"
 spawn_s = 10.0
 props = Array[ExtResource("2_7sel7")]([SubResource("Resource_y0i3n")])
 stages = Array[ExtResource("9_h4s4k")]([SubResource("Resource_0nmcu")])
-rules = Array[ExtResource("5_k5wf7")]([SubResource("Resource_tua36"), SubResource("Resource_bkw68")])
+rules = Array[ExtResource("5_k5wf7")]([SubResource("Resource_tua36"), SubResource("Resource_tua36_line"), SubResource("Resource_bkw68"), SubResource("Resource_roadlimit")])

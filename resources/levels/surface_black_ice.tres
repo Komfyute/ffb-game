@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="Level" format=3]
 
 [ext_resource type="Resource" path="res://resources/conditions/black_ice.tres" id="1_6oac1"]
-[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_ywfb6"]
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_tu6p2"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_k0tmm"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_g6wyl"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="6_mmpou"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_h6oc3"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_ls05h"]
@@ -14,6 +14,9 @@
 
 [sub_resource type="Resource" id="Resource_scx5g"]
 script = ExtResource("5_g6wyl")
+
+[sub_resource type="Resource" id="Resource_scx5g_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_f83h4"]
 script = ExtResource("9_xd0x3")
@@ -76,6 +79,10 @@ title = "마무리"
 instruction = "교차로 전까지 주행하세요."
 objective = SubResource("Resource_b4408")
 
+[sub_resource type="Resource" id="Resource_roadlimit"]
+script = ExtResource("11_2fk66")
+max_kmh = 100.0
+
 [resource]
 script = ExtResource("6_mmpou")
 id = "surface_black_ice"
@@ -93,4 +100,4 @@ recommended_vehicle = ExtResource("3_tu6p2")
 route = &"route_ring"
 spawn_s = 3150.0
 stages = Array[ExtResource("7_h6oc3")]([SubResource("Resource_nd4r5"), SubResource("Resource_6se86"), SubResource("Resource_tpws5")])
-rules = Array[ExtResource("4_k0tmm")]([SubResource("Resource_scx5g")])
+rules = Array[ExtResource("4_k0tmm")]([SubResource("Resource_scx5g"), SubResource("Resource_scx5g_line"), SubResource("Resource_roadlimit")])

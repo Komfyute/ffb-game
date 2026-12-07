@@ -14,8 +14,12 @@ extends Node
 @export var clear_panorama: Texture2D
 @export var overcast_panorama: Texture2D
 
-var conditions: RoadConditions
+var _conditions := RoadConditions.new()
 var _particles: GPUParticles3D
+## Set by the graphics preset (GraphicsQuality): share of the rain / snow
+## particles drawn, and whether snow drifts on turbulence (noise per particle).
+var _precipitation_share: float = 1.0
+var _turbulence: bool = true
 var _base_sun_energy: float = 1.0
 var _base_sun_known: bool = false
 var _base_ambient: float = 1.0
@@ -26,10 +30,10 @@ var _base_fog_known: bool = false
 
 func _ready() -> void:
 	var root: Node = get_parent()
-	if environment == null and root != null:
+	if environment == null:
 		var environments: Array[Node] = root.find_children("*", "WorldEnvironment", true, false)
 		environment = environments.front() if not environments.is_empty() else null
-	if sun == null and root != null:
+	if sun == null:
 		var suns: Array[Node] = root.find_children("*", "DirectionalLight3D", true, false)
 		sun = suns.front() if not suns.is_empty() else null
 	apply(SurfaceResolver.conditions)
@@ -37,8 +41,8 @@ func _ready() -> void:
 
 ## Applies a condition set (null = clear and dry).
 func apply(new_conditions: RoadConditions) -> void:
-	conditions = new_conditions
-	var c: RoadConditions = conditions if conditions != null else RoadConditions.new()
+	_conditions = new_conditions if new_conditions != null else RoadConditions.new()
+	var c: RoadConditions = _conditions
 	RenderingServer.global_shader_parameter_set(&"road_wetness", c.wetness)
 	RenderingServer.global_shader_parameter_set(&"snow_cover", c.snow_cover)
 	RenderingServer.global_shader_parameter_set(&"road_snow", c.road_snow)
@@ -64,7 +68,8 @@ func apply(new_conditions: RoadConditions) -> void:
 			var murk: float = clampf(c.fog_density / 0.02, 0.0, 1.0)
 			env.fog_depth_begin = lerpf(_base_fog.x, 10.0, murk)
 			env.fog_depth_end = lerpf(_base_fog.y, 260.0, murk)
-			env.fog_light_color = c.sky_horizon_color if murk > 0.0 else env.fog_light_color
+			if murk > 0.0:
+				env.fog_light_color = c.sky_horizon_color
 		else:
 			env.fog_enabled = c.fog_density > 0.0
 			env.fog_density = c.fog_density
@@ -75,27 +80,36 @@ func apply(new_conditions: RoadConditions) -> void:
 			var wanted: Texture2D = overcast_panorama if overcast and overcast_panorama != null else clear_panorama
 			if wanted != null:
 				panorama.panorama = wanted
-			# HDRIs carry their own captured brightness (overcast is dimmer).
-			panorama.energy_multiplier = 1.0
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var sky: ProceduralSkyMaterial = env.sky.sky_material
 			sky.sky_top_color = c.sky_top_color
 			sky.sky_horizon_color = c.sky_horizon_color
 			sky.ground_horizon_color = c.sky_horizon_color
-	_update_precipitation(c)
-	for zone in SurfaceResolver.zones():
+	_update_precipitation()
+	for zone in SurfaceResolver.zones:
 		zone.refresh()
+
+
+## Graphics preset: fewer particles and no turbulence on weak GPUs.
+func set_precipitation_quality(share: float, turbulence: bool) -> void:
+	if is_equal_approx(share, _precipitation_share) and turbulence == _turbulence:
+		return
+	_precipitation_share = share
+	_turbulence = turbulence
+	if is_node_ready():
+		_update_precipitation()
 
 
 func _process(_delta: float) -> void:
 	if _particles == null or not _particles.emitting:
 		return
-	var camera: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
 		_particles.global_position = camera.global_position + Vector3.UP * 8.0
 
 
-func _update_precipitation(c: RoadConditions) -> void:
+func _update_precipitation() -> void:
+	var c: RoadConditions = _conditions
 	var raining: bool = c.weather == RoadConditions.Weather.RAIN
 	var snowing: bool = c.weather == RoadConditions.Weather.SNOW
 	if c.precipitation_rate <= 0.0 or not (raining or snowing):
@@ -110,7 +124,7 @@ func _update_precipitation(c: RoadConditions) -> void:
 		add_child(_particles)
 	var lifetime: float = 1.2 if raining else 6.0
 	_particles.lifetime = lifetime
-	_particles.amount = clampi(roundi(c.precipitation_rate * lifetime), 64, 40000)
+	_particles.amount = clampi(roundi(c.precipitation_rate * lifetime * _precipitation_share), 64, 40000)
 	_particles.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 50, 80))
 	_particles.local_coords = false
 	_particles.preprocess = lifetime
@@ -123,7 +137,7 @@ func _update_precipitation(c: RoadConditions) -> void:
 	process.initial_velocity_min = 16.0 if raining else 1.0
 	process.initial_velocity_max = 20.0 if raining else 2.0
 	process.gravity = Vector3(0.0, -9.8, 0.0) if raining else Vector3(0.3, -0.6, 0.1)
-	if snowing:
+	if snowing and _turbulence:
 		process.turbulence_enabled = true
 		process.turbulence_noise_strength = 0.6
 	_particles.process_material = process

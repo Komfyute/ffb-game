@@ -1,6 +1,7 @@
 extends SceneTree
+## The automatic gearbox on the flat test ground: shift points and hunting,
+## kickdown, pedal mapping, and the change between drive and reverse.
 ## Run: godot --headless --fixed-fps 60 -s res://tests/transmission_tests.gd
-## Direction-only: add -- only=direction
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
 const KMH := 3.6
@@ -24,10 +25,9 @@ func _reset() -> void:
 	(world.get_node("CSGBox3D") as CSGBox3D).size = Vector3(20000.0, 1.0, 20000.0)
 	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
 	car = world.get_node("Car") as Car
-	var audio := car.get_node_or_null("EngineAudio")
-	if audio != null:
-		car.remove_child(audio)
-		audio.free()
+	var audio := car.get_node("EngineAudio")
+	car.remove_child(audio)
+	audio.free()
 	root.add_child(world)
 	Input.action_press("accelerate")
 	Input.action_press("brake")
@@ -52,17 +52,14 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	var direction_only := OS.get_cmdline_user_args().has("only=direction")
 	_test_pedal_mapping()
-	if not direction_only:
-		await _test_pedal_cycles(80.0, 0.8)
-		await _test_pedal_cycles(80.0, 0.2)
-		await _test_pedal_cycles(120.0, 0.8)
-		await _test_full_throttle()
-		await _test_cruise_and_kickdown()
+	await _test_pedal_cycles(80.0, 0.8)
+	await _test_pedal_cycles(80.0, 0.2)
+	await _test_pedal_cycles(120.0, 0.8)
+	await _test_full_throttle()
+	await _test_cruise_and_kickdown()
 	await _test_reverse()
-	if not direction_only:
-		await _test_shift_limits()
+	await _test_shift_limits()
 	_release_inputs()
 	world.queue_free()
 	await process_frame
@@ -71,7 +68,7 @@ func _run() -> void:
 			printerr("FAIL: ", error)
 		quit(1)
 	else:
-		print("Direction tests passed" if direction_only else "Transmission tests passed")
+		print("Transmission tests passed")
 		quit(0)
 
 
@@ -215,14 +212,14 @@ func _test_pedal_mapping() -> void:
 	test_car.arduino = link
 	test_car.wheel_connected = true
 	link.brake = 0.6
-	test_car._read_pedals(5.0)
+	test_car._read_pedals(5.0, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Reverse request must brake while moving forward")
 	test_car._read_pedals(0.0, 2.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6), "Braking to a stop and holding the pedal must not engage reverse")
 	link.brake = 0.0
 	test_car._read_pedals(0.0, 0.1)
 	link.brake = 0.6
-	test_car._read_pedals(-5.0)
+	test_car._read_pedals(-5.0, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Direction must not change at speed while rolling backward")
 	# Release, then a fresh press at a standstill.
 	link.brake = 0.0
@@ -234,27 +231,27 @@ func _test_pedal_mapping() -> void:
 	test_car._shift_load = 0.7
 	test_car._read_pedals(0.1, 0.1)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Brake at a standstill must hold the car before reverse engages")
-	test_car._read_pedals(0.1, test_car.reverse_engage_seconds)
+	test_car._read_pedals(0.1, Car.REVERSE_ENGAGE_SECONDS)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.6) and test_car.brake_position == 0.0, "Analog brake must drive in reverse near a stop")
 	link.throttle = 0.4
-	test_car._read_pedals(0.0)
+	test_car._read_pedals(0.0, 1.0)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.6) and is_equal_approx(test_car.throttle_position, 0.4), "Both pedals must apply throttle and brake together in reverse")
 	_check(test_car._gear_index == 0 and test_car._shift_timer == 0.0 and test_car._shift_cooldown_timer == 0.0 and test_car._shift_load == 0.0, "Direction change must reset shift state")
 	link.brake = 0.0
 	link.throttle = 0.4
-	test_car._read_pedals(-5.0)
+	test_car._read_pedals(-5.0, 1.0)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.4) and test_car.throttle_position == 0.0, "Forward request must brake while moving backward")
-	test_car._read_pedals(5.0)
+	test_car._read_pedals(5.0, 1.0)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.brake_position, 0.4) and test_car.throttle_position == 0.0, "Direction must not change at speed while rolling forward")
-	test_car._read_pedals(-0.1)
+	test_car._read_pedals(-0.1, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.throttle_position, 0.4) and test_car.brake_position == 0.0, "Analog accelerator must drive forward near a stop")
 	link.brake = 0.7
-	test_car._read_pedals(0.0)
+	test_car._read_pedals(0.0, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.7) and is_equal_approx(test_car.throttle_position, 0.4), "Both pedals must apply throttle and brake together without changing direction")
 	link.brake = 0.0
 	link.throttle = 0.0
 	Input.action_press("brake", 0.5)
-	test_car._read_pedals(0.0)
+	test_car._read_pedals(0.0, 1.0)
 	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.5), "Keyboard input must work with a connected wheel")
 	_release_inputs()
 	test_car.free()

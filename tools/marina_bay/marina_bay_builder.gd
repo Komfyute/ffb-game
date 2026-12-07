@@ -4,7 +4,7 @@ extends "res://tools/world/world_builder.gd"
 ## - Centerline: the lap from tools/marina_bay/track_centerline.json (real
 ##   layout, invented hills), the first Path3D of the scene (levels and the
 ##   route tracker follow it).
-## - Track, in 100 m chunks (frustum culling, visibility ranges): asphalt from
+## - Track, in 200 m chunks (frustum culling, visibility ranges): asphalt from
 ##   wall to wall with edge lines and a rubbered racing line (road shader),
 ##   red and white kerbs in the corners, concrete walls with a chain-link catch
 ##   fence on posts (MultiMesh), trimesh colliders for road, kerbs and walls.
@@ -38,6 +38,7 @@ const BRIDGE := Vector2(3060.0, 3420.0) # lap distance of the bridge over the ba
 const BAY := [Vector2(-1190, 470), Vector2(-1190, 170), Vector2(-1040, 150), Vector2(-900, 265),
 	Vector2(-300, 330), Vector2(-20, 390), Vector2(-60, 900), Vector2(-60, 1300), Vector2(-1500, 1300), Vector2(-1500, 470)]
 const WATER_Y := -1.2
+const SEA_NEAR := 2640.0 # side of the sea's subdivided, waving part (m)
 const SEA_BED := -6.0
 const COAST := 70.0 # land falls into the sea over this border of the terrain
 ## City street grid.
@@ -144,13 +145,10 @@ func _spec(id: String) -> Array:
 	return CIRCUIT_INSTANCED[id] if CIRCUIT_INSTANCED.has(id) else INSTANCED[id]
 
 
-## Tropical midday: a higher sun, humid haze.
+## Tropical midday: a slightly stronger sun (same sky, so the same direction)
+## and humid haze.
 func _tune_environment() -> void:
-	var sun: DirectionalLight3D = root.get_node("Sun")
-	# The sky is the same HDRI: keep its sun (see world_builder.gd).
-	sun.rotation_degrees = Vector3(-47.55, -34.35, 0)
-	sun.directional_shadow_pancake_size = 100.0
-	sun.light_energy = 2.4
+	(root.get_node("Sun") as DirectionalLight3D).light_energy = 2.4
 	var env: Environment = (root.get_node("WorldEnvironment") as WorldEnvironment).environment
 	env.fog_light_color = Color(0.7, 0.75, 0.8)
 	env.fog_depth_begin = 150.0
@@ -627,11 +625,11 @@ func _material(key: String) -> Material:
 		"water":
 			var w := ShaderMaterial.new()
 			w.shader = WATER_SHADER
-			w.set_shader_parameter(&"wave_normal", load("res://assets/textures/water/water_normal.tres"))
-			w.set_shader_parameter(&"shallow_color", Color(0.16, 0.3, 0.3))
-			w.set_shader_parameter(&"deep_color", Color(0.04, 0.12, 0.16))
-			w.set_shader_parameter(&"wave_tile", 14.0)
-			w.set_shader_parameter(&"wave_strength", 0.45)
+			# A slow sea swell on 12 m facets, flat beyond the inner plane.
+			w.set_shader_parameter(&"water_color", Color(0.05, 0.16, 0.2))
+			w.set_shader_parameter(&"wave_height", 0.25)
+			w.set_shader_parameter(&"wave_length", 48.0)
+			w.set_shader_parameter(&"calm_edge", Vector2(SEA_NEAR * 0.5 - 200.0, SEA_NEAR * 0.5))
 			mat = w
 	var path := "res://resources/materials/marina_%s.tres" % key
 	ResourceSaver.save(mat, path)
@@ -758,7 +756,7 @@ func _body(parent: Node3D, node_name: String, mesh: Mesh, surface: String) -> vo
 	if surface != "":
 		body.set_meta(&"surface", surface)
 	else:
-		body.set_meta(&"kind", "wall")
+		body.set_meta(LevelRunner.KIND_META, "wall")
 	var shape := CollisionShape3D.new()
 	shape.name = "Shape"
 	shape.shape = mesh.create_trimesh_shape()
@@ -921,7 +919,6 @@ func _build_lamps() -> void:
 func _build_bridge(parent: Node3D) -> void:
 	var first: int = ceili(BRIDGE.x / _lap * _n)
 	var last: int = floori(BRIDGE.y / _lap * _n)
-	# Find where the deck leaves land (water underneath) at both ends.
 	var st := _new_st()
 	var profile := [Vector2(-1.0, 0.0), Vector2(-1.0, -1.6), Vector2(1.0, -1.6), Vector2(1.0, 0.0)]
 	for f in 3:
@@ -975,15 +972,22 @@ func _box(st: SurfaceTool, centre: Vector3, size: Vector3, basis: Basis) -> void
 
 
 func _build_water() -> void:
-	var water := MeshInstance3D.new()
-	water.name = "Sea"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(9000, 9000)
-	water.mesh = plane
-	water.position = Vector3(0, WATER_Y, 0)
-	water.material_override = _material("water")
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(water)
+	# Waves need vertices: a subdivided plane around the map (12 m facets,
+	# about 97k triangles), whose waves die out at its edge (calm_edge), over a
+	# flat two-triangle plane out to the horizon, below the deepest trough.
+	for far in [false, true]:
+		var water := MeshInstance3D.new()
+		water.name = "SeaFar" if far else "Sea"
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(9000, 9000) if far else Vector2(SEA_NEAR, SEA_NEAR)
+		if not far:
+			plane.subdivide_width = roundi(SEA_NEAR / 12.0) - 1
+			plane.subdivide_depth = roundi(SEA_NEAR / 12.0) - 1
+		water.mesh = plane
+		water.position = Vector3(0, WATER_Y - (0.6 if far else 0.0), 0)
+		water.material_override = _material("water")
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(water)
 
 
 # --- Landmarks ---------------------------------------------------------------------------
@@ -1101,7 +1105,7 @@ func _build_pits(parent: Node3D) -> void:
 	_mesh_node(node, "Garages", _commit(dark, _material("dark")), 600.0, false)
 	var body := StaticBody3D.new()
 	body.name = "Body"
-	body.set_meta(&"kind", "wall")
+	body.set_meta(LevelRunner.KIND_META, "wall")
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(length, 10.0, 14.0)
@@ -1426,7 +1430,8 @@ func _build_probes() -> void:
 		probe.name = "Probe%d" % int(s)
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		probe.size = Vector3(700, 220, 700)
-		probe.max_distance = 1200.0
+		probe.max_distance = 600.0
+		probe.mesh_lod_threshold = 4.0
 		probe.position = _frame(s).origin + Vector3.UP * 6.0
 		probe.blend_distance = 60.0
 		probes.add_child(probe)

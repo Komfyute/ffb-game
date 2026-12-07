@@ -5,41 +5,11 @@ extends Node
 ## controller that keeps under the planned speed, slows for curves using the
 ## grip it expects, brakes to stop at a planned point, keeps a time gap behind a
 ## lead car and stops for hazards in its path. It only sets the car's controls.
-## The headless tests use it to prove levels and maps can be driven; it also
-## suits demos and AI traffic.
+## AI traffic uses it, and the headless tests to prove levels and maps can be
+## driven.
 
 ## Distances ahead (m) checked for corners and speed limits.
 const PROBES: Array[float] = [8.0, 20.0, 35.0, 55.0, 80.0]
-
-var car: Car
-var path: Path3D
-## Lateral offset (m right of centre) when no lateral plan is given.
-var lateral: float = 1.75
-## Lateral keyframes (s, lateral), linearly interpolated.
-var lateral_plan := PackedVector2Array()
-## Speed (km/h) when no speed plan is given.
-var target_kmh: float = 50.0
-## Speed keyframes (s, km/h): the target from each s onward (steps, not ramps).
-var speed_plan := PackedVector2Array()
-## Grip the speed planner assumes (1 = dry). Lower it for wet or snowy runs.
-var expected_mu: float = 0.85
-## Planned deceleration (m/s^2) for stops and hazards.
-var braking_decel: float = 5.0
-## Stop with the nose at this route distance; negative = never.
-var stop_at_s: float = -1.0
-## Returns the distance (m) to the nearest hazard ahead in the car's path, INF if none.
-var hazard_distance: Callable
-## Throttle ceiling: a careful driver does not floor it on a slippery road.
-var max_throttle: float = 1.0
-## Car to follow, and the time gap (s) to keep behind it.
-var follow_target: TrafficCar
-var follow_gap_s: float = 2.0
-
-var tracker: RouteTracker
-var controls := CarControls.new()
-var _integral: float = 0.0
-var _braking: bool = false
-var _allowed_smooth: float = INF
 
 ## Speed error (m/s over the allowed speed) that starts braking, the error at
 ## which the brake is released, and how far under the allowed speed the car
@@ -59,25 +29,50 @@ const EMERGENCY_BRAKE_RATE := 10.0
 const THROTTLE_LIFT_RATE := 3.0
 ## How fast (m/s per second) the allowed speed may rise again after a dip.
 const ALLOWED_RISE_RATE := 3.0
+## Distance (m) kept to a hazard when stopping for it.
+const HAZARD_MARGIN := 4.0
 
-const NOSE := 2.2
+var car: Car
+var path: Path3D
+## Lateral offset (m right of centre) when no lateral plan is given.
+var lateral: float = RoadSpec.LANE_CENTRE
+## Lateral keyframes (s, lateral), linearly interpolated.
+var lateral_plan := PackedVector2Array()
+## Speed (km/h) when no speed plan is given.
+var target_kmh: float = 50.0
+## Speed keyframes (s, km/h): the target from each s onward (steps, not ramps).
+var speed_plan := PackedVector2Array()
+## Grip the speed planner assumes (1 = dry). Lower it for wet or snowy runs.
+var expected_mu: float = 0.85
+## Planned deceleration (m/s^2) for stops and hazards.
+var braking_decel: float = 5.0
+## Stop with the nose at this route distance; negative = never.
+var stop_at_s: float = -1.0
+## Returns the distance (m) to the nearest hazard ahead in the car's path, INF
+## if none; the car stops HAZARD_MARGIN short of it.
+var hazard_distance: Callable
+## Throttle ceiling: a careful driver does not floor it on a slippery road.
+var max_throttle: float = 1.0
+## Car to follow, and the time gap (s) to keep behind it.
+var follow_target: TrafficCar
+var follow_gap_s: float = 2.0
+
+var tracker: RouteTracker
+var controls := CarControls.new()
+var _integral: float = 0.0
+var _braking: bool = false
+var _allowed_smooth: float = INF
 
 
 func _ready() -> void:
-	if car != null:
-		car.autopilot = controls
+	car.autopilot = controls
 	tracker = RouteTracker.new(path)
-	if car != null and tracker.is_valid():
+	if tracker.is_valid():
 		tracker.begin(car.global_position)
 
 
 func _physics_process(delta: float) -> void:
-	step(delta)
-
-
-## One control update (public so tests can drive it from their own loop).
-func step(delta: float) -> void:
-	if car == null or tracker == null or not tracker.is_valid():
+	if not tracker.is_valid():
 		return
 	tracker.update(car.global_position)
 	var s: float = tracker.s
@@ -85,11 +80,11 @@ func step(delta: float) -> void:
 
 	# Steering: pure pursuit toward the planned line ahead.
 	var lookahead: float = clampf(speed * 0.8, 5.0, 28.0)
-	var target: Vector3 = tracker.transform_at(s + lookahead, lateral_at(s + lookahead)).origin
+	var target: Vector3 = RouteTracker.frame_at(tracker.path, s + lookahead, lateral_at(s + lookahead)).origin
 	var local: Vector3 = car.global_transform.affine_inverse() * target
 	var distance2: float = maxf(local.x * local.x + local.z * local.z, 1.0)
 	var curvature: float = -2.0 * local.x / distance2
-	controls.steer = car.steering_input_for_angle(atan(curvature * 2.578), speed)
+	controls.steer = car.steering_input_for_angle(atan(curvature * RoadSpec.CAR_WHEELBASE), speed)
 
 	# Speed: the slowest of the plan, the curves ahead, a planned stop, hazards
 	# and the gap to a lead car.
@@ -102,7 +97,7 @@ func step(delta: float) -> void:
 		var ahead_limit: float = speed_at(s + probe) / 3.6
 		allowed = minf(allowed, sqrt(ahead_limit * ahead_limit + 2.0 * braking_decel * 0.6 * probe))
 	if stop_at_s >= 0.0:
-		var room: float = stop_at_s - (s + NOSE)
+		var room: float = stop_at_s - (s + RoadSpec.CAR_HALF_LENGTH)
 		allowed = minf(allowed, sqrt(maxf(room, 0.0) * 2.0 * braking_decel * 0.8))
 		if room < 0.6:
 			allowed = 0.0
@@ -110,13 +105,13 @@ func step(delta: float) -> void:
 	if hazard_distance.is_valid():
 		var gap: float = hazard_distance.call()
 		if gap < INF:
-			allowed = minf(allowed, sqrt(maxf(gap - 4.0, 0.0) * 2.0 * 5.0))
+			allowed = minf(allowed, sqrt(maxf(gap - HAZARD_MARGIN, 0.0) * 2.0 * 5.0))
 			# Needs more than a firm stop: emergency brake.
 			if gap < 6.0 or speed * speed / (2.0 * maxf(gap - 3.0, 0.5)) > 4.5:
 				allowed = 0.0
 				emergency = true
-	if follow_target != null and is_instance_valid(follow_target):
-		var lead_gap: float = follow_target.s - s - 4.4
+	if is_instance_valid(follow_target):
+		var lead_gap: float = follow_target.s - s - RoadSpec.CAR_LENGTH
 		var desired: float = follow_gap_s * maxf(speed, 3.0) + 6.0
 		var follow_speed: float = follow_target.speed + 0.35 * (lead_gap - desired)
 		allowed = minf(allowed, maxf(follow_speed, 0.0))

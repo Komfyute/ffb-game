@@ -8,5 +8,3 @@ id = "asphalt_wet"
 display_name = "젖은 아스팔트"
 friction_multiplier = 0.72
 rolling_resistance_multiplier = 1.05
-description = "접지력이 약 30% 줄고 제동거리가 늘어납니다."
-debug_color = Color(0.2, 0.25, 0.32, 1)

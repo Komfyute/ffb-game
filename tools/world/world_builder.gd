@@ -11,7 +11,7 @@ extends "res://tools/world/road_network.gd"
 ## - City blocks: kerbed pavement slabs with buildings, street lamps, street
 ##   trees and traffic lights as scene instances.
 ## - Guardrails along bridges and embankments (GuardrailRun paths).
-## - Routes, hazard spots, the training pad and the spawn as before.
+## - Routes, hazard spots, the training pad and the spawn (road_network.gd).
 ##
 ## Everything is an ordinary node with a real transform: move, add or delete
 ## things in the editor afterwards. Re-running the builder overwrites the scene.
@@ -30,7 +30,8 @@ const TERRAIN_TINTS := {"grass": Color(0.74, 0.74, 0.86), "dirt": Color(0.68, 0.
 enum Tex { GRASS, GRAVEL, FOREST, ROCK, DIRT }
 ## Instancer mesh assets: id -> [prop scene, near range (m), impostor range (m)
 ## or 0, casts shadows]. Each kind costs a draw call per instancer cell in view,
-## so the short-range kinds (flowers, ferns) only draw around the camera.
+## so the short-range kinds (flowers, ferns) only draw around the camera; and
+## once more per shadow cascade if it casts, so small ground clutter does not.
 const INSTANCED := {
 	"pine_a": ["trees/pine_a", 70.0, 500.0, true],
 	"pine_c": ["trees/pine_c", 70.0, 500.0, true],
@@ -43,26 +44,26 @@ const INSTANCED := {
 	"fern": ["nature/fern", 40.0, 0.0, false],
 	"dandelion": ["nature/dandelion", 30.0, 0.0, false],
 	"shrub_b": ["nature/shrub_b", 120.0, 0.0, true],
-	"stump": ["nature/stump", 90.0, 0.0, true],
-	"log": ["nature/log", 110.0, 0.0, true],
+	"stump": ["nature/stump", 90.0, 0.0, false],
+	"log": ["nature/log", 110.0, 0.0, false],
 	"rock_moss_a": ["nature/rock_moss_a", 220.0, 0.0, true],
 	"rock_moss_b": ["nature/rock_moss_b", 220.0, 0.0, true],
 	"boulder": ["nature/boulder", 220.0, 0.0, true],
 	"rock_a": ["street/rock_a", 500.0, 0.0, true],
-	"rock_b": ["street/rock_b", 500.0, 0.0, true],
-	"bench": ["street/bench", 90.0, 0.0, true],
-	"trash_can": ["street/trash_can", 80.0, 0.0, true],
-	"planter": ["street/planter", 90.0, 0.0, true],
-	"fire_hydrant": ["street/fire_hydrant", 70.0, 0.0, true],
-	"utility_box": ["street/utility_box", 90.0, 0.0, true],
+	"rock_b": ["street/rock_b", 500.0, 0.0, false],
+	"bench": ["street/bench", 90.0, 0.0, false],
+	"trash_can": ["street/trash_can", 80.0, 0.0, false],
+	"planter": ["street/planter", 90.0, 0.0, false],
+	"fire_hydrant": ["street/fire_hydrant", 70.0, 0.0, false],
+	"utility_box": ["street/utility_box", 90.0, 0.0, false],
 	"power_pole": ["street/power_pole", 600.0, 0.0, true],
 	"fence_wood": ["street/fence_wood", 160.0, 0.0, true],
 	"hay_bale": ["street/hay_bale", 200.0, 0.0, true],
-	"mailbox": ["street/mailbox", 80.0, 0.0, true],
-	"power_box": ["street/power_box", 70.0, 0.0, true],
+	"mailbox": ["street/mailbox", 80.0, 0.0, false],
+	"power_box": ["street/power_box", 70.0, 0.0, false],
 	"weeds": ["street/shrub", 35.0, 0.0, false],
 	"road_barrier": ["street/road_barrier", 180.0, 0.0, true],
-	"traffic_cone": ["street/traffic_cone", 80.0, 0.0, true],
+	"traffic_cone": ["street/traffic_cone", 80.0, 0.0, false],
 }
 const RIVER_WATER_Y := -1.6
 const CURB := 0.15
@@ -303,7 +304,6 @@ func _sculpt_terrain() -> void:
 	forest_noise.frequency = 1.0 / 90.0
 	forest_noise.fractal_octaves = 3
 	var river: Vector2 = Layout.RIVER_Z
-	var country: Dictionary = _roads["country"]
 	for z in TERRAIN_SIZE:
 		for x in TERRAIN_SIZE:
 			var p := _world_of(x, z)
@@ -350,11 +350,11 @@ func _sculpt_terrain() -> void:
 				var w: float = (1.0 - smoothstep(gutter.x + 0.6, reach, d)) * embank
 				h = lerpf(h, road_h, w)
 			_heights[i] = h
-			# Forest: noise patches away from the city, denser along the country road.
+			# Forest: noise patches away from the flat zones.
 			var f: float = smoothstep(0.05, 0.35, forest_noise.get_noise_2d(p.x, p.y)) * (1.0 - flat)
 			_forest[i] = f
 	_plan_farms()
-	_paint_terrain(country)
+	_paint_terrain()
 
 
 ## Marks, for every terrain cell near a road, the distance to the road's
@@ -422,7 +422,7 @@ func _rect_distance(rect: Rect2, p: Vector2) -> float:
 	return Vector2(dx, dz).length()
 
 
-func _paint_terrain(_country: Dictionary) -> void:
+func _paint_terrain() -> void:
 	_control.resize(TERRAIN_SIZE * TERRAIN_SIZE)
 	var patch := FastNoiseLite.new()
 	patch.seed = SEED + 3
@@ -455,11 +455,10 @@ func _paint_terrain(_country: Dictionary) -> void:
 			weights[Tex.DIRT] = maxf(weights[Tex.DIRT], (1.0 - smoothstep(2.0, 8.0, bank)) * 1.6)
 			weights[Tex.GRAVEL] = maxf(weights[Tex.GRAVEL], (1.0 - smoothstep(-2.0, 2.0, bank)) * 2.0)
 			var base: int = 0
-			var overlay: int = 0
 			for t in weights.size():
 				if weights[t] > weights[base]:
 					base = t
-			overlay = 1 if base == 0 else 0
+			var overlay: int = 1 if base == 0 else 0
 			for t in weights.size():
 				if t != base and weights[t] > weights[overlay]:
 					overlay = t
@@ -505,8 +504,11 @@ func _build_terrain_node() -> void:
 	_terrain.set(&"vertex_spacing", 1.0)
 	_terrain.set(&"collision_mode", 3) # FULL_GAME: the whole map is drivable
 	_terrain.set(&"physics_material", null)
-	_terrain.set(&"cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
-	_terrain.set_meta(&"kind", "ground")
+	# The ground receives shadows but casts none: the sun stands at 48 degrees,
+	# no slope is steep enough to shade another, and drawing the terrain into
+	# every shadow cascade cost about a tenth of the frame's triangles.
+	_terrain.set(&"cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_terrain.set_meta(LevelRunner.KIND_META, "ground")
 	# Textures.
 	var assets: Resource = ClassDB.instantiate(&"Terrain3DAssets")
 	var names: Array = _terrain_textures()
@@ -709,11 +711,10 @@ func _road_chunk(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / ROAD_CHUNK), floori(p.z / ROAD_CHUNK))
 
 
-## RoadPoints along a road: as few as keep the Bézier within 3 cm of the
+## RoadPoints along a road: as few as keep the Bézier within 9 cm of the
 ## designed centreline, oriented along it, with matching handle lengths.
 func _road_points(road: Dictionary) -> Array:
 	var pts: PackedVector3Array = road.points
-	var dist: PackedFloat32Array = road.dist
 	var first: int = _index_at(road, road.trim_start + 3.0) if road.trim_start > 0.0 else 0
 	var last: int = _index_at(road, road.length - road.trim_end - 3.0) if road.trim_end > 0.0 else pts.size() - 1
 	var keys: Array[int] = [first]
@@ -722,7 +723,7 @@ func _road_points(road: Dictionary) -> Array:
 		var j: int = mini(i + 4, last)
 		while j < last:
 			var next: int = mini(j + 4, last)
-			if not _fits(pts, i, next, road):
+			if not _fits(pts, i, next):
 				break
 			j = next
 		keys.append(j)
@@ -753,14 +754,12 @@ func _road_points(road: Dictionary) -> Array:
 		rp.set(&"shoulder_width_l", style.shoulder)
 		rp.set(&"shoulder_width_r", style.shoulder)
 		rp.set(&"gutter_profile", style.gutter)
-		var on_bridge: bool = _on_bridge(road, dist[idx])
+		var on_bridge: bool = _on_bridge(road, road.dist[idx])
 		rp.set(&"flatten_terrain", not on_bridge)
 		if on_bridge:
 			rp.set(&"underside_thickness", 1.2)
-		var prev_len: float = dist[idx] - dist[keys[k - 1]] if k > 0 else 5.0
-		var next_len: float = dist[keys[k + 1]] - dist[idx] if k < keys.size() - 1 else 5.0
-		rp.set(&"prior_mag", _handle(pts, keys[k - 1] if k > 0 else idx, idx, prev_len))
-		rp.set(&"next_mag", _handle(pts, idx, keys[k + 1] if k < keys.size() - 1 else idx, next_len))
+		rp.set(&"prior_mag", _handle(pts, keys[k - 1] if k > 0 else idx, idx))
+		rp.set(&"next_mag", _handle(pts, idx, keys[k + 1] if k < keys.size() - 1 else idx))
 		out.append(rp)
 	return out
 
@@ -779,8 +778,9 @@ func _basis_along(tangent: Vector3) -> Basis:
 
 
 ## Handle length between two key samples: the circular-arc rule
-## (4/3 tan(θ/4) R) when they turn, a third of the chord otherwise.
-func _handle(pts: PackedVector3Array, a: int, b: int, length: float) -> float:
+## (4/3 tan(θ/4) R) when they turn, a third of the chord otherwise; 5 m at a
+## road's end (a == b).
+func _handle(pts: PackedVector3Array, a: int, b: int) -> float:
 	if a == b:
 		return 5.0
 	var ta: Vector3 = _tangent(pts, a)
@@ -793,11 +793,11 @@ func _handle(pts: PackedVector3Array, a: int, b: int, length: float) -> float:
 	return 4.0 / 3.0 * tan(theta * 0.25) * radius
 
 
-func _fits(pts: PackedVector3Array, a: int, b: int, _road: Dictionary) -> bool:
+func _fits(pts: PackedVector3Array, a: int, b: int) -> bool:
 	var chord: float = pts[a].distance_to(pts[b])
 	if chord > 120.0:
 		return false
-	var h0: float = _handle(pts, a, b, chord)
+	var h0: float = _handle(pts, a, b)
 	var p0: Vector3 = pts[a]
 	var p3: Vector3 = pts[b]
 	var p1: Vector3 = p0 + _tangent(pts, a) * h0
@@ -823,12 +823,13 @@ func _build_river() -> void:
 	var plane := PlaneMesh.new()
 	var river: Vector2 = Layout.RIVER_Z
 	plane.size = Vector2(Layout.GROUND_X.y - Layout.GROUND_X.x + 600.0, river.y - river.x + 20.0)
-	plane.subdivide_width = 0
+	# Vertices for the water shader's waves: facets of about 5 m.
+	plane.subdivide_width = roundi(plane.size.x / 5.0) - 1
+	plane.subdivide_depth = roundi(plane.size.y / 5.0) - 1
 	water.mesh = plane
 	water.position = Vector3((Layout.GROUND_X.x + Layout.GROUND_X.y) * 0.5, RIVER_WATER_Y, (river.x + river.y) * 0.5)
 	var material := ShaderMaterial.new()
 	material.shader = WATER_SHADER
-	material.set_shader_parameter(&"wave_normal", load("res://assets/textures/water/water_normal.tres"))
 	water.material_override = material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water)
@@ -887,7 +888,6 @@ func _build_pad_slab(parent: Node3D) -> void:
 		ring.position = Layout.PAD_CIRCLE_CENTRE + Vector3(0, top, 0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paint.add_child(ring)
-	# Control building and floodlights.
 	# Control building beside the pad, facing it, wherever there is room.
 	var size: Vector3 = _scene_size("buildings/office_low")
 	var reach: float = maxf(size.x, size.z) * 0.5
@@ -1152,7 +1152,6 @@ func _line_furniture(block: Node3D, rect: Rect2, top: float) -> void:
 	var edges := [[rect.position, Vector2(rect.end.x, rect.position.y)], [Vector2(rect.end.x, rect.position.y), rect.end],
 		[rect.end, Vector2(rect.position.x, rect.end.y)], [Vector2(rect.position.x, rect.end.y), rect.position]]
 	var lamp_n: int = 0
-	var tree_n: int = 0
 	for edge in edges:
 		var a: Vector2 = edge[0]
 		var b: Vector2 = edge[1]
@@ -1171,7 +1170,6 @@ func _line_furniture(block: Node3D, rect: Rect2, top: float) -> void:
 			else:
 				var q: Vector2 = p - outward * 0.8
 				_plant(["oak_b", "ash_a", "aspen_a"][_rng.randi_range(0, 2)], Vector3(q.x, top, q.y), _rng.randf_range(0.6, 0.75))
-				tree_n += 1
 			# Street furniture halfway between, set back on the pavement, and a
 			# hydrant at the kerb now and then.
 			if s + 8.5 < length - 14.0:
@@ -1251,11 +1249,7 @@ func _build_road_furniture(parent: Node3D) -> void:
 			continue
 		for entry in list:
 			var road: Dictionary = _roads[entry[0]]
-			var i: int = road.i0 if road.has("i0") else 0
-			var s: float = road.trim_start if entry[1] else road.length - road.trim_end
-			i = _index_at(road, s)
-			var p: Vector3 = road.points[i]
-			var r: Vector3 = road.rights[i]
+			var p: Vector3 = road.points[_index_at(road, road.trim_start if entry[1] else road.length - road.trim_end)]
 			# Arriving traffic drives towards the node: along the road at its end, against it at its start.
 			var forward: Vector3 = (_nodes[node_name] - p)
 			forward.y = 0.0
@@ -1322,7 +1316,7 @@ func _build_sign_gantries(parent: Node3D) -> void:
 			model.scale.x = leg / (aabb.size.x * 0.5)
 			var body := StaticBody3D.new()
 			body.name = "Legs"
-			body.set_meta(&"kind", "wall")
+			body.set_meta(LevelRunner.KIND_META, "wall")
 			gantry.add_child(body)
 			for x in [-leg, leg]:
 				var shape := CollisionShape3D.new()
@@ -1368,7 +1362,6 @@ func _build_power_line(parent: Node3D, road: Dictionary) -> void:
 		_instance("power_pole", base, yaw, 1.0, true)
 		_keep_out.append([q, q, 1.0])
 		var arm := Vector3(right.x, 0.0, right.z).normalized()
-		var top_y: float = base.y + size.y
 		tops.append([base + arm * -0.78 + Vector3.UP * (size.y - 0.55), base + Vector3.UP * (size.y - 0.1), base + arm * 0.78 + Vector3.UP * (size.y - 0.55)])
 	# Wires: thin dark tubes sagging between neighbouring poles.
 	var st := SurfaceTool.new()
@@ -1672,7 +1665,6 @@ func _build_vegetation(parent: Node3D) -> void:
 ## bakes the ground shading, scatters grass and saves the terrain. Returns the
 ## number of instances.
 func _register_instances(parent: Node3D) -> int:
-	# Everything planted and placed above goes to the Terrain3D instancer.
 	var assets: Object = _terrain.get(&"assets")
 	var instancer: Object = _terrain.get(&"instancer")
 	var ids: Array = _instanced.keys()
@@ -1696,7 +1688,7 @@ func _register_instances(parent: Node3D) -> int:
 	var colliders: StaticBody3D = StaticBody3D.new()
 	colliders.name = "InstanceColliders"
 	colliders.set_script(load("res://scripts/world/prop_colliders.gd"))
-	colliders.set_meta(&"kind", "wall")
+	colliders.set_meta(LevelRunner.KIND_META, "wall")
 	parent.add_child(colliders)
 	colliders.set(&"cylinders", _trunks)
 	colliders.set(&"boxes", _boxes)
@@ -1888,7 +1880,6 @@ func _bake_ground_shading() -> void:
 	var blur: PackedFloat32Array = blurred.get_data().to_float32_array()
 	var shade := PackedFloat32Array()
 	shade.resize(n * n)
-	shade.fill(1.0)
 	for i in n * n:
 		var cavity: float = blur[i] - _heights[i] # > 0 in hollows
 		shade[i] = clampf(1.0 - cavity * 0.06, 0.72, 1.06)
@@ -1968,8 +1959,8 @@ func _place(parent: Node, path: String, position: Vector3, yaw: float) -> Node3D
 	var node: Node3D = _scene(path).instantiate()
 	parent.add_child(node)
 	node.transform = Transform3D(Basis(Vector3.UP, yaw), position)
-	if node is StaticBody3D and not node.has_meta(&"kind"):
-		node.set_meta(&"kind", "wall")
+	if node is StaticBody3D and not node.has_meta(LevelRunner.KIND_META):
+		node.set_meta(LevelRunner.KIND_META, "wall")
 	return node
 
 

@@ -20,88 +20,86 @@ var level: Level
 var preset: VehiclePreset
 var conditions: RoadConditions
 
+var _arduino: ArduinoLink
+var _with_hud: bool
+var _hud: Node
+## Where the world's own car stood (used when the level gives no spawn).
+var _fallback_spawn := Transform3D.IDENTITY
 
-## Builds the session. Nothing is in the scene tree yet; add `world` to it.
+
+## Builds the session. `existing_world` is a world that is already
+## instantiated (or running: F6 on a map); otherwise the level's world scene
+## is instantiated and the caller adds `world` to the tree.
 static func create(source: Level, vehicle: VehiclePreset = null, road: RoadConditions = null,
-		arduino: ArduinoLink = null, with_hud: bool = true) -> DrivingSession:
+		arduino: ArduinoLink = null, with_hud: bool = true, existing_world: Node3D = null) -> DrivingSession:
 	var session := DrivingSession.new()
 	session.level = source
 	session.preset = vehicle if vehicle != null else source.recommended_vehicle
 	if session.preset == null:
 		session.preset = load(DEFAULT_PRESET)
 	session.conditions = road if road != null else source.conditions
-	SurfaceResolver.reset()
+	session._arduino = arduino
+	session._with_hud = with_hud
+	if existing_world == null:
+		SurfaceResolver.reset()
 	SurfaceResolver.conditions = session.conditions
 
-	session.world = source.world_scene.instantiate() as Node3D
-	var fallback_spawn: Transform3D = Transform3D.IDENTITY
-	var had_car := false
-	var stale: Array[Node] = []
+	session.world = existing_world if existing_world != null else source.world_scene.instantiate() as Node3D
 	for old in session.world.find_children("*", "", true, false):
-		if old is Car:
-			if not had_car:
-				fallback_spawn = session._local_to_world(old as Node3D)
-			had_car = true
-			stale.append(old)
-		elif old is ArduinoLink or old.scene_file_path == HUD_SCENE:
-			stale.append(old)
-	for old in stale:
-		if is_instance_valid(old) and old.get_parent() != null:
+		if not is_instance_valid(old):
+			continue # freed with its parent
+		if old is Car and session._fallback_spawn == Transform3D.IDENTITY:
+			session._fallback_spawn = RouteTracker.world_transform(old as Node3D)
+		if old is Car or old is ArduinoLink or old.scene_file_path == HUD_SCENE:
 			old.get_parent().remove_child(old)
 			old.free()
-
-	session.car = session.preset.instantiate_car()
-	session.car.name = "Car"
-	session.car.arduino = arduino
-	if source.traction_control != Level.Assist.KEEP:
-		session.car.tcs_enabled = source.traction_control == Level.Assist.ON
-	session.car.transform = session._spawn_transform(fallback_spawn if had_car else Transform3D.IDENTITY)
-	session.world.add_child(session.car)
-
-	if with_hud:
-		var hud: Node = (load(HUD_SCENE) as PackedScene).instantiate()
-		hud.set(&"car", session.car)
-		session.world.add_child(hud)
-	if session.world.find_children("*", "WorldConditions", true, false).is_empty():
-		var weather := WorldConditions.new()
-		weather.name = "WorldConditions"
-		session.world.add_child(weather)
-
-	session.runner = LevelRunner.new()
-	session.runner.setup(source, session.car, session.world)
-	session.world.add_child(session.runner)
+	var weather: Array[Node] = session.world.find_children("*", "WorldConditions", true, false)
+	if weather.is_empty():
+		var conditions_node := WorldConditions.new()
+		conditions_node.name = "WorldConditions"
+		session.world.add_child(conditions_node)
+	elif session.world.is_inside_tree():
+		(weather[0] as WorldConditions).apply(session.conditions)
+	session._populate()
 	return session
 
 
-func _spawn_transform(fallback: Transform3D) -> Transform3D:
-	if level.spawn_marker != &"":
-		var marker: Node = world.find_child(String(level.spawn_marker), true, false)
-		if marker is Node3D:
-			return _local_to_world(marker as Node3D)
-		push_warning("DrivingSession: spawn marker '%s' not found" % level.spawn_marker)
-	var path: Path3D = _find_path(level.route)
-	if path != null and (level.route != &"" or fallback == Transform3D.IDENTITY):
-		var frame: Transform3D = RouteTracker.frame_at(path, level.spawn_s, level.spawn_lateral)
-		frame.origin.y += SPAWN_LIFT
-		return frame
-	return fallback
+## Starts the attempt again in the same world: a new car at the spawn point
+## and a new runner (its props and traffic with it). Nothing is loaded.
+func restart() -> void:
+	for node: Node in [runner, _hud, car]:
+		if node != null:
+			world.remove_child(node)
+			node.free()
+	_populate()
 
 
-## Global transform of a node in a world that is not in the tree yet.
-func _local_to_world(node: Node3D) -> Transform3D:
-	var xform: Transform3D = node.transform
-	var parent: Node = node.get_parent()
-	while parent != null and parent != world:
-		if parent is Node3D:
-			xform = (parent as Node3D).transform * xform
-		parent = parent.get_parent()
-	return xform
+## The parts of a drive that belong to one attempt: car, dashboard, runner.
+func _populate() -> void:
+	car = preset.instantiate_car()
+	car.name = "Car"
+	car.arduino = _arduino
+	if level.traction_control != Level.Assist.KEEP:
+		car.tcs_enabled = level.traction_control == Level.Assist.ON
+	car.transform = _spawn_transform()
+	world.add_child(car)
+	if _with_hud:
+		_hud = (load(HUD_SCENE) as PackedScene).instantiate()
+		_hud.set(&"car", car)
+		world.add_child(_hud)
+	runner = LevelRunner.new()
+	runner.setup(level, car, world)
+	world.add_child(runner)
 
 
-func _find_path(route_name: StringName) -> Path3D:
-	if route_name != &"":
-		var named: Node = world.find_child(String(route_name), true, false)
-		if named is Path3D:
-			return named
-	var paths: Array[Node] = world.find_children("*", "Path3D", true, false)
-	return paths.front() if not paths.is_empty() else null
+## On the level route; a level without a route starts where the world's own
+## car stood, if it had one.
+func _spawn_transform() -> Transform3D:
+	var path: Path3D = RouteTracker.find_path(world, level.route)
+	if path == null or (level.route == &"" and _fallback_spawn != Transform3D.IDENTITY):
+		return _fallback_spawn
+	var frame: Transform3D = RouteTracker.frame_at(path, level.spawn_s, level.spawn_lateral)
+	frame.origin.y += SPAWN_LIFT
+	return frame
+
+

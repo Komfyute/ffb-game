@@ -6,12 +6,14 @@
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="4_hewbe"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_jyuxl"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_r2yls"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="7_85u0g"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_retvl"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_e7ly2"]
 [ext_resource type="Script" path="res://scripts/level/objectives/follow_objective.gd" id="10_kdd7w"]
 [ext_resource type="Script" path="res://scripts/level/events/traffic_command_event.gd" id="11_ksrk4"]
 [ext_resource type="Script" path="res://scripts/level/objectives/halt_objective.gd" id="12_hj8rc"]
+[ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="90_speed"]
 
 [sub_resource type="Resource" id="Resource_t0i6d"]
 script = ExtResource("3_itead")
@@ -21,6 +23,9 @@ speed_kmh = 70.0
 
 [sub_resource type="Resource" id="Resource_1aail"]
 script = ExtResource("6_r2yls")
+
+[sub_resource type="Resource" id="Resource_1aail_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_de6mo"]
 script = ExtResource("10_kdd7w")
@@ -69,6 +74,10 @@ instruction = "앞차가 출발하면 거리를 두고 따라가세요."
 objective = SubResource("Resource_6gy04")
 events = Array[ExtResource("9_e7ly2")]([SubResource("Resource_4d7i4")])
 
+[sub_resource type="Resource" id="Resource_roadlimit"]
+script = ExtResource("90_speed")
+max_kmh = 100.0
+
 [resource]
 script = ExtResource("7_85u0g")
 id = "hazard_sudden_brake"
@@ -88,5 +97,5 @@ spawn_s = 2040.0
 spawn_lateral = 5.25
 props = Array[ExtResource("2_3tjju")]([SubResource("Resource_t0i6d")])
 stages = Array[ExtResource("8_retvl")]([SubResource("Resource_4uvl3"), SubResource("Resource_jmbrq"), SubResource("Resource_o48mk")])
-rules = Array[ExtResource("5_jyuxl")]([SubResource("Resource_1aail")])
+rules = Array[ExtResource("5_jyuxl")]([SubResource("Resource_1aail"), SubResource("Resource_1aail_line"), SubResource("Resource_roadlimit")])
 penalize_harsh_inputs = false

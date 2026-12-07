@@ -1,18 +1,20 @@
 class_name RoadDecal
 extends RefCounted
 ## Flat translucent strips laid on a road along a Path3D: puddle sheen, an ice
-## glaze, painted markings for a level. Pure visuals, no collision.
+## glaze. Pure visuals, no collision.
 
 ## Lift above the road surface to avoid z-fighting (m).
 const LIFT := 0.025
+## Length of one quad along the path (m).
+const STEP := 1.0
 
 
-## A strip from from_s to to_s, half_width either side of `lateral`.
-static func strip(path: Path3D, from_s: float, to_s: float, lateral: float, half_width: float,
-		tint: Color, opacity: float, step: float = 1.0) -> MeshInstance3D:
+## A strip from from_s to to_s, half_width either side of `lateral`. The caller
+## sets its colour (material_override.albedo_color).
+static func strip(path: Path3D, from_s: float, to_s: float, lateral: float, half_width: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var count: int = maxi(1, ceili((to_s - from_s) / step))
+	var count: int = maxi(1, ceili((to_s - from_s) / STEP))
 	var previous_left := Vector3.ZERO
 	var previous_right := Vector3.ZERO
 	for i in count + 1:
@@ -36,7 +38,6 @@ static func strip(path: Path3D, from_s: float, to_s: float, lateral: float, half
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(tint, clampf(opacity, 0.0, 1.0) * 0.6)
 	material.metallic = 0.6
 	material.roughness = 0.05
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED

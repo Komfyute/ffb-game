@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/vehicles/sedan_awd.tres" id="4_w20b2"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_s7dnj"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="6_vtm2a"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="7_lp3tk"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="8_5aq3i"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="9_sk1qw"]
@@ -21,6 +22,9 @@ text = "다리 위 결빙"
 
 [sub_resource type="Resource" id="Resource_17bg4"]
 script = ExtResource("6_vtm2a")
+
+[sub_resource type="Resource" id="Resource_17bg4_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_pk85s"]
 script = ExtResource("10_arhgh")
@@ -96,4 +100,4 @@ route = &"route_country"
 spawn_s = 12.0
 props = Array[ExtResource("2_ojxbo")]([SubResource("Resource_ghhkw")])
 stages = Array[ExtResource("8_5aq3i")]([SubResource("Resource_w0sms"), SubResource("Resource_w16fi"), SubResource("Resource_joc4l")])
-rules = Array[ExtResource("5_s7dnj")]([SubResource("Resource_17bg4")])
+rules = Array[ExtResource("5_s7dnj")]([SubResource("Resource_17bg4"), SubResource("Resource_17bg4_line")])

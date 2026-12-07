@@ -18,26 +18,26 @@ extends LevelProp
 @export var first_ahead_m: float = 80.0
 @export var spacing_m: float = 150.0
 ## Lane: metres right of the route centreline.
-@export var lateral: float = 1.75
+@export var lateral: float = RoadSpec.LANE_CENTRE
 @export var min_kmh: float = 45.0
 @export var max_kmh: float = 65.0
 ## Ends of an open route closer than this (m) make it a loop.
-@export var loop_join_m: float = 30.0
-@export var colors: PackedColorArray = PackedColorArray([
+const LOOP_JOIN_M := 30.0
+const COLORS: Array[Color] = [
 	Color(0.85, 0.85, 0.83), Color(0.08, 0.08, 0.09), Color(0.45, 0.47, 0.5),
 	Color(0.12, 0.2, 0.42), Color(0.55, 0.08, 0.07), Color(0.62, 0.6, 0.55),
-])
+]
 
 
 func build(runner: LevelRunner, parent: Node3D) -> void:
-	var source: Path3D = runner.find_route(route) if route != &"" else runner.route.path
+	var source: Path3D = runner.find_route(route)
 	if source == null or source.curve == null:
 		push_warning("AmbientTrafficProp: no route '%s'" % route)
 		return
 	var path: Path3D = _drivable_path(source, parent)
 	var length: float = path.curve.get_baked_length()
 	var tracker := RouteTracker.new(path)
-	tracker.begin(runner.car.global_position if runner.car != null else path.global_position)
+	tracker.begin(runner.car.global_position)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(route) + str(count))
 	var cars: Array[TrafficCar] = []
@@ -51,7 +51,7 @@ func build(runner: LevelRunner, parent: Node3D) -> void:
 		traffic_car.path = path
 		traffic_car.s = at_s
 		traffic_car.lateral = lateral
-		traffic_car.color = colors[rng.randi() % colors.size()] if not colors.is_empty() else Color.WHITE
+		traffic_car.color = COLORS[rng.randi() % COLORS.size()]
 		traffic_car.drive_at(rng.randf_range(min_kmh, max_kmh))
 		runner.add_traffic(StringName("ambient_%s_%d" % [path.name, i]), traffic_car)
 		cars.append(traffic_car)
@@ -73,7 +73,7 @@ func _drivable_path(source: Path3D, parent: Node3D) -> Path3D:
 		return source
 	var first: Vector3 = curve.get_point_position(0)
 	var last: Vector3 = curve.get_point_position(curve.point_count - 1)
-	if first.distance_to(last) > loop_join_m:
+	if first.distance_to(last) > LOOP_JOIN_M:
 		return source
 	var loop := Path3D.new()
 	loop.name = "%s_loop" % source.name
@@ -83,7 +83,7 @@ func _drivable_path(source: Path3D, parent: Node3D) -> Path3D:
 	closed.closed = true
 	loop.curve = closed
 	parent.add_child(loop)
-	loop.global_transform = RouteTracker.path_transform(source)
+	loop.global_transform = RouteTracker.world_transform(source)
 	return loop
 
 
@@ -103,7 +103,7 @@ class Recycler extends Node:
 				continue
 			if traffic_car.s < length - 8.0 or absf(traffic_car.speed) > 0.5:
 				continue
-			if player != null and player.global_position.distance_to(start) < PLAYER_CLEAR_M:
+			if player.global_position.distance_to(start) < PLAYER_CLEAR_M:
 				continue
 			if not _start_clear(traffic_car):
 				continue

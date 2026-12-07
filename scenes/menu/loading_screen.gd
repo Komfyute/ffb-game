@@ -5,15 +5,10 @@ extends CanvasLayer
 ## while the car settles on its springs and the first frames compile their
 ## shaders, then fades out and frees itself.
 
-const COLOR_BG := Color(0.05, 0.06, 0.08)
-const COLOR_TEXT := Color(0.94, 0.95, 0.98)
-const COLOR_DIM := Color(0.62, 0.67, 0.74)
-const COLOR_ACCENT := Color(0.55, 0.85, 1.0)
 const FADE_TIME := 0.35
 
-var title: String = ""
-var tip: String = ""
-
+var _title: String
+var _tip: String
 var _root: Control
 var _bar: ProgressBar
 var _status: Label
@@ -21,30 +16,26 @@ var _shown: float = 0.0
 var _target: float = 0.0
 
 
-func _init(level_title: String = "", level_tip: String = "") -> void:
-	title = level_title
-	tip = level_tip
+func _init(title: String, tip: String) -> void:
+	_title = title
+	_tip = tip
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _ready() -> void:
-	_root = ColorRect.new()
-	(_root as ColorRect).color = COLOR_BG
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root = Ui.backdrop(Ui.COLOR_BG) # a ColorRect stops the mouse: no clicks reach the menu below
 	add_child(_root)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
-	var box := VBoxContainer.new()
+	var box := Ui.vbox(16)
 	box.custom_minimum_size = Vector2(720, 0)
-	box.add_theme_constant_override("separation", 16)
 	center.add_child(box)
-	box.add_child(_label(title, 34, COLOR_TEXT))
-	if tip != "":
-		var tip_label := _label("팁 · " + tip, 18, COLOR_ACCENT)
+	box.add_child(_label(_title, 34, Ui.COLOR_TEXT))
+	if _tip != "":
+		var tip_label := _label("팁 · " + _tip, 18, Ui.COLOR_ACCENT)
 		tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(tip_label)
 	_bar = ProgressBar.new()
@@ -52,7 +43,7 @@ func _ready() -> void:
 	_bar.show_percentage = false
 	_bar.max_value = 1.0
 	box.add_child(_bar)
-	_status = _label("불러오는 중", 15, COLOR_DIM)
+	_status = _label("불러오는 중", 15, Ui.COLOR_DIM)
 	box.add_child(_status)
 
 
@@ -64,7 +55,7 @@ func _process(delta: float) -> void:
 
 ## Progress 0..1 and what is happening now.
 func set_progress(value: float, status: String = "") -> void:
-	_target = maxf(_target, clampf(value, 0.0, 1.0))
+	_target = maxf(_target, value)
 	if status != "":
 		_status.text = status
 
@@ -73,16 +64,12 @@ func set_progress(value: float, status: String = "") -> void:
 func finish() -> void:
 	set_progress(1.0, "준비 완료")
 	_shown = 1.0
-	_bar.value = 1.0
 	var tween := create_tween()
 	tween.tween_property(_root, "modulate:a", 0.0, FADE_TIME)
 	tween.tween_callback(queue_free)
 
 
 func _label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
+	var label := Ui.label(text, size, color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
 	return label

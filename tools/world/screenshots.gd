@@ -1,8 +1,8 @@
 extends SceneTree
 ## Renders the driving park from a few fixed viewpoints (needs a display).
-##   godot --resolution 1600x900 -s res://tools/world/screenshots.gd -- out_dir [conditions_id] [view]
-## `view` is a name from VIEWS, or an ad-hoc view "@x,z,h,tx,tz,th" whose
-## heights h/th are metres above the ground.
+##   godot --resolution 1600x900 -s res://tools/world/screenshots.gd -- out_dir [conditions_id] [view] [low|medium|high] [park|marina]
+## `view` is a name from VIEWS (Driving Park only), or an ad-hoc view
+## "@x,z,h,tx,tz,th" whose heights h/th are metres above the ground.
 ## Views: driver's-eye in the city, country road, ring bridge, training pad,
 ## and an aerial overview. Writes stats_<conditions>.tsv with draw calls,
 ## primitives and GPU time per view (keep them low enough for integrated GPUs).
@@ -37,7 +37,9 @@ func _run() -> void:
 	var quality := (["low", "medium", "high"].find(args[3]) if args.size() > 3 else 2) as GraphicsQuality.Quality
 	SurfaceResolver.conditions = load("res://resources/conditions/%s.tres" % conditions_id)
 	DirAccess.make_dir_recursive_absolute(out)
-	var world: Node3D = load("res://scenes/world/driving_park.tscn").instantiate()
+	# Optional 5th argument: the world. Marina Bay has no named views: use "@...".
+	var marina: bool = args.size() > 4 and args[4] == "marina"
+	var world: Node3D = load("res://scenes/world/marina_bay/marina_bay.tscn" if marina else "res://scenes/world/driving_park.tscn").instantiate()
 	root.add_child(world)
 	GraphicsQuality.apply_viewport(root, quality)
 	GraphicsQuality.apply_tree(world, quality)

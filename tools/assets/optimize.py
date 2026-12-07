@@ -10,7 +10,6 @@ scale it, put the origin at the bottom centre and export to
 assets/models/<name>/<name>.gltf. The raw folders are ignored by Godot
 (.gdignore); only the optimised GLBs are imported.
 """
-import glob
 import os
 import sys
 

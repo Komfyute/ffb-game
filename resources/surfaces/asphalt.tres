@@ -4,5 +4,3 @@
 
 [resource]
 script = ExtResource("1_ahu0q")
-description = "기준 접지력."
-debug_color = Color(0.3, 0.3, 0.32, 1)

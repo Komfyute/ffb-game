@@ -9,5 +9,3 @@ display_name = "쌓인 눈"
 friction_multiplier = 0.28
 rolling_resistance_multiplier = 5.0
 is_road = false
-description = "도로 밖 깊은 눈. 바퀴가 빠집니다."
-debug_color = Color(0.95, 0.96, 0.98, 1)

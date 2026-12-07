@@ -275,6 +275,11 @@ shader_override_enabled = true
 shader_override = ExtResource("7_8pii3")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_wofc1"]
+size = Vector2(2640, 2640)
+subdivide_width = 219
+subdivide_depth = 219
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_seafar"]
 size = Vector2(9000, 9000)
 
 [sub_resource type="BoxOccluder3D" id="BoxOccluder3D_22gfs"]
@@ -333,6 +338,7 @@ data_directory = "res://scenes/world/marina_bay/terrain"
 material = SubResource("Terrain3DMaterial_pyimm")
 assets = ExtResource("8_xkajf")
 collision_mode = 3
+cast_shadows = 0
 displacement_sharpness = 0.5
 top_level = true
 metadata/_edit_lock_ = true
@@ -1403,6 +1409,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 0)
 material_override = ExtResource("166_smtfi")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_wofc1")
+
+[node name="SeaFar" type="MeshInstance3D" parent="." unique_id=916337885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.8, 0)
+material_override = ExtResource("166_smtfi")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_seafar")
 
 [node name="Landmarks" type="Node3D" parent="." unique_id=1528429317]
 
@@ -2569,32 +2581,37 @@ metadata/kind = "wall"
 [node name="Probe0" type="ReflectionProbe" parent="ReflectionProbes" unique_id=494970824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 682.974, 6, -111.15)
 blend_distance = 60.0
-max_distance = 1200.0
+max_distance = 600.0
 size = Vector3(700, 220, 700)
+mesh_lod_threshold = 4.0
 
 [node name="Probe1250" type="ReflectionProbe" parent="ReflectionProbes" unique_id=317697178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140.46933, 7.1691732, -79.46583)
 blend_distance = 60.0
-max_distance = 1200.0
+max_distance = 600.0
 size = Vector3(700, 220, 700)
+mesh_lod_threshold = 4.0
 
 [node name="Probe2165" type="ReflectionProbe" parent="ReflectionProbes" unique_id=802779732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -549.0199, 21.499615, -145.59428)
 blend_distance = 60.0
-max_distance = 1200.0
+max_distance = 600.0
 size = Vector3(700, 220, 700)
+mesh_lod_threshold = 4.0
 
 [node name="Probe3240" type="ReflectionProbe" parent="ReflectionProbes" unique_id=385848351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -397.93973, 18.994484, 174.95378)
 blend_distance = 60.0
-max_distance = 1200.0
+max_distance = 600.0
 size = Vector3(700, 220, 700)
+mesh_lod_threshold = 4.0
 
 [node name="Probe4150" type="ReflectionProbe" parent="ReflectionProbes" unique_id=1390105236]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 289.17255, 6.4998574, 128.47034)
 blend_distance = 60.0
-max_distance = 1200.0
+max_distance = 600.0
 size = Vector3(700, 220, 700)
+mesh_lod_threshold = 4.0
 
 [node name="Car" parent="." unique_id=481980568 node_paths=PackedStringArray("arduino") instance=ExtResource("209_ko5ay")]
 transform = Transform3D(0.99154574, 0, 0.12975776, 0, 1, 0, -0.12975776, 0, 0.99154574, 688.0935, 0.17334265, -93.66034)

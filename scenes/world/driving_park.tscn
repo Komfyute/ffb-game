@@ -9,7 +9,6 @@
 [ext_resource type="Terrain3DAssets" path="res://scenes/world/driving_park/terrain_assets.tres" id="7_2o1bl"]
 [ext_resource type="Script" path="res://scripts/surface/terrain_surfaces.gd" id="8_18gnk"]
 [ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="9_4ych8"]
-[ext_resource type="Texture2D" path="res://assets/textures/water/water_normal.tres" id="10_bpg5k"]
 [ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/training_pad_slab_collider_shape.res" id="11_t803p"]
 [ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_albedo.jpg" id="12_7xrak"]
 [ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_normal.jpg" id="13_b53fc"]
@@ -53,7 +52,7 @@
 [ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_cross_west_curve.res" id="51_6hf15"]
 [ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_pad_straight_curve.res" id="52_rjcwm"]
 [ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_pad_circle_curve.res" id="53_n7cm2"]
-[ext_resource type="Script" path="res://scripts/surface/path_surface_zone.gd" id="54_6xv5e"]
+[ext_resource type="Script" path="res://scripts/surface/surface_zone.gd" id="54_6xv5e"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_ne_0_visual_mesh.res" id="55_il5ch"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_bridge_ring_ne_1_visual_mesh.res" id="56_uevuk"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_es_0_visual_mesh.res" id="57_y4in1"]
@@ -262,16 +261,16 @@ shader_override = ExtResource("6_3bvkn")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qrg45"]
 render_priority = 0
 shader = ExtResource("9_4ych8")
-shader_parameter/shallow_color = null
-shader_parameter/deep_color = null
-shader_parameter/depth_fade = null
-shader_parameter/flow = null
-shader_parameter/wave_normal = ExtResource("10_bpg5k")
-shader_parameter/wave_tile = null
-shader_parameter/wave_strength = null
+shader_parameter/water_color = null
+shader_parameter/wave_height = null
+shader_parameter/wave_length = null
+shader_parameter/wave_speed = null
+shader_parameter/calm_edge = null
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_y63oa"]
 size = Vector2(2240, 60)
+subdivide_width = 447
+subdivide_depth = 11
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ihp3l"]
 albedo_texture = ExtResource("12_7xrak")
@@ -444,6 +443,7 @@ data_directory = "res://scenes/world/driving_park/terrain"
 material = SubResource("Terrain3DMaterial_5i4xa")
 assets = ExtResource("7_2o1bl")
 collision_mode = 3
+cast_shadows = 0
 displacement_sharpness = 0.5
 top_level = true
 metadata/_edit_lock_ = true

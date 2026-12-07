@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="5_tjghy"]
 [ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="6_c54pf"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="7_2tggo"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/rules/slide_limit_rule.gd" id="8_w7vyp"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="9_eqncx"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="10_3lg6j"]
@@ -34,6 +35,9 @@ notice = "빗길 제한 60 km/h"
 
 [sub_resource type="Resource" id="Resource_v0jbl"]
 script = ExtResource("7_2tggo")
+
+[sub_resource type="Resource" id="Resource_v0jbl_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_j6nvq"]
 script = ExtResource("8_w7vyp")
@@ -103,5 +107,5 @@ route = &"route_country"
 spawn_s = 12.0
 props = Array[ExtResource("2_spf3k")]([SubResource("Resource_fxa1k"), SubResource("Resource_l7trx")])
 stages = Array[ExtResource("10_3lg6j")]([SubResource("Resource_hno6j"), SubResource("Resource_h610d"), SubResource("Resource_hewiu")])
-rules = Array[ExtResource("5_tjghy")]([SubResource("Resource_rm13l"), SubResource("Resource_v0jbl"), SubResource("Resource_j6nvq")])
+rules = Array[ExtResource("5_tjghy")]([SubResource("Resource_rm13l"), SubResource("Resource_v0jbl"), SubResource("Resource_v0jbl_line"), SubResource("Resource_j6nvq")])
 star3_time = 85.0

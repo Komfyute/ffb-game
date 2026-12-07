@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="Level" format=3]
 
 [ext_resource type="Resource" path="res://resources/conditions/wet.tres" id="1_cyj2h"]
-[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_um4j8"]
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_bsfa0"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_yy30n"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_n7v0h"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="6_6mvpx"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_a1nvx"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_b7idr"]
@@ -14,6 +14,9 @@
 
 [sub_resource type="Resource" id="Resource_ufl4g"]
 script = ExtResource("5_n7v0h")
+
+[sub_resource type="Resource" id="Resource_ufl4g_line"]
+script = ExtResource("91_line")
 
 [sub_resource type="Resource" id="Resource_k4p8d"]
 script = ExtResource("9_jyi3p")
@@ -63,6 +66,10 @@ title = "주행 계속"
 instruction = "차선을 지키며 코너 전까지 주행하세요."
 objective = SubResource("Resource_0ae6p")
 
+[sub_resource type="Resource" id="Resource_roadlimit"]
+script = ExtResource("11_3ox5e")
+max_kmh = 100.0
+
 [resource]
 script = ExtResource("6_6mvpx")
 id = "surface_aquaplaning"
@@ -81,4 +88,4 @@ route = &"route_ring"
 spawn_s = 2040.0
 spawn_lateral = 5.25
 stages = Array[ExtResource("7_a1nvx")]([SubResource("Resource_ir2l7"), SubResource("Resource_kk6p2"), SubResource("Resource_njwo2")])
-rules = Array[ExtResource("4_yy30n")]([SubResource("Resource_ufl4g")])
+rules = Array[ExtResource("4_yy30n")]([SubResource("Resource_ufl4g"), SubResource("Resource_ufl4g_line"), SubResource("Resource_roadlimit")])

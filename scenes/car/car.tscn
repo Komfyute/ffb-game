@@ -6,7 +6,17 @@
 [ext_resource type="Script" uid="uid://bfhsquni37brd" path="res://scenes/car/engine_audio.gd" id="3_engine_audio"]
 [ext_resource type="Resource" uid="uid://bjo3m7plq7sd" path="res://resources/engine/base_car_engine_audio.tres" id="4_engine_profile"]
 [ext_resource type="Script" uid="uid://dwveasb8x7ef6" path="res://scenes/car/engine_audio_effects.gd" id="5_engine_effects"]
-[ext_resource type="Resource" uid="uid://b34xyqpwr7qxq" path="res://resources/engine/base_car_engine_effects.tres" id="6_effects_profile"]
+[ext_resource type="AudioStream" uid="uid://b0jox0b0bu1jh" path="res://assets/audio/engine/effects/shiftup_00.wav" id="fx_2_shift_up"]
+[ext_resource type="AudioStream" uid="uid://c4bdbe32rm17t" path="res://assets/audio/engine/effects/shiftdown_00.wav" id="fx_3_shift_down"]
+[ext_resource type="AudioStream" uid="uid://cvtapf6j1v4vm" path="res://assets/audio/engine/effects/backfire_-01.wav" id="fx_4_backfire"]
+[ext_resource type="AudioStream" uid="uid://db52c22xrfxw6" path="res://assets/audio/engine/effects/backfire_-02.wav" id="fx_5_backfire"]
+[ext_resource type="AudioStream" uid="uid://mx6ud5q48qtc" path="res://assets/audio/engine/effects/backfire_-03.wav" id="fx_6_backfire"]
+[ext_resource type="AudioStream" uid="uid://c4jnohehcul82" path="res://assets/audio/engine/effects/backfire_-04.wav" id="fx_7_backfire"]
+[ext_resource type="AudioStream" uid="uid://01fg1gq2u8v2" path="res://assets/audio/engine/effects/backfire_-05.wav" id="fx_8_backfire"]
+[ext_resource type="AudioStream" uid="uid://b5ml0sly6aub8" path="res://assets/audio/engine/effects/backfire_-06.wav" id="fx_9_backfire"]
+[ext_resource type="AudioStream" uid="uid://d16jnwxlglydb" path="res://assets/audio/engine/effects/backfire_-07.wav" id="fx_10_backfire"]
+[ext_resource type="AudioStream" uid="uid://dyyncgcptwfdj" path="res://assets/audio/engine/effects/backfire_-08.wav" id="fx_11_backfire"]
+[ext_resource type="AudioStream" uid="uid://dywudcnmekwa7" path="res://assets/audio/engine/effects/backfire_-09.wav" id="fx_12_backfire"]
 [ext_resource type="Script" uid="uid://so2em01r12um" path="res://scenes/car/tire_skid_audio.gd" id="7_skid_audio"]
 [ext_resource type="Material" path="res://resources/materials/vehicles/car_glass.tres" id="8_glass"]
 [ext_resource type="Script" path="res://scenes/car/head_camera.gd" id="9_head_camera"]
@@ -64,11 +74,12 @@ profile = ExtResource("4_engine_profile")
 
 [node name="Effects" type="Node3D" parent="EngineAudio" unique_id=921037640]
 script = ExtResource("5_engine_effects")
-profile = ExtResource("6_effects_profile")
+shift_up = Array[AudioStreamWAV]([ExtResource("fx_2_shift_up")])
+shift_down = Array[AudioStreamWAV]([ExtResource("fx_3_shift_down")])
+backfire = Array[AudioStreamWAV]([ExtResource("fx_4_backfire"), ExtResource("fx_5_backfire"), ExtResource("fx_6_backfire"), ExtResource("fx_7_backfire"), ExtResource("fx_8_backfire"), ExtResource("fx_9_backfire"), ExtResource("fx_10_backfire"), ExtResource("fx_11_backfire"), ExtResource("fx_12_backfire")])
 
 [node name="Skid" type="Node3D" parent="EngineAudio" unique_id=121317787]
 script = ExtResource("7_skid_audio")
-volume = 1.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=886643500]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25762427, 1.0622815, -0.037138402)

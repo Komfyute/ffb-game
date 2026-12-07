@@ -1,7 +1,8 @@
 extends SceneTree
+## The engine sound on a driven car: idle and limiter loops, shift and backfire
+## shots, and limiter pulses shorter than a frame.
 ## Run in real time: godot --headless -s res://tests/engine_audio_integration_tests.gd
 
-const Effects = preload("res://scenes/car/engine_audio_effects.gd")
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
 const DT := 1.0 / 60.0
 var errors: Array[String] = []
@@ -28,7 +29,7 @@ func _run() -> void:
 	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
 	var car: Car = world.get_node("Car")
 	var audio: EngineAudio = car.get_node("EngineAudio")
-	var effects: Effects = audio.get_node("Effects")
+	var effects: EngineAudioEffects = audio.get_node("Effects")
 	effects.effect_started.connect(func(kind: StringName, _stream: AudioStream): events.append(kind))
 	root.add_child(world)
 
@@ -37,7 +38,7 @@ func _run() -> void:
 	_check(audio._running and audio._idle_player.playing, "Default idle loop did not start")
 	_check(audio._limiter_player.playing, "Default limiter loop did not start")
 	_check(audio._idle_mix > 0.9, "Idle RPM did not select the idle loop")
-	_check(effects.profile != null and effects.profile.shift_up.size() > 0 and effects.profile.shift_down.size() > 0 and effects.profile.backfire.size() > 0, "Default effect banks are missing")
+	_check(effects.shift_up.size() > 0 and effects.shift_down.size() > 0 and effects.backfire.size() > 0, "Default effect banks are missing")
 
 	Input.action_press("accelerate")
 	var elapsed := 0.0
@@ -61,7 +62,7 @@ func _run() -> void:
 	audio.set_physics_process(false)
 	audio.set_process(false)
 	effects.set_physics_process(false)
-	car.engine.torque(0.0, car.engine_idle_rpm * TAU / 60.0, 1.0)
+	car.engine.torque(1e-9, car.engine_idle_rpm * TAU / 60.0, 1.0)
 	car.drivetrain._speed[Drivetrain.ENGINE] = car.engine_redline_rpm * TAU / 60.0
 	car.throttle_position = 0.0
 	car._integrate(DT)

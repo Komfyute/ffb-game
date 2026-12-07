@@ -7,7 +7,7 @@ extends RefCounted
 
 const Geometry := preload("res://tools/world/road_geometry.gd")
 const Layout := preload("res://tools/world/layout.gd")
-const PATH_ZONE := preload("res://scripts/surface/path_surface_zone.gd")
+const SURFACE_ZONE := preload("res://scripts/surface/surface_zone.gd")
 
 const LANE := 3.5
 ## Road surface height above the ground plane.
@@ -17,7 +17,7 @@ const SEED := 20261205
 var root: Node3D
 var _rng := RandomNumberGenerator.new()
 
-# Per road: {"def", "points", "rights", "dist", "half", "verge", "trim_start", "trim_end", ...}
+# Per road: {"def", "kind", "points", "rights", "dist", "half", "verge", "trim_start", "trim_end", "bridge_range", "length"}
 var _roads: Dictionary = {}
 var _nodes: Dictionary = {}
 var _node_roads: Dictionary = {} # node name -> Array of [road name, at_start: bool]
@@ -32,13 +32,12 @@ func _prepare_roads() -> void:
 		for point in def.points:
 			waypoints.append(_nodes[point] if point is String else point)
 		var radii := PackedFloat32Array(def.radii)
-		var points: PackedVector3Array = Geometry.centreline(waypoints, radii, false)
+		var points: PackedVector3Array = Geometry.centreline(waypoints, radii)
 		var road := {
 			"def": def,
 			"kind": kind,
-			"waypoints": waypoints,
 			"points": points,
-			"rights": Geometry.rights(points, false),
+			"rights": Geometry.rights(points),
 			"dist": Geometry.distances(points),
 			"half": kind.lanes * LANE * 0.5,
 			"verge": kind.verge,
@@ -115,16 +114,14 @@ func _on_bridge(road: Dictionary, s: float) -> bool:
 	return road.bridge_range.x >= 0.0 and s >= road.bridge_range.x - 2.0 and s <= road.bridge_range.y + 2.0
 
 
-# --- Roads ------------------------------------------------------------------
-
-
+## Index of the road sample at distance `s` along it.
 func _index_at(road: Dictionary, s: float) -> int:
 	var dist: PackedFloat32Array = road.dist
 	var i: int = dist.bsearch(s)
 	return clampi(i, 0, dist.size() - 1)
 
 
-# --- Junctions ----------------------------------------------------------------
+# --- Paths, routes and spots ------------------------------------------------------
 
 
 func _build_road_paths(parent: Node3D) -> void:
@@ -149,7 +146,7 @@ func _build_routes(parent: Node3D) -> void:
 			points.append_array(pts)
 		if route.closed and points[0].distance_to(points[points.size() - 1]) < 1.5:
 			points.remove_at(points.size() - 1)
-		points = _round_junctions(points, junctions, route.closed)
+		points = _round_junctions(points, junctions)
 		parent.add_child(_make_path(route.name, points, route.closed))
 	# Training pad routes.
 	var a: Vector3 = Layout.PAD_STRAIGHT[0]
@@ -170,7 +167,7 @@ func _build_routes(parent: Node3D) -> void:
 
 
 ## Smooths the corner where a route turns from one road into another.
-func _round_junctions(points: PackedVector3Array, junctions: Array[int], closed: bool) -> PackedVector3Array:
+func _round_junctions(points: PackedVector3Array, junctions: Array[int]) -> PackedVector3Array:
 	var cut: float = 12.0
 	for k in range(junctions.size() - 1, -1, -1):
 		var j: int = junctions[k]
@@ -178,7 +175,7 @@ func _round_junctions(points: PackedVector3Array, junctions: Array[int], closed:
 			continue
 		var a: Vector3 = points[j] - points[j - 1]
 		var b: Vector3 = points[j + 1] - points[j]
-		if Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)) == 0.0 or absf(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z))) < 0.05:
+		if absf(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z))) < 0.05:
 			continue
 		var first: int = j
 		while first > 0 and points[first].distance_to(points[j]) < cut:
@@ -226,7 +223,7 @@ func _build_spots(parent: Node3D) -> void:
 		for k in spots.size():
 			var spot: Dictionary = spots[k]
 			var zone := Node3D.new()
-			zone.set_script(PATH_ZONE)
+			zone.set_script(SURFACE_ZONE)
 			zone.name = "%s_%s_%d" % [spot.tag, road_name, k]
 			var range_s: Vector2 = spot.s if spot.has("s") else spot.t * road.length
 			zone.set(&"spot_tag", StringName(spot.tag))
@@ -239,7 +236,7 @@ func _build_spots(parent: Node3D) -> void:
 			zone.set(&"path", path)
 	# The skid pan is a spot too: slippery by default ("skidpan" in dry conditions).
 	var pad_zone := Node3D.new()
-	pad_zone.set_script(PATH_ZONE)
+	pad_zone.set_script(SURFACE_ZONE)
 	pad_zone.name = "skidpan_circle"
 	pad_zone.set(&"spot_tag", &"skidpan")
 	pad_zone.set(&"from_m", 0.0)

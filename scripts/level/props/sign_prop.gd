@@ -6,7 +6,7 @@ extends LevelProp
 @export var lateral: float = 6.0
 @export var text: String = "주의"
 @export var board_color: Color = Color(0.95, 0.8, 0.15)
-@export var text_color: Color = Color(0.05, 0.05, 0.05)
+const TEXT_COLOR := Color(0.05, 0.05, 0.05)
 
 
 func build(runner: LevelRunner, parent: Node3D) -> void:
@@ -34,9 +34,8 @@ func build(runner: LevelRunner, parent: Node3D) -> void:
 	label.text = text
 	label.font_size = 64
 	label.pixel_size = 0.004
-	label.modulate = text_color
+	label.modulate = TEXT_COLOR
 	label.outline_size = 0
-	label.position = Vector3(0.0, 2.5, 0.03)
-	label.rotation.y = 0.0
 	# Faces the approaching driver (route -Z is forward, so the sign faces +Z).
+	label.position = Vector3(0.0, 2.5, 0.03)
 	root.add_child(label)

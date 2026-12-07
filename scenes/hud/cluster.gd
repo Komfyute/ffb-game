@@ -8,15 +8,7 @@ const RADIUS := 96.0
 
 @export var hud: DrivingHud
 @export var font: Font
-
-var _panel := StyleBoxFlat.new()
-
-
-func _ready() -> void:
-	if font == null:
-		font = ThemeDB.fallback_font
-	_panel.bg_color = DrivingHud.PANEL
-	_panel.set_corner_radius_all(6)
+@export var panel: StyleBox
 
 
 func _process(_delta: float) -> void:
@@ -24,10 +16,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if hud == null or hud.car == null:
-		return
 	var car: Car = hud.car
-	draw_style_box(_panel, Rect2(Vector2.ZERO, size))
+	draw_style_box(panel, Rect2(Vector2.ZERO, size))
 	var center := Vector2(124.0, 116.0)
 	_draw_revs(car, center)
 

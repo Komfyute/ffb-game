@@ -9,5 +9,3 @@ display_name = "젖은 잔디"
 friction_multiplier = 0.32
 rolling_resistance_multiplier = 4.0
 is_road = false
-description = "젖은 잔디. 거의 잡히지 않습니다."
-debug_color = Color(0.2, 0.38, 0.2, 1)

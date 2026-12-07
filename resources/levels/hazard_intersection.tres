@@ -1,28 +1,30 @@
 [gd_resource type="Resource" script_class="Level" format=3]
 
 [ext_resource type="Resource" path="res://resources/conditions/dry.tres" id="1_excvi"]
-[ext_resource type="Script" path="res://scripts/level/level_prop.gd" id="2_mx810"]
 [ext_resource type="Resource" path="res://resources/vehicles/sedan.tres" id="3_ylchl"]
 [ext_resource type="Script" path="res://scripts/level/level_rule.gd" id="4_jly15"]
 [ext_resource type="Script" path="res://scripts/level/rules/off_road_rule.gd" id="5_svx5c"]
+[ext_resource type="Script" path="res://scripts/level/rules/centre_line_rule.gd" id="91_line"]
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="6_k3lpe"]
 [ext_resource type="Script" path="res://scripts/level/level_stage.gd" id="7_fjgvp"]
 [ext_resource type="Script" path="res://scripts/level/level_event.gd" id="8_fvjtr"]
-[ext_resource type="Script" path="res://scripts/level/events/spawn_traffic_event.gd" id="9_7mvis"]
+[ext_resource type="Script" path="res://scripts/level/events/red_light_event.gd" id="9_7mvis"]
 [ext_resource type="Script" path="res://scripts/level/objectives/reach_objective.gd" id="10_uvj6t"]
 [ext_resource type="Script" path="res://scripts/level/rules/speed_limit_rule.gd" id="11_oxw34"]
 
 [sub_resource type="Resource" id="Resource_ecen2"]
 script = ExtResource("5_svx5c")
 
+[sub_resource type="Resource" id="Resource_ecen2_line"]
+script = ExtResource("91_line")
+
 [sub_resource type="Resource" id="Resource_kj1vk"]
 script = ExtResource("9_7mvis")
-traffic_name = &"runner"
 route = &"route_cross_west"
-start_s = 40.0
-speed_kmh = 50.0
 color = Color(0.2, 0.35, 0.72, 1)
-at_s = 128.0
+meet_s = 200.0
+at_s = 110.0
+min_speed_kmh = 25.0
 
 [sub_resource type="Resource" id="Resource_qs3li"]
 script = ExtResource("10_uvj6t")
@@ -57,5 +59,5 @@ recommended_vehicle = ExtResource("3_ylchl")
 route = &"route_avenue"
 spawn_s = 15.0
 stages = Array[ExtResource("7_fjgvp")]([SubResource("Resource_gj3b2")])
-rules = Array[ExtResource("4_jly15")]([SubResource("Resource_ecen2")])
+rules = Array[ExtResource("4_jly15")]([SubResource("Resource_ecen2"), SubResource("Resource_ecen2_line")])
 penalize_harsh_inputs = false

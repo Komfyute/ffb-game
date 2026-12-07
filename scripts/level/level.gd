@@ -28,7 +28,7 @@ extends Resource
 ## level without loading their worlds, and the loading screen loads the one
 ## picked in the background.
 @export_file("*.tscn") var world_path: String = ""
-## The world scene (loaded on first use). Setting it overrides world_path.
+## The world scene, loaded from world_path unless one was set (tests do).
 var world_scene: PackedScene:
 	get:
 		if _world_scene == null and world_path != "":
@@ -42,12 +42,10 @@ var world_scene: PackedScene:
 @export var route: StringName = &""
 ## Spawn on the route: metres along it and metres right of its centreline.
 @export var spawn_s: float = 0.0
-@export var spawn_lateral: float = 1.75
-## Spawn at this Marker3D instead (by node name) when set.
-@export var spawn_marker: StringName = &""
+@export var spawn_lateral: float = RoadSpec.LANE_CENTRE
 @export_group("")
 
-## Things placed for this level: cones, surface patches, barriers, signs.
+## Things placed for this level: cones, traffic, parked cars, signs.
 @export var props: Array[LevelProp] = []
 ## Time trial: one timed lap of the (closed) route from a countdown start,
 ## crossing the line at s = 0. No briefing, no grading; the best ten lap times
@@ -59,10 +57,10 @@ var world_scene: PackedScene:
 @export var rules: Array[LevelRule] = []
 
 @export_group("Grading")
-## 3 stars needs the score at or above star3_score (and the time at or under
-## star3_time when that is set); 2 stars needs star2_score.
-@export_range(0, 100) var star3_score: int = 85
-@export_range(0, 100) var star2_score: int = 65
+## 3 stars needs the score at or above STAR3_SCORE (and the time at or under
+## star3_time when that is set); 2 stars needs STAR2_SCORE.
+const STAR3_SCORE := 85
+const STAR2_SCORE := 65
 ## Total time limit for 3 stars, seconds; 0 = no time requirement.
 @export var star3_time: float = 0.0
 ## Deduct points for abrupt steering and brake stabs. Turn off for levels that

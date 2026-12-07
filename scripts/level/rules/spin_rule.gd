@@ -4,5 +4,4 @@ extends LevelRule
 
 
 func check(runner: LevelRunner, _delta: float) -> String:
-	var telemetry: VehicleTelemetry = runner.car.telemetry
-	return "차가 돌았습니다 (스핀)" if telemetry != null and telemetry.spun_out else ""
+	return "차가 돌았습니다 (스핀)" if runner.car.telemetry.spun_out else ""

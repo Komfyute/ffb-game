@@ -16,7 +16,7 @@ def set_param(text, key, value):
     pattern = re.compile(r"^%s=.*$" % re.escape(key), re.M)
     if pattern.search(text):
         return pattern.sub(f"{key}={value}", text)
-    return text.replace("[params]\n", f"[params]\n\n{key}={value}", 1) if False else text + f"{key}={value}\n"
+    return text + f"{key}={value}\n"
 
 
 # Images that some glTF model uses as its normal map (their names do not say so).

@@ -6,8 +6,9 @@ extends RefCounted
 ## 1. The ground collider's "surface" metadata names a material key
 ##    (no metadata = "asphalt"). The active RoadConditions maps the key to a
 ##    SurfaceProfile, so the same map can be dry, wet or snowy.
-## 2. SurfaceZones (puddles, ice patches) override that where they lie; the
-##    highest-priority zone wins and is blended in across its feathered edge.
+## 2. SurfaceZones (puddles, ice patches) override that where they lie, blended
+##    in across their feathered edge; where zones overlap, the one the tyre is
+##    furthest into wins.
 
 const SURFACE_META := &"surface"
 const DEFAULT_KEY := &"asphalt"
@@ -17,22 +18,28 @@ const DEFAULT_KEY := &"asphalt"
 static var terrain_surfaces: TerrainSurfaces
 
 ## Weather and road state of the current drive. Null = built-in dry asphalt.
-static var conditions: RoadConditions
-static var _zones: Array[SurfaceZone] = []
-static var _dry: SurfaceProfile
+static var conditions: RoadConditions:
+	set(value):
+		conditions = value
+		_active_stale = true
+## Every SurfaceZone in the tree.
+static var zones: Array[SurfaceZone] = []
+## The zones that apply a profile under the current conditions (on a dry day
+## most spots are nothing): the only ones a tyre has to look at.
+static var _active: Array[SurfaceZone] = []
+static var _active_stale: bool = true
+## Built-in dry asphalt.
+static var _dry := SurfaceProfile.new()
 
 
 static func register_zone(zone: SurfaceZone) -> void:
-	if not _zones.has(zone):
-		_zones.append(zone)
+	zones.append(zone)
+	_active_stale = true
 
 
 static func unregister_zone(zone: SurfaceZone) -> void:
-	_zones.erase(zone)
-
-
-static func zones() -> Array[SurfaceZone]:
-	return _zones
+	zones.erase(zone)
+	_active_stale = true
 
 
 ## Material key of a ground collider at `point` (the painted terrain texture
@@ -44,41 +51,34 @@ static func material_key(collider: Object, point: Vector3) -> StringName:
 	# painted texture under the contact decides the surface.
 	if terrain_surfaces != null and terrain_surfaces.owns(collider):
 		return terrain_surfaces.key_at(point)
-	if collider.has_meta(SURFACE_META):
-		var value: Variant = collider.get_meta(SURFACE_META)
-		# Road Generator tags its colliders with `true`: paved road.
-		return DEFAULT_KEY if value is bool else StringName(value)
-	return DEFAULT_KEY
+	# Road Generator tags its colliders with `true`: paved road, like no tag.
+	var value: Variant = collider.get_meta(SURFACE_META, true)
+	return DEFAULT_KEY if value is bool else StringName(value)
 
 
 ## Fills `sample` with the surface at a contact point on `collider`, for a tyre
 ## moving at `speed` m/s over the ground.
 static func resolve(collider: Object, point: Vector3, speed: float, sample: SurfaceSample) -> void:
 	var key: StringName = material_key(collider, point)
-	var base: SurfaceProfile = null
-	if conditions != null:
-		base = conditions.surface_for(key)
+	var base: SurfaceProfile = conditions.surface_for(key) if conditions != null else null
 	if base == null:
-		base = _default_profile()
+		base = _dry
 	var base_friction: float = base.friction_at(speed)
 
 	var best: SurfaceProfile = null
 	var best_weight: float = 0.0
-	var best_priority: int = -2147483648
-	for zone in _zones:
-		if zone.priority < best_priority:
+	if _active_stale:
+		_active = zones.filter(func(zone: SurfaceZone) -> bool: return zone.active_profile(conditions) != null)
+		_active_stale = false
+	for zone in _active:
+		# Cheap reject: this runs for every tyre of every car each tick, and
+		# nearly all zones are far away.
+		if not zone.bounds.has_point(point):
 			continue
-		# The weight starts with a bounds check: far zones cost almost nothing.
 		var weight: float = zone.weight_at(point)
-		if weight <= 0.0:
-			continue
-		var zone_profile: SurfaceProfile = zone.active_profile(conditions)
-		if zone_profile == null:
-			continue
-		if zone.priority > best_priority or weight > best_weight:
-			best = zone_profile
+		if weight > best_weight:
+			best = zone.active_profile(conditions)
 			best_weight = weight
-			best_priority = zone.priority
 
 	if best == null:
 		sample.profile = base
@@ -90,14 +90,8 @@ static func resolve(collider: Object, point: Vector3, speed: float, sample: Surf
 	sample.rolling = lerpf(base.rolling_resistance_multiplier, best.rolling_resistance_multiplier, best_weight)
 
 
-static func _default_profile() -> SurfaceProfile:
-	if _dry == null:
-		_dry = SurfaceProfile.new()
-	return _dry
-
-
 ## Clears the conditions and every registered zone (tests and scene changes).
 static func reset() -> void:
 	conditions = null
 	terrain_surfaces = null
-	_zones.clear()
+	zones.clear()

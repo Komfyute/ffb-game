@@ -9,5 +9,3 @@ display_name = "눈 덮인 보도"
 friction_multiplier = 0.3
 rolling_resistance_multiplier = 2.5
 is_road = false
-description = "눈 덮인 보도."
-debug_color = Color(0.9, 0.9, 0.92, 1)

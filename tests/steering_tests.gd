@@ -2,6 +2,8 @@ extends SceneTree
 ## Run: godot --headless --fixed-fps 60 -s res://tests/steering_tests.gd
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
+const WHEEL_SCENE := preload("res://scenes/wheel/wheel.tscn")
+const FULL_COMMAND := 32767
 var errors: Array[String] = []
 var dt := 1.0 / Engine.physics_ticks_per_second
 
@@ -18,7 +20,10 @@ func _check(condition: bool, message: String) -> void:
 func _run() -> void:
 	_test_mapping()
 	_test_center_calibration()
+	_test_end_stop()
+	_test_trail_on_low_grip()
 	await _test_gives_up_connecting()
+	await _test_feedback_direction()
 	await _test_high_speed()
 	if not errors.is_empty():
 		for error in errors:
@@ -48,6 +53,146 @@ func _test_center_calibration() -> void:
 	link.feed(frame.call(600 + roundi(link.counts_per_degree * 30.0)))
 	_check(absf(link.steering_degrees() + 30.0) < 0.5, "30 degrees clockwise after calibration should read -30, got %.1f" % link.steering_degrees())
 	link.free()
+
+
+## A steering wheel that always reports, without a serial port.
+func _fake_wheel() -> ArduinoLink:
+	var fake_script := GDScript.new()
+	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_delta: float) -> void:\n\tpass\n"
+	_check(fake_script.reload() == OK, "Could not create the test steering wheel")
+	return fake_script.new()
+
+
+## Motor command (share of full output, positive = clockwise) for a road
+## torque given as a share of full scale, with the wheel at `degrees` (positive = left).
+func _motor(link: ArduinoLink, degrees: float, road: float) -> float:
+	link.apply_state(roundi(-degrees * link.counts_per_degree), 1050, 750)
+	link.send_force(road * link.full_scale_torque)
+	return float(link.force_command) / FULL_COMMAND
+
+
+## End stop of the steering range: at an end the motor never pushes the wheel
+## further out, and past the end it pushes the wheel back in before anything else.
+func _test_end_stop() -> void:
+	var link := _fake_wheel()
+	var end := link.steering_range_degrees * 0.5
+	var fade := link.end_stop_fade_degrees
+	var full := link.end_stop_full_force_degrees
+	var near := func(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.01
+
+	_check(near.call(_motor(link, 0.0, 0.5), 0.5), "the end stop must not change the force at the centre")
+	_check(near.call(_motor(link, -(end - fade - 1.0), 0.5), 0.5), "the end stop must not change the force before the fade")
+	# Right end: clockwise (positive) force would turn the wheel further right.
+	_check(near.call(_motor(link, -end, 0.5), 0.0), "force pushing right at the right end must be zero, got %.2f" % _motor(link, -end, 0.5))
+	_check(near.call(_motor(link, -end, -0.5), -0.5), "force pushing back from the right end must stay")
+	_check(near.call(_motor(link, end, -0.5), 0.0), "force pushing left at the left end must be zero, got %.2f" % _motor(link, end, -0.5))
+	_check(near.call(_motor(link, end, 0.5), 0.5), "force pushing back from the left end must stay")
+	_check(near.call(_motor(link, -(end - fade * 0.5), 0.5), 0.25), "outward force must fade toward the end")
+
+	# Past the end: the push back in wins over the road, whatever the road wants.
+	_check(near.call(_motor(link, -(end + full * 0.5), 1.0), -0.5), "past the right end the motor must push left even against the road, got %.2f" % _motor(link, -(end + full * 0.5), 1.0))
+	_check(near.call(_motor(link, end + full * 0.5, -1.0), 0.5), "past the left end the motor must push right even against the road")
+	_check(near.call(_motor(link, -(end + full * 0.5), 0.0), -0.5), "past the end the motor must push back without any road force")
+	_check(near.call(_motor(link, -(end + full * 0.5), -0.25), -0.75), "a road force toward the centre adds to the push back")
+	_check(near.call(_motor(link, -(end + full * 3.0), 1.0), -1.0), "the push back must stop at full motor output")
+	_check(is_equal_approx(link.steering, -1.0), "the car must still read full lock past the end")
+	link.gain = 0.1
+	_check(near.call(_motor(link, -(end + full * 0.5), 0.0), -0.5), "the push back must not weaken with the force gain")
+	link.gain = 1.0
+	link.invert_force = true
+	_check(near.call(_motor(link, -(end + full * 0.5), 0.0), 0.5), "invert_force must flip the push back like every other force")
+	link.invert_force = false
+
+	link.stop_motor()
+	_check(link.force_command == 0, "stop_motor must switch the motor off past the end too")
+	link.free()
+
+	# Without reports the wheel angle is unknown: the last one must not hold a push.
+	var silent := ArduinoLink.new()
+	_check(near.call(_motor(silent, -(end + full), 0.0), 0.0), "a wheel that stopped reporting must get no end stop force")
+	silent.free()
+
+
+## On a slippery road the tyre slides at a smaller slip angle, so the pneumatic
+## trail (and with it the steering weight) must fall away sooner than on dry asphalt.
+func _test_trail_on_low_grip() -> void:
+	var wheel: Wheel = WHEEL_SCENE.instantiate()
+	var trail := func(grip: float, degrees: float) -> float:
+		wheel.surface.friction = grip
+		wheel._update_tire_constants(wheel.nominal_load)
+		return wheel._aligning_trail(0.0, tan(deg_to_rad(degrees)))
+	var dry_small: float = trail.call(1.0, 0.01)
+	var ice_small: float = trail.call(0.2, 0.01)
+	var dry: float = trail.call(1.0, 3.0)
+	var ice: float = trail.call(0.2, 3.0)
+	_check(dry_small > 0.02 and dry_small < 0.05, "pneumatic trail at small slip should be a few centimetres, got %.3f m" % dry_small)
+	_check(absf(ice_small - dry_small) < 0.001, "grip must not change the trail of a tyre that is not sliding")
+	_check(dry > 0.5 * dry_small, "dry tyre should keep most of its trail at 3 degrees")
+	_check(absf(ice) < 0.2 * dry, "at 3 degrees an icy tyre is sliding and must have lost its trail (dry %.3f m, ice %.3f m)" % [dry, ice])
+	print("Pneumatic trail at 3 degrees: dry %.1f mm, ice %.1f mm" % [dry * 1000.0, ice * 1000.0])
+	wheel.free()
+
+
+## Driving forward, the road must turn the steering wheel back to the centre.
+## In reverse the pneumatic trail is on the other side of the contact patch,
+## so the tyre's own aligning moment turns around.
+func _test_feedback_direction() -> void:
+	var world: Node = TEST_SCENE.instantiate()
+	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
+	var car: Car = world.get_node("Car")
+	var audio := car.get_node("EngineAudio")
+	car.remove_child(audio)
+	audio.free()
+	root.add_child(world)
+	var front: Array[Wheel] = []
+	for wheel in car.get_wheels():
+		if wheel.is_steer:
+			front.append(wheel)
+
+	Input.action_press("accelerate")
+	var elapsed := 0.0
+	while car.get_forward_speed() * 3.6 < 40.0 and elapsed < 20.0:
+		await physics_frame
+		elapsed += dt
+	Input.action_release("accelerate")
+	Input.action_press("steer_left", 0.3)
+	for i in roundi(1.5 / dt):
+		await physics_frame
+	var forward_torque := car.steering_feedback_torque
+	_check(car.steering_angle > 0.0 and forward_torque > 0.1, "steering left while driving forward must give a clockwise (centring) torque, got %.2f Nm" % forward_torque)
+	for wheel in front:
+		_check(wheel.aligning_torque * wheel.current_lateral_force > 0.0, "driving forward, the tyre's aligning moment must act with the caster trail")
+	Input.action_release("steer_left")
+
+	# Brake to a stop, then a fresh press of the brake selects reverse.
+	Input.action_press("brake")
+	elapsed = 0.0
+	while car.get_forward_speed() > 0.05 and elapsed < 20.0:
+		await physics_frame
+		elapsed += dt
+	# Let the body stop rocking: a press while it still moves only holds the car.
+	for i in roundi(1.0 / dt):
+		await physics_frame
+	Input.action_release("brake")
+	await physics_frame
+	Input.action_press("brake")
+	elapsed = 0.0
+	while car.get_forward_speed() * 3.6 > -8.0 and elapsed < 20.0:
+		await physics_frame
+		elapsed += dt
+	_check(car.get_forward_speed() * 3.6 <= -8.0, "Failed to reach the reverse steering test speed")
+	Input.action_press("steer_left", 0.3)
+	for i in roundi(1.5 / dt):
+		await physics_frame
+	var reverse_torque := car.steering_feedback_torque
+	for wheel in front:
+		_check(absf(wheel.current_lateral_force) > 50.0, "the front tyres should carry side force in the reverse turn")
+		_check(wheel.aligning_torque * wheel.current_lateral_force < 0.0, "in reverse, the tyre's aligning moment must act against the caster trail")
+	Input.action_release("steer_left")
+	Input.action_release("brake")
+	print("Steering left at 40 km/h: %+.2f Nm; in reverse at %.0f km/h: %+.2f Nm" % [forward_torque, car.get_forward_speed() * 3.6, reverse_torque])
+	world.queue_free()
+	await process_frame
 
 
 ## Switched on with no wheel present, the link tries a few times without
@@ -121,10 +266,7 @@ func _test_high_speed() -> void:
 	var audio := car.get_node("EngineAudio")
 	car.remove_child(audio)
 	audio.free()
-	var fake_script := GDScript.new()
-	fake_script.source_code = "extends ArduinoLink\nfunc is_receiving() -> bool:\n\treturn true\nfunc _physics_process(_delta: float) -> void:\n\tpass\n"
-	_check(fake_script.reload() == OK, "Could not create the test steering wheel")
-	var fake: ArduinoLink = fake_script.new()
+	var fake := _fake_wheel()
 	world.add_child(fake)
 	car.arduino = fake
 	root.add_child(world)

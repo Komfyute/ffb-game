@@ -5,6 +5,8 @@ extends Node
 ## Binary frames, little-endian, without a type byte or checksum:
 ##   Arduino -> PC: 0xA5, uint16 steering ADC, uint16 throttle ADC, uint16 brake ADC
 ##   PC -> Arduino: 0xA5, int16 force (positive = clockwise)
+## The Arduino applies the force as it comes: the end stop of the steering
+## range is worked out here (end_stop()), where the centre and range are known.
 ## The firmware reports every 1 ms and turns the motor off if no command
 ## arrives for 200 ms. Without reports the car keeps the keyboard steering.
 ## A damaged or dropped byte cannot reliably be detected or resynchronized:
@@ -66,10 +68,23 @@ const CONNECT_ATTEMPTS := 3
 @export_range(0.5, 30.0, 0.5) var full_scale_torque: float = 8.0
 @export_range(0.0, 2.0, 0.05) var gain: float = 1.0
 @export var invert_force: bool = false
+## End stop at both ends of steering_range_degrees (the wheel has no
+## mechanical stop). Over this many degrees before an end, force that pushes
+## the wheel further out fades away, so at the end the motor never pushes
+## outward. The fade keeps the motor from switching on and off at the end.
+@export_range(0.0, 90.0, 1.0) var end_stop_fade_degrees: float = 15.0
+## Past an end the motor pushes the wheel back in, rising to full output this
+## many degrees past it. This force comes first: it does not depend on `gain`
+## and the road cannot push against it.
+@export_range(1.0, 90.0, 1.0) var end_stop_full_force_degrees: float = 20.0
 
 ## Latest inputs. steering: -1 (full right) .. +1 (full left), the same sign
 ## as Input.get_axis("steer_right", "steer_left").
 var steering: float = 0.0
+## Steering wheel angle in degrees (positive = left). Unlike `steering` it is
+## not cut off at the ends of the range, so it shows how far past an end the
+## wheel has turned.
+var handwheel_degrees: float = 0.0
 var throttle: float = 0.0
 var brake: float = 0.0
 ## Last motor command sent, -32767..32767.
@@ -109,7 +124,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if is_link_open():
-		send_force(0.0)
+		stop_motor()
 		_manager.close(_open_port)
 
 
@@ -136,6 +151,7 @@ func calibrate_center() -> bool:
 	_steering_counts = 0
 	_steering_center = 0
 	steering = 0.0
+	handwheel_degrees = 0.0
 	return true
 
 
@@ -187,16 +203,46 @@ func attempts_left() -> int:
 
 func _close() -> void:
 	if is_link_open():
-		send_force(0.0)
+		stop_motor()
 		var old: String = _open_port
 		_manager.close(old)
 		_on_port_lost(old)
 
 
-## Sends a steering-wheel torque (N*m, positive = clockwise) to the motor.
+## Sends a steering-wheel torque (N*m, positive = clockwise) to the motor,
+## after the end stop (see end_stop()).
 func send_force(torque: float) -> void:
-	var sign: float = -1.0 if invert_force else 1.0
-	force_command = roundi(clampf(sign * gain * torque / full_scale_torque, -1.0, 1.0) * 32767.0)
+	var output: float = gain * torque / full_scale_torque
+	# A wheel angle that is no longer being reported says nothing about the end.
+	if is_receiving():
+		output = end_stop(output, handwheel_degrees)
+	_send_command(roundi((-1.0 if invert_force else 1.0) * clampf(output, -1.0, 1.0) * 32767.0))
+
+
+## Switches the motor off, whatever the wheel angle.
+func stop_motor() -> void:
+	_send_command(0)
+
+
+## Motor output (1 = full, positive = clockwise) for a wanted `output` with the
+## steering wheel at `degrees` (positive = left). Near an end of the steering
+## range it removes the part that pushes the wheel further out; past the end
+## it adds a push back into the range.
+func end_stop(output: float, degrees: float) -> float:
+	# Degrees left before the end; negative = degrees past it.
+	var margin: float = steering_range_degrees * 0.5 - absf(degrees)
+	# Clockwise output turns the wheel right, toward negative degrees, so the
+	# output that pushes back to the centre has the sign of `degrees`.
+	var inward: float = signf(degrees)
+	if output * inward < 0.0:
+		output *= clampf(margin / maxf(end_stop_fade_degrees, 0.001), 0.0, 1.0)
+	if margin < 0.0:
+		output += inward * -margin / maxf(end_stop_full_force_degrees, 0.001)
+	return output
+
+
+func _send_command(command: int) -> void:
+	force_command = command
 	if not is_link_open():
 		return
 	var start: int = Time.get_ticks_usec()
@@ -265,6 +311,7 @@ func _on_port_lost(lost_port: String) -> void:
 		_open_port = ""
 		_has_state = false
 		steering = 0.0
+		handwheel_degrees = 0.0
 		throttle = 0.0
 		brake = 0.0
 		frames_per_second = 0
@@ -298,10 +345,10 @@ func feed(data: PackedByteArray) -> int:
 func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> void:
 	if throttle_raw < 512:
 		throttle_raw += 1024
-	var degrees: float = steering_counts / maxf(counts_per_degree, 0.001)
 	var direction: float = 1.0 if invert_steering else -1.0
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
-	steering = clampf(direction * degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
+	handwheel_degrees = direction * steering_counts / maxf(counts_per_degree, 0.001)
+	steering = clampf(handwheel_degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
 	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
 	throttle = 1.0 - _pedal(throttle_raw, throttle_raw_min, throttle_raw_max)
 	brake = 1.0 - _pedal(brake_raw, brake_raw_min, brake_raw_max)

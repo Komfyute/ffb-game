@@ -185,7 +185,7 @@ func toggle_pause() -> void:
 	if session == null or _loading:
 		return
 	get_tree().paused = true
-	arduino.send_force(0.0) # the car stops updating the wheel motor
+	arduino.stop_motor() # the car stops updating the wheel motor
 	_pause_menu = PauseMenu.new(session.car)
 	_pause_menu.resume_requested.connect(_close_pause_menu)
 	_pause_menu.restart_requested.connect(restart_level)

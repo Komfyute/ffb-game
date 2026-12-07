@@ -184,7 +184,8 @@ var abs_active: int = 0
 ## Road wheel steering angle (rad, positive = left).
 var steering_angle: float = 0.0
 ## Torque the road puts on the steering wheel (N*m, positive = clockwise),
-## from tyre aligning moments and caster trail. Sent to the force feedback motor.
+## from tyre aligning moments and caster trail. Sent to the force feedback
+## motor; the ArduinoLink adds the end stop of the steering range on top.
 var steering_feedback_torque: float = 0.0
 ## Microseconds spent in the last _physics_process call (profiling aid).
 var step_usec: int = 0

@@ -7,6 +7,12 @@ extends Node3D
 ## the tire deflection state, and returns the force on the chassis.
 ## The node origin is the top of the suspension travel (full bump).
 
+## Rolling speed (m/s) around which the pneumatic trail changes sides between
+## forward and reverse; well above it the trail has its full length.
+const TRAIL_REVERSAL_SPEED := 0.3
+## Lowest grip used to scale the trail curve, so a frictionless patch stays finite.
+const MIN_TRAIL_FRICTION := 0.05
+
 @export_category("Wheel")
 @export var flipped: bool = false
 @export var is_steer: bool = false
@@ -381,7 +387,11 @@ func _step_tire(
 		rolling_torque * h / safe_inertia
 	)
 
-	aligning_torque = _aligning_trail(kappa, tan_alpha) * force.y
+	# The pneumatic trail lies behind the contact centre in the direction of
+	# travel (MF cos'alpha = Vcx / Vc): it changes sides when the car reverses
+	# and is zero at rest, where the contact pressure is symmetric.
+	var travel: float = vx / sqrt(vx * vx + TRAIL_REVERSAL_SPEED * TRAIL_REVERSAL_SPEED)
+	aligning_torque = travel * _aligning_trail(kappa, tan_alpha) * force.y
 	current_slip_ratio = kappa
 	current_slip_angle = atan(tan_alpha)
 	current_longitudinal_force = force.x
@@ -417,7 +427,10 @@ func _update_tire_constants(normal_load: float) -> void:
 	_b_y = _k_y / maxf(p_cy1 * _d_y, 0.001)
 	_e_y = p_ey1 + p_ey2 * dfz
 	_e_xa = minf(r_ex1 + r_ex2 * dfz, 1.0)
-	_b_t = q_bz1 + q_bz2 * dfz + q_bz3 * dfz * dfz
+	# MF 5.2 scales Bt by lambda_Ky / lambda_mu_y: on a slippery road the tyre
+	# slides at a smaller slip angle, so the trail (and the steering weight)
+	# falls away sooner, like the force curve does through B = K / (C * D).
+	_b_t = (q_bz1 + q_bz2 * dfz + q_bz3 * dfz * dfz) / maxf(mu, MIN_TRAIL_FRICTION)
 	_d_t = normal_load * (q_dz1 + q_dz2 * dfz) * radius / fz0
 	_e_t = q_ez1 + q_ez2 * dfz
 	# Relaxation length = slip stiffness / carcass stiffness.

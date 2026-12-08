@@ -22,9 +22,11 @@ signal disconnected(port: String)
 signal connect_failed
 ## The motor guard cut a large force back (see MotorGuard).
 signal motor_protected
+signal shift_up
+signal shift_down
 
 const SYNC := 0xA5
-const STATE_SIZE := 7
+const STATE_SIZE := 9
 
 const STEERING_ADC_RANGE := 1024
 const ARDUINO_VENDOR_IDS := ["2341", "2A03", "1A86", "10C4", "0403"]
@@ -115,6 +117,8 @@ var _speed_from_degrees: float = 0.0
 var _steering_counts: int = 0
 var _frame_count: int = 0
 var _count_start_msec: int = 0
+var _last_shift_up_raw: int = 0
+var _last_shift_down_raw: int = 0
 
 
 func _init() -> void:
@@ -359,7 +363,7 @@ func feed(data: PackedByteArray) -> void:
 
 
 ## Converts steering counts and pedal ADC readings into normalized inputs.
-func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> void:
+func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int, shift_up_raw: int, shift_down_raw: int) -> void:
 	if throttle_raw < 512:
 		throttle_raw += 1024
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
@@ -368,6 +372,12 @@ func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int) -> voi
 	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
 	throttle = 1.0 - _pedal(throttle_raw, THROTTLE_RAW_MIN, THROTTLE_RAW_MAX)
 	brake = 1.0 - _pedal(brake_raw, BRAKE_RAW_MIN, BRAKE_RAW_MAX)
+	if shift_up_raw == 1 and _last_shift_up_raw != shift_up_raw:
+		shift_up.emit()
+	if shift_down_raw == 1 and _last_shift_down_raw != shift_down_raw:
+		shift_down.emit()
+	_last_shift_up_raw = shift_up_raw
+	_last_shift_down_raw = shift_down_raw
 
 
 func _read_state(start: int) -> void:
@@ -383,7 +393,7 @@ func _read_state(start: int) -> void:
 			change += STEERING_ADC_RANGE
 		_steering_counts += change
 	_last_steering_raw = raw
-	apply_state(_steering_counts,_rx.decode_u16(start + 3), _rx.decode_u16(start + 5))
+	apply_state(_steering_counts,_rx.decode_u16(start + 3), _rx.decode_u16(start + 5), _rx.decode_u8(start + 7), _rx.decode_u8(start + 8))
 
 
 func _pedal(raw: int, low: int, high: int) -> float:

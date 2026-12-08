@@ -205,6 +205,7 @@ var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 var _shift_load: float = 0.0
+var _new_gear_index: int
 
 
 func _enter_tree() -> void:
@@ -220,6 +221,16 @@ func _ready() -> void:
 		# The steering wheel turns lock to lock like this car's: its end stops
 		# sit where the road wheels reach full lock.
 		arduino.steering_range_degrees = 2.0 * max_steering_angle_degrees * steering_ratio
+		arduino.shift_up.connect(
+			func():
+				if _new_gear_index == _gear_index:
+					_new_gear_index += 1
+					_new_gear_index = clampi(_new_gear_index, -1, len(forward_gear_ratios) - 1))
+		arduino.shift_down.connect(
+			func():
+				if _new_gear_index == _gear_index:
+					_new_gear_index -= 1
+					_new_gear_index = clampi(_new_gear_index, -1, len(forward_gear_ratios) - 1))
 
 	# The drivetrain numbers wheels axle by axle, so per-wheel arrays such as
 	# brake_torques use that order too.
@@ -375,7 +386,7 @@ func _read_pedals(forward_speed: float, delta: float) -> void:
 		_reverse_hold = 0.0
 		_brake_from_motion = false
 
-	if requested_direction != 0 and requested_direction != _direction:
+	if requested_direction != 0 and requested_direction != _direction and false:
 		# Do not engage the opposite gear at speed, even if the car is already
 		# rolling in the requested direction (for example, on a slope).
 		if absf(forward_speed) > DIRECTION_CHANGE_SPEED:
@@ -525,7 +536,8 @@ func _update_transmission(delta: float) -> void:
 	var output_rpm: float = drivetrain.get_output_speed() * 60.0 / TAU
 	var ratio: float = 0.0
 
-	if _direction < 0:
+	if _new_gear_index < 0:
+		_gear_index = _new_gear_index
 		ratio = -reverse_gear_ratio
 		transmission_gear = -1
 	else:
@@ -548,8 +560,8 @@ func _update_transmission(delta: float) -> void:
 				and output_rpm * forward_gear_ratios[index - 1] < engine_redline_rpm * 0.95
 			):
 				index -= 1
-			if index != _gear_index:
-				_gear_index = index
+			if _new_gear_index != _gear_index:
+				_gear_index = _new_gear_index
 				_shift_timer = shift_duration
 				_shift_cooldown_timer = maxf(SHIFT_COOLDOWN, shift_duration)
 		ratio = forward_gear_ratios[_gear_index]

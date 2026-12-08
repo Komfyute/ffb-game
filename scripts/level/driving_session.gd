@@ -83,6 +83,7 @@ func _populate() -> void:
 		car.tcs_enabled = level.traction_control == Level.Assist.ON
 	car.transform = _spawn_transform()
 	world.add_child(car)
+	_center_terrain_on(car.get_node("Camera3D") as Camera3D)
 	if _with_hud:
 		_hud = (load(HUD_SCENE) as PackedScene).instantiate()
 		_hud.set(&"car", car)
@@ -90,6 +91,22 @@ func _populate() -> void:
 	runner = LevelRunner.new()
 	runner.setup(level, car, world)
 	world.add_child(runner)
+
+
+## Terrain3D draws full detail around one node and coarser rings further out.
+## Left alone it looks for the active camera itself, and stops updating for
+## good after a tick without one: a map run on its own (F6) has no car yet, so
+## the detail stayed centred on the world origin and the terrain got coarser
+## the further the car drove. Every new car hands over its camera instead
+## (as clipmap_target, which also starts the updates again; set_camera() alone
+## does not).
+func _center_terrain_on(camera: Camera3D) -> void:
+	if not world.is_inside_tree():
+		# Terrain3D asks the node where it is straight away.
+		world.ready.connect(_center_terrain_on.bind(camera), CONNECT_ONE_SHOT)
+		return
+	for terrain in world.find_children("*", "Terrain3D", true, false):
+		terrain.set(&"clipmap_target", camera)
 
 
 ## On the level route; a level without a route starts where the world's own

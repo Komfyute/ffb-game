@@ -62,7 +62,9 @@ standstill for 0.8 s selects reverse, the accelerator selects drive again.
 
 - The Arduino reports the wheel angle, two pedals and two paddles 1000 times a
   second (`scripts/input/arduino_link.gd`, firmware in the `ffb-firmware`
-  repository).
+  repository). A report that cannot be one (a byte was lost on the way) is
+  skipped, and a paddle counts once it has read pressed for 20 reports in a
+  row, so neither noise on its wire nor a lost byte changes gear.
 - Settings: serial port, live wheel and pedal readout, centre calibration
   (the current sensor reading becomes straight ahead), and two motor
   self-tests (`scenes/menu/wheel_test.gd`): a slow sweep between the ends of

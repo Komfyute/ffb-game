@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_zones()
 	await _test_traffic_car()
 	await _test_black_ice_bridge()
+	await _test_terrain_follows_car()
 	await _test_briefing_and_flow()
 	await _test_time_trial_flow()
 	if _failures == 0:
@@ -396,6 +397,34 @@ func _test_black_ice_bridge() -> void:
 	_check(session.car.get_wheels()[0].surface.friction > 0.9, "open ring road should be dry on a black-ice day")
 	session.world.queue_free()
 	await process_frame
+	SurfaceResolver.reset()
+
+
+## The terrain keeps its full detail around the car being driven: also when
+## the map ran before the car arrived (F6 on a map in the editor, where
+## Terrain3D finds no camera and stops updating), and after a restart.
+func _test_terrain_follows_car() -> void:
+	var level := Level.new()
+	level.id = "test_terrain"
+	level.world_scene = load("res://scenes/world/driving_park.tscn")
+	level.conditions = load("res://resources/conditions/dry.tres")
+	level.route = &"route_ring"
+	var world := level.world_scene.instantiate() as Node3D
+	root.add_child(world)
+	for i in 3:
+		await physics_frame
+	var session := DrivingSession.create(level, null, null, null, false, world)
+	var terrain: Node = world.find_children("*", "Terrain3D", true, false).front()
+	for attempt in ["first car", "car after a restart"]:
+		await physics_frame
+		var camera: Camera3D = session.car.get_node("Camera3D")
+		var centre: Vector3 = terrain.call(&"get_clipmap_target_position")
+		_check(terrain.is_physics_processing(), "the terrain should update its detail for the %s" % attempt)
+		_check(centre.distance_to(camera.global_position) < 1.0,
+			"the terrain's detail should be centred on the %s, not %.0f m away" % [attempt, centre.distance_to(camera.global_position)])
+		session.restart()
+	root.remove_child(world)
+	world.free()
 	SurfaceResolver.reset()
 
 

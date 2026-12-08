@@ -28,6 +28,8 @@ func _draw() -> void:
 	var gear_color: Color = DrivingHud.AMBER if car.is_shifting() else DrivingHud.TEXT
 	draw_rect(box, DrivingHud.GRID, false, 1.5)
 	draw_string(font, box.position + Vector2(0.0, 25.0), hud.gear_name(), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 24, gear_color)
+	if not car.engine.is_running():
+		draw_string(font, center + Vector2(-70.0, -34.0), "ENGINE OFF", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 13, DrivingHud.RED)
 
 	_draw_pedal(Vector2(248.0, 24.0), car.throttle_position, DrivingHud.GREEN, "THR")
 	_draw_pedal(Vector2(286.0, 24.0), car.brake_position, DrivingHud.RED, "BRK")

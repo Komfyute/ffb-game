@@ -1,6 +1,8 @@
 extends SceneTree
-## The automatic gearbox on the flat test ground: shift points and hunting,
-## kickdown, pedal mapping, and the change between drive and reverse.
+## The gearbox on the flat test ground. Automatic: shift points and hunting,
+## kickdown, pedal mapping, and the change between drive and reverse with the
+## pedals (keyboard) and with the paddles (steering wheel). Manual: gears by
+## paddle, and the engine stalling. The paddles as pedals.
 ## Run: godot --headless --fixed-fps 60 -s res://tests/transmission_tests.gd
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
@@ -10,13 +12,25 @@ var world: Node
 var car: Car
 var dt := 1.0 / Engine.physics_ticks_per_second
 var errors: Array[String] = []
+## The steering wheel of the tests that have one (_reset(true)).
+var wheel: FakeWheel
+
+
+## A steering wheel that always reports, without a serial port. Pedals and
+## paddles are set with _wheel_input().
+class FakeWheel extends ArduinoLink:
+	func is_receiving() -> bool:
+		return true
+
+	func _physics_process(_delta: float) -> void:
+		pass
 
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _reset() -> void:
+func _reset(with_wheel: bool = false) -> void:
 	_release_inputs()
 	if world != null:
 		world.queue_free()
@@ -25,6 +39,12 @@ func _reset() -> void:
 	(world.get_node("CSGBox3D") as CSGBox3D).size = Vector3(20000.0, 1.0, 20000.0)
 	world.get_node("ArduinoLink").process_mode = Node.PROCESS_MODE_DISABLED
 	car = world.get_node("Car") as Car
+	wheel = null
+	if with_wheel:
+		wheel = FakeWheel.new()
+		world.add_child(wheel)
+		car.arduino = wheel
+		_wheel_input(0.0, 0.0)
 	var audio := car.get_node("EngineAudio")
 	car.remove_child(audio)
 	audio.free()
@@ -46,6 +66,38 @@ func _release_inputs() -> void:
 		Input.action_release(action)
 
 
+## What the wheel reports: pedals 0..1 and the paddles held or not.
+func _wheel_input(throttle: float, brake: float, up: bool = false, down: bool = false) -> void:
+	wheel.apply_state(
+		0,
+		roundi(lerpf(ArduinoLink.THROTTLE_RAW_MAX, ArduinoLink.THROTTLE_RAW_MIN, throttle)),
+		roundi(lerpf(ArduinoLink.BRAKE_RAW_MAX, ArduinoLink.BRAKE_RAW_MIN, brake)),
+		up, down
+	)
+
+
+## One press of a paddle (+1 = right / up, -1 = left / down), pedals released.
+func _tap_paddle(step: int) -> void:
+	_wheel_input(0.0, 0.0, step > 0, step < 0)
+	_wheel_input(0.0, 0.0)
+
+
+## Waits until the car is slower than 0.1 m/s (at most `seconds`).
+func _wait_stopped(seconds: float = 15.0) -> void:
+	var elapsed := 0.0
+	while absf(car.get_forward_speed()) > 0.1 and elapsed < seconds:
+		await physics_frame
+		elapsed += dt
+
+
+## Waits until the car reaches `kmh` (negative = backwards; at most `seconds`).
+func _wait_speed(kmh: float, seconds: float = 20.0) -> void:
+	var elapsed := 0.0
+	while car.get_forward_speed() * KMH * signf(kmh) < absf(kmh) and elapsed < seconds:
+		await physics_frame
+		elapsed += dt
+
+
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		errors.append(message)
@@ -60,6 +112,10 @@ func _run() -> void:
 	await _test_cruise_and_kickdown()
 	await _test_reverse()
 	await _test_shift_limits()
+	await _test_paddle_selector()
+	await _test_manual()
+	await _test_stall()
+	await _test_paddle_pedals()
 	_release_inputs()
 	world.queue_free()
 	await process_frame
@@ -205,12 +261,12 @@ func _test_cruise_and_kickdown() -> void:
 	_check(car.transmission_gear == 1, "Transmission did not return to first after braking to a stop")
 
 
+## Without a gear selector (keyboard) the pedals choose the direction too.
 func _test_pedal_mapping() -> void:
 	_release_inputs()
 	var test_car := Car.new()
-	var link := ArduinoLink.new()
-	test_car.arduino = link
-	test_car.wheel_connected = true
+	# Stands for the keyboard's two keys, as analog values.
+	var link := Pedals.new()
 	link.brake = 0.6
 	test_car._read_pedals(5.0, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Reverse request must brake while moving forward")
@@ -248,14 +304,61 @@ func _test_pedal_mapping() -> void:
 	link.brake = 0.7
 	test_car._read_pedals(0.0, 1.0)
 	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.7) and is_equal_approx(test_car.throttle_position, 0.4), "Both pedals must apply throttle and brake together without changing direction")
+	# A wheel with pedals has the paddles as its selector: its pedals, and the
+	# keyboard beside it, are plain pedals.
 	link.brake = 0.0
 	link.throttle = 0.0
+	var wheel_link := ArduinoLink.new()
+	test_car.arduino = wheel_link
+	test_car.wheel_connected = true
+	wheel_link.brake = 0.6
+	test_car._read_pedals(0.0, 0.1)
+	test_car._read_pedals(0.0, 2.0 * Car.REVERSE_ENGAGE_SECONDS)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.6) and test_car.throttle_position == 0.0, "Holding the brake pedal of a wheel must not select reverse")
+	wheel_link.brake = 0.0
+	test_car._read_pedals(0.0, 0.1)
 	Input.action_press("brake", 0.5)
+	test_car._read_pedals(0.0, 0.1)
+	test_car._read_pedals(0.0, 2.0 * Car.REVERSE_ENGAGE_SECONDS)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 0.5), "The keyboard must add to a connected wheel's pedals")
+	# As pedals, the paddles replace the pedals and choose the direction again.
+	Input.action_release("brake")
+	test_car._read_pedals(0.0, 0.1)
+	test_car.paddle_pedals = true
+	wheel_link.throttle = 1.0
 	test_car._read_pedals(0.0, 1.0)
-	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 0.5), "Keyboard input must work with a connected wheel")
+	_check(test_car.throttle_position == 0.0, "The pedals must be ignored while the paddles are the pedals")
+	wheel_link.paddle_down = true
+	test_car._read_pedals(0.0, 0.1)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.brake_position, 1.0), "The left paddle must brake")
+	test_car._read_pedals(0.0, Car.REVERSE_ENGAGE_SECONDS)
+	_check(test_car.transmission_gear == -1 and is_equal_approx(test_car.throttle_position, 1.0) and test_car.brake_position == 0.0, "Holding the left paddle at a standstill must select reverse")
+	wheel_link.paddle_down = false
+	wheel_link.paddle_up = true
+	test_car._read_pedals(-0.1, 1.0)
+	_check(test_car.transmission_gear == 1 and is_equal_approx(test_car.throttle_position, 1.0), "The right paddle must drive forward")
 	_release_inputs()
 	test_car.free()
-	link.free()
+	wheel_link.free()
+
+
+## Two analog pedal values on the keyboard's actions.
+class Pedals extends RefCounted:
+	var throttle: float = 0.0:
+		set(value):
+			throttle = value
+			_press("accelerate", value)
+	var brake: float = 0.0:
+		set(value):
+			brake = value
+			_press("brake", value)
+
+	func _press(action: String, strength: float) -> void:
+		if strength > 0.0:
+			Input.action_press(action, strength)
+		else:
+			Input.action_release(action)
+
 
 
 func _test_reverse() -> void:
@@ -337,3 +440,147 @@ func _test_shift_limits() -> void:
 	car._update_transmission(dt)
 	_check(car.transmission_gear == 1, "Safe kickdown was blocked")
 	print("ratio limits: lugging and over-revving shifts blocked; safe wide-ratio shifts stable")
+
+
+## Automatic with a steering wheel: the paddles select drive and reverse, only
+## near a standstill; the brake pedal never does.
+func _test_paddle_selector() -> void:
+	await _reset(true)
+	_wheel_input(0.0, 1.0)
+	await _wait(2.0)
+	_check(car.transmission_gear == 1, "Holding the wheel's brake pedal selected reverse")
+	_tap_paddle(-1)
+	_check(car.transmission_gear == -1, "The left paddle did not select reverse at a standstill")
+	_wheel_input(0.6, 0.0)
+	await _wait_speed(-10.0)
+	_check(car.get_forward_speed() * KMH <= -10.0, "The accelerator did not drive backwards in reverse")
+	_tap_paddle(1)
+	_check(car.transmission_gear == -1, "Drive was selected while rolling backwards")
+	_wheel_input(0.0, 0.6)
+	await _wait_stopped()
+	_check(car.transmission_gear == -1, "The brake pedal changed the direction")
+	_tap_paddle(1)
+	_check(car.transmission_gear == 1, "The right paddle did not select drive at a standstill")
+	_wheel_input(1.0, 0.0)
+	await _wait_speed(60.0)
+	_check(car.transmission_gear >= 2, "The automatic did not upshift by itself")
+	_tap_paddle(-1)
+	_wheel_input(1.0, 0.0)
+	_check(car.transmission_gear >= 2, "The left paddle changed gear at speed in the automatic")
+	print("paddle selector: drive -> reverse -> drive, refused while rolling")
+
+
+## Manual: only the paddles change gear, reverse is below first, and a
+## downshift past the redline is refused.
+func _test_manual() -> void:
+	await _reset(true)
+	car.manual_transmission = true
+	_wheel_input(1.0, 0.0)
+	await _wait(5.0)
+	_check(car.transmission_gear == 1, "The manual gearbox upshifted by itself")
+	_check(car.engine_rpm > car.engine_redline_rpm - 400.0, "First gear did not run to the rev limiter, %d rpm" % roundi(car.engine_rpm))
+	_tap_paddle(1)
+	_tap_paddle(1)
+	_check(car.transmission_gear == 3, "Two presses of the right paddle did not select third")
+	_wheel_input(1.0, 0.0)
+	await _wait_speed(90.0, 30.0)
+	_check(car.get_forward_speed() * KMH >= 90.0 and car.transmission_gear == 3, "Third gear did not reach 90 km/h")
+	# At 90 km/h second is within the redline, first is far past it.
+	_tap_paddle(-1)
+	_tap_paddle(-1)
+	_check(car.transmission_gear == 2, "Downshifts at 90 km/h should stop at second, got %d" % car.transmission_gear)
+	_tap_paddle(1)
+	# Stalling is off: stopping in third leaves the engine running.
+	_wheel_input(0.0, 0.7)
+	await _wait_stopped()
+	await _wait(1.0)
+	_check(car.transmission_gear == 3, "The manual gearbox downshifted by itself")
+	_check(car.engine.is_running() and car.engine_rpm > car.engine_idle_rpm - 150.0, "The engine did not keep idling after a stop in third, %d rpm" % roundi(car.engine_rpm))
+	_tap_paddle(-1)
+	_tap_paddle(-1)
+	_check(car.transmission_gear == 1, "Could not shift down to first at a standstill")
+	_tap_paddle(-1)
+	_check(car.transmission_gear == -1, "The left paddle in first did not select reverse")
+	_wheel_input(0.6, 0.0)
+	await _wait_speed(-10.0)
+	_check(car.get_forward_speed() * KMH <= -10.0, "The manual gearbox did not drive backwards in reverse")
+	_wheel_input(0.0, 0.7)
+	await _wait_stopped()
+	_tap_paddle(1)
+	_check(car.transmission_gear == 1, "The right paddle in reverse did not select first")
+	print("manual: 1 held to the limiter, paddles to 3, over-rev downshift refused, R below 1")
+
+
+## Engine stalling (test feature): stopping in third in the manual kills the
+## engine, a fresh press of the accelerator starts it again; the automatic
+## never stalls.
+func _test_stall() -> void:
+	await _reset(true)
+	car.manual_transmission = true
+	car.engine_stall_enabled = true
+	_wheel_input(1.0, 0.0)
+	await _wait_speed(30.0)
+	_tap_paddle(1)
+	_tap_paddle(1)
+	_wheel_input(1.0, 0.0)
+	await _wait_speed(70.0, 30.0)
+	_wheel_input(0.3, 0.0)
+	await _wait(2.0)
+	_check(car.transmission_gear == 3 and car.lockup_amount > 0.9, "Third gear did not lock up before the stop")
+	_wheel_input(0.0, 0.5)
+	await _wait_stopped()
+	await _wait(1.5)
+	_check(car.engine.state == CarEngine.State.STALLED, "Stopping in third did not stall the engine")
+	_check(car.engine_rpm < 50.0, "The stalled engine kept turning at %d rpm" % roundi(car.engine_rpm))
+	_wheel_input(0.4, 0.0)
+	var elapsed := 0.0
+	while not car.engine.is_running() and elapsed < 5.0:
+		await physics_frame
+		elapsed += dt
+	_check(car.engine.is_running(), "Pressing the accelerator did not start the stalled engine")
+	_check(elapsed > 0.5, "The engine started without cranking, in %.2f s" % elapsed)
+	await _wait(4.0)
+	_check(car.engine.is_running() and car.transmission_gear == 3, "The engine died again pulling away, or the gear changed")
+	_check(car.get_forward_speed() > 0.5, "The restarted car did not pull away in third")
+	print("stall: stop in third stalled, restart took %.2f s, %.1f km/h 4 s later" % [elapsed, car.get_forward_speed() * KMH])
+
+	# The automatic looks after its engine with stalling enabled too.
+	await _reset(true)
+	car.engine_stall_enabled = true
+	_wheel_input(1.0, 0.0)
+	await _wait_speed(100.0)
+	_wheel_input(0.0, 1.0)
+	var lowest_rpm := INF
+	elapsed = 0.0
+	while elapsed < 8.0:
+		await physics_frame
+		elapsed += dt
+		lowest_rpm = minf(lowest_rpm, car.engine_rpm)
+	_check(car.engine.is_running(), "The automatic stalled in a full stop from 100 km/h")
+	_check(lowest_rpm > car.engine_idle_rpm * 0.6, "The automatic let the engine fall to %d rpm in a full stop" % roundi(lowest_rpm))
+	print("stall: automatic full stop from 100 km/h, lowest %d rpm" % roundi(lowest_rpm))
+
+
+## The paddles as pedals, on the real car: forward, stop, reverse by holding
+## the left paddle, forward again; the gearbox is automatic even if manual is set.
+func _test_paddle_pedals() -> void:
+	await _reset(true)
+	car.paddle_pedals = true
+	car.manual_transmission = true
+	_wheel_input(0.0, 0.0, true, false)
+	await _wait_speed(60.0)
+	_check(car.get_forward_speed() * KMH >= 60.0, "The right paddle did not accelerate")
+	_check(car.transmission_gear >= 2, "The gearbox did not shift by itself with the paddles as pedals")
+	_wheel_input(0.0, 0.0, false, true)
+	await _wait_stopped()
+	await _wait(2.0)
+	_check(car.transmission_gear > 0 and absf(car.get_forward_speed()) < 0.2, "Holding the left paddle after stopping must keep the car stopped in drive")
+	_wheel_input(0.0, 0.0)
+	await physics_frame
+	_wheel_input(0.0, 0.0, false, true)
+	await _wait_speed(-8.0)
+	_check(car.get_forward_speed() * KMH <= -8.0 and car.transmission_gear == -1, "A fresh hold of the left paddle did not reverse")
+	_wheel_input(0.0, 0.0, true, false)
+	await _wait_speed(8.0)
+	_check(car.get_forward_speed() * KMH >= 8.0 and car.transmission_gear > 0, "The right paddle did not go back to drive")
+	print("paddle pedals: forward -> stop -> reverse -> forward")

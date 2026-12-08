@@ -84,12 +84,16 @@ func telemetry_columns() -> PackedStringArray:
 	lines.append("  manifold   %6.1f kPa%s" % [
 		engine.manifold_pressure / 1000.0, "  FUEL CUT" if engine.fuel_cut else ""
 	])
+	if not engine.is_running():
+		lines.append("  %s" % CarEngine.State.find_key(engine.state))
 	lines.append("  pedals     T %3d %%   B %3d %%" % [
 		roundi(car.throttle_position * 100.0), roundi(car.brake_position * 100.0)
 	])
 	lines.append("")
 	lines.append("DRIVETRAIN")
-	lines.append("  gear       %s%s" % [gear_name(), "  shifting" if car.is_shifting() else ""])
+	lines.append("  gear       %s%s%s" % [
+		gear_name(), "  manual" if car.is_manual() else "", "  shifting" if car.is_shifting() else ""
+	])
 	lines.append("  converter  SR %4.2f   turbine %5.0f Nm" % [
 		drivetrain.converter_speed_ratio, drivetrain.turbine_torque
 	])

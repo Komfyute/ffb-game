@@ -164,7 +164,9 @@ func _process(delta: float) -> void:
 
 
 func _apply_gains() -> void:
-	var gain := HEADROOM * _normalization_gain * VOLUME
+	# A stalled engine falls silent as it stops turning.
+	var turning := smoothstep(0.0, _idle_rpm_ratio * CarEngine.STALL_SPEED, _rpm_position)
+	var gain := HEADROOM * _normalization_gain * VOLUME * turning
 	# Limiter has priority over idle, even when both fades overlap.
 	var idle_weight := _idle_mix * (1.0 - _limiter_mix)
 	var engine_weight := (1.0 - _idle_mix) * (1.0 - _limiter_mix)

@@ -24,6 +24,7 @@ Entry scene: `scenes/menu/main_menu.tscn`. Autoload: `Game`
 |---|---|
 | W / S | Accelerate / brake |
 | A / D | Steer (keyboard; a connected wheel replaces it) |
+| E / Q | Shift up / down, like the wheel's right / left paddle |
 | Enter or Space | Start the level from its briefing |
 | R | Restart (instant: the loaded world is kept) |
 | Esc | Pause menu: settings, quit |
@@ -31,11 +32,37 @@ Entry scene: `scenes/menu/main_menu.tscn`. Autoload: `Game`
 
 Settings (pause menu, or "설정" in the main menu) persist in
 `user://settings.cfg`: graphics preset (low by default), full screen or
-window, camera shake and the steering wheel. ABS/TCS and power steering are
-chosen in the pause menu for the current drive only.
+window, camera shake, the gearbox and controls below, and the steering wheel.
+ABS/TCS and power steering are chosen in the pause menu for the current drive
+only.
+
+## Gearbox and pedals
+
+Three settings ("변속과 조작"), each a property of `Car` (`scenes/car/car.gd`):
+
+- **변속기** (`manual_transmission`). 자동: the gearbox shifts by itself and the
+  paddles select reverse (left) or drive (right), near a standstill only.
+  수동: the paddles change gear one step at a time, with reverse below first,
+  and the gearbox keeps the gear; a downshift past the redline is refused.
+- **패들로 페달** (`paddle_pedals`), for driving with the wheel alone: the right
+  paddle is the accelerator and the left paddle the brake, the pedals are
+  ignored and the gearbox is automatic.
+- **엔진 꺼짐** (`engine_stall_enabled`), a test feature: an engine dragged below
+  40 % of its idle speed stops (`CarEngine.STALL_SPEED`). The gearbox normally
+  prevents that by opening its lock-up clutch near idle speed; a manual with
+  this on keeps the clutch closed from third gear up, so stopping in gear or
+  a gear too high for a hill stalls the engine. Lifting off and pressing the
+  accelerator again cranks and restarts it.
+
+Without a gear selector (the keyboard alone, and the paddles as pedals) the
+pedals choose the direction in the automatic: holding the brake at a
+standstill for 0.8 s selects reverse, the accelerator selects drive again.
 
 ## Steering wheel
 
+- The Arduino reports the wheel angle, two pedals and two paddles 1000 times a
+  second (`scripts/input/arduino_link.gd`, firmware in the `ffb-firmware`
+  repository).
 - Settings: serial port, live wheel and pedal readout, centre calibration
   (the current sensor reading becomes straight ahead), and two motor
   self-tests (`scenes/menu/wheel_test.gd`): a slow sweep between the ends of

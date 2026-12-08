@@ -22,10 +22,13 @@ signal disconnected(port: String)
 signal connect_failed
 ## The motor guard cut a large force back (see MotorGuard).
 signal motor_protected
+## A paddle behind the wheel was pressed (once per press).
 signal shift_up
 signal shift_down
 
 const SYNC := 0xA5
+## A report: sync, steering, throttle and brake (u16 each), then the right
+## (shift up) and left (shift down) paddle, one byte each, 1 = pressed.
 const STATE_SIZE := 9
 
 const STEERING_ADC_RANGE := 1024
@@ -93,6 +96,9 @@ var steering: float = 0.0
 var handwheel_degrees: float = 0.0
 var throttle: float = 0.0
 var brake: float = 0.0
+## The paddles, true while held: right (shift up) and left (shift down).
+var paddle_up: bool = false
+var paddle_down: bool = false
 ## Steering wheel speed (deg/s, positive = turning left), smoothed.
 var handwheel_speed: float = 0.0
 ## Last motor command sent, -32767..32767.
@@ -117,8 +123,6 @@ var _speed_from_degrees: float = 0.0
 var _steering_counts: int = 0
 var _frame_count: int = 0
 var _count_start_msec: int = 0
-var _last_shift_up_raw: int = 0
-var _last_shift_down_raw: int = 0
 
 
 func _init() -> void:
@@ -336,6 +340,8 @@ func _on_port_lost(lost_port: String) -> void:
 		handwheel_speed = 0.0
 		throttle = 0.0
 		brake = 0.0
+		paddle_up = false
+		paddle_down = false
 		frames_per_second = 0
 		disconnected.emit(lost_port)
 
@@ -362,8 +368,9 @@ func feed(data: PackedByteArray) -> void:
 		_frame_count += frames
 
 
-## Converts steering counts and pedal ADC readings into normalized inputs.
-func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int, shift_up_raw: int, shift_down_raw: int) -> void:
+## Converts steering counts, pedal ADC readings and the paddle buttons into
+## inputs. A paddle going down emits shift_up / shift_down.
+func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int, up_held: bool = false, down_held: bool = false) -> void:
 	if throttle_raw < 512:
 		throttle_raw += 1024
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
@@ -372,12 +379,14 @@ func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int, shift_
 	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
 	throttle = 1.0 - _pedal(throttle_raw, THROTTLE_RAW_MIN, THROTTLE_RAW_MAX)
 	brake = 1.0 - _pedal(brake_raw, BRAKE_RAW_MIN, BRAKE_RAW_MAX)
-	if shift_up_raw == 1 and _last_shift_up_raw != shift_up_raw:
+	var up_pressed: bool = up_held and not paddle_up
+	var down_pressed: bool = down_held and not paddle_down
+	paddle_up = up_held
+	paddle_down = down_held
+	if up_pressed:
 		shift_up.emit()
-	if shift_down_raw == 1 and _last_shift_down_raw != shift_down_raw:
+	if down_pressed:
 		shift_down.emit()
-	_last_shift_up_raw = shift_up_raw
-	_last_shift_down_raw = shift_down_raw
 
 
 func _read_state(start: int) -> void:
@@ -393,7 +402,7 @@ func _read_state(start: int) -> void:
 			change += STEERING_ADC_RANGE
 		_steering_counts += change
 	_last_steering_raw = raw
-	apply_state(_steering_counts,_rx.decode_u16(start + 3), _rx.decode_u16(start + 5), _rx.decode_u8(start + 7), _rx.decode_u8(start + 8))
+	apply_state(_steering_counts, _rx.decode_u16(start + 3), _rx.decode_u16(start + 5), _rx[start + 7] != 0, _rx[start + 8] != 0)
 
 
 func _pedal(raw: int, low: int, high: int) -> float:

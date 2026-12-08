@@ -144,6 +144,8 @@ func _coach_line(car: Car, metrics: DrivingMetrics) -> Array:
 	var t: VehicleTelemetry = car.telemetry
 	var speed_kmh: float = car.linear_velocity.length() * 3.6
 	var profile: SurfaceProfile = metrics.surface
+	if not car.engine.is_running():
+		return ["시동이 꺼졌습니다. 가속 페달을 뗐다가 다시 밟으세요.", COLOR_DANGER]
 	if t.spun_out:
 		return ["스핀 — 브레이크를 끝까지 밟고, 차가 멈출 때까지 기다리세요.", COLOR_DANGER]
 	if profile != null and profile.aquaplane_start_kmh > 0.0 and speed_kmh > profile.aquaplane_start_kmh:

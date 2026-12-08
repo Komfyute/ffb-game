@@ -3,13 +3,16 @@ extends RefCounted
 ## Player settings kept between runs (user://settings.cfg): graphics preset,
 ## full screen or window, camera shake and the steering wheel's on/off, port
 ## and centre calibration, and the wheel's force: its strength (gain) and the
-## motor guard's limits (MotorGuard), tuned in the wheel tuning screen.
+## motor guard's limits (MotorGuard), tuned in the wheel tuning screen, and
+## how the player drives: gearbox, paddles as pedals, engine stalling.
 ## Driving assists (ABS, TCS, power steering) are not stored: each drive
 ## starts with what the car and the level set, and the pause menu changes
 ## them for that drive.
 
 const PATH := "user://settings.cfg"
 const FORCE_KEYS: PackedStringArray = ["force_gain", "force_limit", "protect_from", "burst_seconds", "soften_ms"]
+## The Car properties of the same names, put on the player's car.
+const DRIVING_KEYS: PackedStringArray = ["manual_transmission", "paddle_pedals", "engine_stall_enabled"]
 
 ## Low by default: it runs on integrated graphics; faster PCs turn it up.
 var graphics: GraphicsQuality.Quality = GraphicsQuality.Quality.LOW
@@ -30,6 +33,9 @@ var force_limit: float = 1.0
 var protect_from: float = 0.5
 var burst_seconds: float = 0.5
 var soften_ms: float = 100.0
+var manual_transmission: bool = false
+var paddle_pedals: bool = false
+var engine_stall_enabled: bool = false
 
 
 static func load_from_disk() -> GameSettings:
@@ -46,6 +52,8 @@ static func load_from_disk() -> GameSettings:
 	for key in FORCE_KEYS:
 		settings.set(key, float(config.get_value("wheel", key, settings.get(key))))
 	settings.force_gain = minf(settings.force_gain, 1.0)
+	for key in DRIVING_KEYS:
+		settings.set(key, bool(config.get_value("driving", key, settings.get(key))))
 	return settings
 
 
@@ -59,7 +67,15 @@ func save() -> void:
 	config.set_value("wheel", "enabled", wheel_enabled)
 	for key in FORCE_KEYS:
 		config.set_value("wheel", key, get(key))
+	for key in DRIVING_KEYS:
+		config.set_value("driving", key, get(key))
 	config.save(PATH)
+
+
+## Puts the driving choices on the player's car (each new car, and on a change).
+func apply_to_car(car: Car) -> void:
+	for key in DRIVING_KEYS:
+		car.set(key, get(key))
 
 
 ## Puts the wheel settings on the link, at startup.

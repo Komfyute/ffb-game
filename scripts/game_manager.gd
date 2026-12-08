@@ -98,6 +98,15 @@ func _notify(text: String, kind: String) -> void:
 		_level_hud.notify(text, kind)
 
 
+## Changes one of GameSettings.DRIVING_KEYS, on the car being driven too, and
+## saves it.
+func set_driving(key: String, on: bool) -> void:
+	settings.set(key, on)
+	settings.save()
+	if session != null:
+		settings.apply_to_car(session.car)
+
+
 ## Sets the driver's-eye camera sway (0 = off, 1 = default). Not saved here:
 ## the settings panel's slider calls this while dragging and saves at the end.
 func set_camera_shake(amount: float) -> void:
@@ -172,7 +181,10 @@ func start_level(level: Level, preset: VehiclePreset = null, conditions: RoadCon
 	_drive_shown()
 
 
+## For each new car of the session (a restart replaces it): the player's
+## driving choices and the level HUD.
 func _add_level_hud() -> void:
+	settings.apply_to_car(session.car)
 	_level_hud = LevelHud.new()
 	_level_hud.session = session
 	_level_hud.records = lap_records

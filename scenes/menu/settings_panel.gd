@@ -2,12 +2,14 @@ class_name SettingsPanel
 extends VBoxContainer
 ## Settings, used by the pause menu and the main menu:
 ## - graphics preset, full screen or window, camera shake;
+## - how the car is driven: gearbox, paddles as pedals, engine stalling;
 ## - driving assists (ABS, TCS, power steering) of the car being driven, for
 ##   this drive only (only when a car is given);
 ## - the steering wheel: connection status and port, live readout of wheel
 ##   and pedals, centre calibration (the current sensor reading becomes
 ##   straight ahead), and two self-tests of the motor (WheelTest).
-## Changes apply at once; graphics and wheel settings are saved through Game.
+## Changes apply at once; graphics, driving and wheel settings are saved
+## through Game.
 
 const AUTO_PORT := "자동 찾기"
 ## Width of a row's title; the row's buttons are as wide.
@@ -72,6 +74,20 @@ func _build() -> void:
 	var shake_row := _row("카메라 흔들림", shake)
 	shake_row.add_child(shake_value)
 	add_child(shake_row)
+
+	add_child(_heading("변속과 조작"))
+	var gearbox := Ui.option()
+	gearbox.add_item("자동")
+	gearbox.add_item("수동")
+	gearbox.selected = int(Game.settings.manual_transmission)
+	gearbox.item_selected.connect(func(index: int) -> void: Game.set_driving("manual_transmission", index == 1))
+	add_child(_row("변속기", gearbox, "자동은 패들로 전진과 후진, 수동은 패들로 한 단씩"))
+	var paddle_pedals := _toggle(Game.settings.paddle_pedals)
+	paddle_pedals.toggled.connect(func(on: bool) -> void: Game.set_driving("paddle_pedals", on))
+	add_child(_row("패들로 페달", paddle_pedals, "오른쪽 패들 가속, 왼쪽 패들 브레이크 (멈춰서 길게 누르면 후진)"))
+	var stall := _toggle(Game.settings.engine_stall_enabled)
+	stall.toggled.connect(func(on: bool) -> void: Game.set_driving("engine_stall_enabled", on))
+	add_child(_row("엔진 꺼짐", stall, "시험 기능. 수동에서 회전수가 너무 떨어지면 시동이 꺼집니다"))
 
 	if car != null:
 		add_child(_heading("운전 보조  (이번 주행에만 적용)"))

@@ -1,7 +1,7 @@
 extends SceneTree
-## Steering: keyboard and wheel mapping, centre calibration, the end stop of
-## the wheel's range, connection retries, and the feedback torque's direction
-## and size (forward, reverse, low grip, 140 km/h).
+## Steering: keyboard and wheel mapping, centre calibration, the paddles in a
+## report, the end stop of the wheel's range, connection retries, and the
+## feedback torque's direction and size (forward, reverse, low grip, 140 km/h).
 ## Run: godot --headless --fixed-fps 60 -s res://tests/steering_tests.gd
 
 const TEST_SCENE := preload("res://scenes/test/test.tscn")
@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_end_stop()
 	_test_trail_on_low_grip()
 	await _test_gives_up_connecting()
+	_test_paddle_report()
 	await _test_feedback_direction()
 	await _test_high_speed()
 	if not errors.is_empty():
@@ -44,7 +45,7 @@ func _run() -> void:
 func _test_center_calibration() -> void:
 	var link := ArduinoLink.new()
 	var frame := func(raw: int) -> PackedByteArray:
-		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0])
+		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0, 0, 0])
 		bytes.encode_u16(1, raw)
 		bytes.encode_u16(3, 1050)
 		bytes.encode_u16(5, 750)
@@ -57,6 +58,33 @@ func _test_center_calibration() -> void:
 	_check(is_zero_approx(link.steering), "steering should be centred right after calibration")
 	link.feed(frame.call(600 + roundi(ArduinoLink.COUNTS_PER_DEGREE * 30.0)))
 	_check(absf(link.steering_degrees() + 30.0) < 0.5, "30 degrees clockwise after calibration should read -30, got %.1f" % link.steering_degrees())
+	link.free()
+
+
+## The two paddle bytes of a report: held state, and one signal per press.
+func _test_paddle_report() -> void:
+	var link := ArduinoLink.new()
+	var presses: Array[String] = []
+	link.shift_up.connect(presses.append.bind("up"))
+	link.shift_down.connect(presses.append.bind("down"))
+	var frame := func(up: int, down: int) -> PackedByteArray:
+		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0, up, down])
+		bytes.encode_u16(1, link.steering_raw_center)
+		bytes.encode_u16(3, ArduinoLink.THROTTLE_RAW_MAX)
+		bytes.encode_u16(5, ArduinoLink.BRAKE_RAW_MAX)
+		return bytes
+	link.feed(frame.call(0, 0))
+	_check(not link.paddle_up and not link.paddle_down and presses.is_empty(), "released paddles should report nothing")
+	# Two reports in one read, the second cut in half: a held paddle is one press.
+	var held: PackedByteArray = frame.call(1, 0)
+	link.feed(held + held.slice(0, 4))
+	link.feed(held.slice(4))
+	_check(link.paddle_up and not link.paddle_down and presses == ["up"], "a held right paddle should be one shift up, got %s" % [presses])
+	_check(is_zero_approx(link.throttle) and is_zero_approx(link.brake), "paddle bytes must not reach the pedals")
+	link.feed(frame.call(0, 1))
+	link.feed(frame.call(0, 0))
+	link.feed(frame.call(0, 1))
+	_check(not link.paddle_up and link.paddle_down and presses == ["up", "down", "down"], "two presses of the left paddle should be two shifts down, got %s" % [presses])
 	link.free()
 
 

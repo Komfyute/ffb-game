@@ -3,6 +3,8 @@ extends RigidBody3D
 
 
 const DIRECTION_CHANGE_SPEED := 0.15 # m/s
+## Fastest the car may roll (m/s) for the paddles to select drive or reverse.
+const SELECTOR_LOCKOUT_SPEED := 1.5
 const PEDAL_DEADZONE := 0.02
 ## Holding the brake this long at a standstill selects reverse.
 const REVERSE_ENGAGE_SECONDS := 0.8
@@ -24,6 +26,10 @@ const TCS_RESTORE_RATE := 1.5
 
 ## Lock-up clutch: engages from this gear up once the converter is coupled.
 const LOCKUP_MIN_GEAR := 3
+## The gearbox opens the lock-up clutch when the turbine comes this close to
+## idle speed (rpm), so slowing down in a high gear cannot drag the engine
+## below idle.
+const LOCKUP_RELEASE_MARGIN_RPM := 150.0
 ## Minimum time between successive automatic gear changes.
 const SHIFT_COOLDOWN := 1.0
 ## Time for the upshift load memory to fall from full to zero throttle.
@@ -67,6 +73,12 @@ const STEERING_RESPONSE := 4.0
 @export_range(0.5, 8.0, 0.1) var engine_displacement_liters: float = 2.0
 @export_range(20.0, 120.0, 1.0) var throttle_diameter_mm: float = 60.0
 @export_range(0.5, 10.0, 0.1) var intake_manifold_volume_liters: float = 3.0
+## Test feature: the engine can stall (CarEngine.STALL_SPEED). A manual
+## gearbox then no longer protects it: from LOCKUP_MIN_GEAR up the lock-up
+## clutch stays closed like a clutch pedal nobody presses, so braking to a
+## stop in gear, or a gear too high for a hill, drags the engine down until it
+## dies. A fresh press of the accelerator starts it again.
+@export var engine_stall_enabled: bool = false
 
 @export_category("Torque Converter")
 ## Engine speed at which the converter holds a full-throttle engine with the
@@ -91,6 +103,10 @@ const STEERING_RESPONSE := 4.0
 @export_range(0.05, 1.5, 0.05) var shift_duration: float = 0.45
 ## Torque capacity of an engaged gear clutch, at the gearbox input (N*m).
 @export_range(100.0, 3000.0, 10.0) var gear_clutch_capacity: float = 550.0
+## Manual: the driver picks every gear with the paddles (or the shift keys),
+## reverse below first, and the gearbox keeps it. Off: the gearbox shifts by
+## itself and the paddles select drive (up) or reverse (down).
+@export var manual_transmission: bool = false
 
 @export_category("Drivetrain")
 ## Each axle whose two wheels have is_drive set gets a differential; with two
@@ -127,6 +143,10 @@ const STEERING_RESPONSE := 4.0
 ## Steering wheel and pedals on an Arduino. While it sends data, its wheel
 ## steers directly and its pedals add to the keyboard.
 @export var arduino: ArduinoLink
+## Accessibility: drive with the steering wheel alone. The right paddle is the
+## accelerator and the left paddle the brake (on or off, like keys), the
+## pedals are ignored (they may be missing) and the gearbox is automatic.
+@export var paddle_pedals: bool = false
 @export_range(0.0, 60.0, 0.5) var max_steering_angle_degrees: float = 36.0
 ## Steering wheel angle / road wheel angle. The Arduino steering wheel always
 ## turns the road wheels at this fixed ratio, like a real steering column.
@@ -195,6 +215,10 @@ var _brake_share := PackedFloat64Array()
 var _abs_pressure := PackedFloat64Array()
 # +1 = forward, -1 = reverse.
 var _direction: int = 1
+# Accelerator input of the last tick, before the direction logic, 0..1.
+var _accelerator: float = 0.0
+# The accelerator was let go since the engine stalled: the next press starts it.
+var _restart_armed: bool = false
 # Seconds the brake has been held at a standstill in drive, and whether the
 # current press began while moving (then it only holds the car).
 var _reverse_hold: float = 0.0
@@ -205,7 +229,6 @@ var _gear_index: int = 0
 var _shift_timer: float = 0.0
 var _shift_cooldown_timer: float = 0.0
 var _shift_load: float = 0.0
-var _new_gear_index: int
 
 
 func _enter_tree() -> void:
@@ -221,16 +244,8 @@ func _ready() -> void:
 		# The steering wheel turns lock to lock like this car's: its end stops
 		# sit where the road wheels reach full lock.
 		arduino.steering_range_degrees = 2.0 * max_steering_angle_degrees * steering_ratio
-		arduino.shift_up.connect(
-			func():
-				if _new_gear_index == _gear_index:
-					_new_gear_index += 1
-					_new_gear_index = clampi(_new_gear_index, -1, len(forward_gear_ratios) - 1))
-		arduino.shift_down.connect(
-			func():
-				if _new_gear_index == _gear_index:
-					_new_gear_index -= 1
-					_new_gear_index = clampi(_new_gear_index, -1, len(forward_gear_ratios) - 1))
+		arduino.shift_up.connect(_on_paddle.bind(1))
+		arduino.shift_down.connect(_on_paddle.bind(-1))
 
 	# The drivetrain numbers wheels axle by axle, so per-wheel arrays such as
 	# brake_torques use that order too.
@@ -269,7 +284,9 @@ func _simulate(delta: float) -> void:
 	var forward_speed: float = get_forward_speed()
 	wheel_connected = arduino != null and arduino.is_receiving()
 
+	_read_shift_keys()
 	_read_pedals(forward_speed, delta)
+	_update_ignition()
 	_update_traction_control(delta)
 	_update_steering(forward_speed, delta)
 	for wheel in _wheels:
@@ -321,8 +338,105 @@ func is_shifting() -> bool:
 	return _shift_timer > 0.0
 
 
-## W / accelerator drives forward; S / brake brakes. At a standstill in drive
-## the brake holds the car; a press that starts at a standstill and is held for
+## True while the driver changes gear: the paddles must be free for it, and a
+## scripted driver has none.
+func is_manual() -> bool:
+	return manual_transmission and not paddle_pedals and autopilot == null
+
+
+## One step up (+1) or down (-1) on the paddles or the shift keys. Manual: the
+## next gear, with reverse below first. Automatic: drive (up) or reverse (down).
+func shift(step: int) -> void:
+	if not is_manual():
+		_select_direction(signi(step))
+	elif _direction < 0:
+		if step > 0:
+			_select_direction(1)
+	elif step < 0 and _gear_index == 0:
+		_select_direction(-1)
+	else:
+		_select_gear(_gear_index + step)
+
+
+func _on_paddle(step: int) -> void:
+	# As pedals, the paddles are read in _read_pedals instead.
+	if controls_enabled and autopilot == null and not paddle_pedals:
+		shift(step)
+
+
+func _read_shift_keys() -> void:
+	if not controls_enabled or autopilot != null:
+		return
+	if Input.is_action_just_pressed("shift_up"):
+		shift(1)
+	if Input.is_action_just_pressed("shift_down"):
+		shift(-1)
+
+
+## Drive (+1) or reverse (-1) from the selector. Refused while the car rolls
+## faster than SELECTOR_LOCKOUT_SPEED, as a gearbox refuses the opposite gear.
+func _select_direction(direction: int) -> void:
+	if direction != _direction and absf(get_forward_speed()) <= SELECTOR_LOCKOUT_SPEED:
+		_engage_direction(direction)
+
+
+func _engage_direction(direction: int) -> void:
+	_direction = direction
+	_gear_index = 0
+	_shift_timer = 0.0
+	_shift_cooldown_timer = 0.0
+	_shift_load = 0.0
+	transmission_gear = direction
+
+
+## Manual gear change (index into forward_gear_ratios). A downshift that would
+## spin the engine past its redline is refused, as a paddle-shift gearbox does;
+## a gear too high is the driver's mistake to make.
+func _select_gear(index: int) -> void:
+	index = clampi(index, 0, forward_gear_ratios.size() - 1)
+	if index == _gear_index:
+		return
+	var output_rpm: float = drivetrain.get_output_speed() * 60.0 / TAU
+	if index < _gear_index and output_rpm * forward_gear_ratios[index] > engine_redline_rpm:
+		return
+	_gear_index = index
+	_shift_timer = shift_duration
+	transmission_gear = index + 1
+
+
+## Whether the pedals also choose the direction, for drivers without a gear
+## selector: the keyboard, scripted drivers and the paddles used as pedals.
+## With a wheel whose paddles select the gear, and in a manual, the pedals are
+## plain pedals.
+func _pedals_select_direction() -> bool:
+	if is_manual():
+		return false
+	return paddle_pedals or autopilot != null or not wheel_connected
+
+
+## A stalled engine starts again on a fresh press of the accelerator. Until it
+## runs it gets no throttle (the gearbox is in neutral, see _update_transmission).
+func _update_ignition() -> void:
+	engine.can_stall = engine_stall_enabled
+	if engine.is_running():
+		_restart_armed = false
+		return
+	if _accelerator <= PEDAL_DEADZONE:
+		_restart_armed = true
+	elif _restart_armed:
+		engine.start()
+	throttle_position = 0.0
+
+
+## W / accelerator and S / brake, with the keyboard adding to a connected
+## wheel's pedals (or to its paddles, see paddle_pedals).
+##
+## With a gear selector (_pedals_select_direction() is false) the accelerator
+## is the throttle and the brake is the brake, in every gear.
+##
+## Without one the pedals choose the direction too. The accelerator drives
+## forward and the brake brakes. At a standstill in drive the brake holds the
+## car; a press that starts at a standstill and is held for
 ## REVERSE_ENGAGE_SECONDS selects reverse, after which it works as the reverse
 ## accelerator (braking to a stop and keeping the pedal down never reverses). A request
 ## opposite to the car's motion brakes first; holding both pedals together
@@ -334,6 +448,7 @@ func _read_pedals(forward_speed: float, delta: float) -> void:
 		# keeps simulating so the car neither creeps nor drops.
 		throttle_position = 0.0
 		brake_position = 1.0
+		_accelerator = 0.0
 		return
 	var forward: float
 	var reverse: float
@@ -343,16 +458,23 @@ func _read_pedals(forward_speed: float, delta: float) -> void:
 	else:
 		forward = Input.get_action_strength("accelerate")
 		reverse = Input.get_action_strength("brake")
-		if wheel_connected:
+		if wheel_connected and paddle_pedals:
+			forward = maxf(forward, float(arduino.paddle_up))
+			reverse = maxf(reverse, float(arduino.paddle_down))
+		elif wheel_connected:
 			forward = maxf(forward, arduino.throttle)
 			reverse = maxf(reverse, arduino.brake)
+	_accelerator = forward
 
 	var forward_pressed: bool = forward > PEDAL_DEADZONE
 	var brake_pressed: bool = reverse > PEDAL_DEADZONE
 	var demand_throttle: float = 0.0
 	var demand_brake: float = 0.0
 	var requested_direction: int = 0
-	if forward_pressed and brake_pressed:
+	if not _pedals_select_direction():
+		demand_throttle = forward if forward_pressed else 0.0
+		demand_brake = reverse if brake_pressed else 0.0
+	elif forward_pressed and brake_pressed:
 		# Both pedals: accelerate and brake together, keeping the current direction.
 		demand_throttle = forward
 		demand_brake = reverse
@@ -386,19 +508,14 @@ func _read_pedals(forward_speed: float, delta: float) -> void:
 		_reverse_hold = 0.0
 		_brake_from_motion = false
 
-	if requested_direction != 0 and requested_direction != _direction and false:
+	if requested_direction != 0 and requested_direction != _direction:
 		# Do not engage the opposite gear at speed, even if the car is already
 		# rolling in the requested direction (for example, on a slope).
 		if absf(forward_speed) > DIRECTION_CHANGE_SPEED:
 			demand_brake = demand_throttle
 			demand_throttle = 0.0
 		else:
-			_direction = requested_direction
-			_gear_index = 0
-			_shift_timer = 0.0
-			_shift_cooldown_timer = 0.0
-			_shift_load = 0.0
-			transmission_gear = _direction
+			_engage_direction(requested_direction)
 
 	# The throttle eases in; lifting off and the brakes act at once.
 	if demand_throttle > throttle_position:
@@ -524,44 +641,30 @@ func _update_anti_roll_bars() -> void:
 		right.anti_roll_force = -force
 
 
-## Automatic gearbox: picks the gear from the turbine speed the output shaft
-## would give, with shift points that rise with throttle (kickdown included),
-## ramps the oncoming clutch after each change and runs the lock-up clutch.
+## Gearbox: engages the selected gear (the automatic selects it first, see
+## _automatic_gear), ramps the oncoming clutch after each change and runs the
+## lock-up clutch.
 func _update_transmission(delta: float) -> void:
 	var throttle: float = throttle_position
 	# Remember recent load for upshifts; kickdown still responds immediately.
 	_shift_load = maxf(throttle, _shift_load - delta / SHIFT_LOAD_RELEASE_TIME)
 	_shift_timer = maxf(_shift_timer - delta, 0.0)
 	_shift_cooldown_timer = maxf(_shift_cooldown_timer - delta, 0.0)
+	if not engine.is_running():
+		# A stopped engine drives no oil pump: every clutch is open, and the
+		# gear comes back in like after a shift once the engine runs.
+		_shift_timer = shift_duration
 	var output_rpm: float = drivetrain.get_output_speed() * 60.0 / TAU
 	var ratio: float = 0.0
 
-	if _new_gear_index < 0:
-		_gear_index = _new_gear_index
+	if _direction < 0:
 		ratio = -reverse_gear_ratio
 		transmission_gear = -1
 	else:
-		var top: int = forward_gear_ratios.size() - 1
-		if _shift_timer <= 0.0 and _shift_cooldown_timer <= 0.0:
-			var up_rpm: float = lerpf(shift_up_rpm_light, shift_up_rpm, _shift_load)
-			var down_rpm: float = lerpf(shift_down_rpm_light, shift_down_rpm, throttle)
-			var index: int = _gear_index
-			# Require headroom above the target gear's downshift point so a
-			# wide ratio gap cannot immediately undo either shift.
-			if (
-				index < top
-				and output_rpm * forward_gear_ratios[index] > up_rpm
-				and output_rpm * forward_gear_ratios[index + 1] > maxf(down_rpm, engine_idle_rpm) + 200.0
-			):
-				index += 1
-			elif (
-				index > 0
-				and output_rpm * forward_gear_ratios[index] < down_rpm
-				and output_rpm * forward_gear_ratios[index - 1] < engine_redline_rpm * 0.95
-			):
-				index -= 1
-			if _new_gear_index != _gear_index:
-				_gear_index = _new_gear_index
+		if not is_manual() and _shift_timer <= 0.0 and _shift_cooldown_timer <= 0.0:
+			var index: int = _automatic_gear(output_rpm, throttle)
+			if index != _gear_index:
+				_gear_index = index
 				_shift_timer = shift_duration
 				_shift_cooldown_timer = maxf(SHIFT_COOLDOWN, shift_duration)
 		ratio = forward_gear_ratios[_gear_index]
@@ -576,10 +679,41 @@ func _update_transmission(delta: float) -> void:
 		and transmission_gear >= LOCKUP_MIN_GEAR
 		and _shift_timer <= 0.0
 		and coupled > 0.8 and coupled < 1.2
-		and throttle < 0.95
 	)
+	# The gearbox looks after the engine: it unlocks at full throttle (the
+	# converter multiplies torque again) and before the wheels can drag the
+	# engine below idle. A manual with stalling enabled leaves that to the driver.
+	if not (is_manual() and engine_stall_enabled):
+		lock = lock and throttle < 0.95
+		if output_rpm * ratio < engine_idle_rpm + LOCKUP_RELEASE_MARGIN_RPM:
+			# At once: hard braking leaves no time to ramp the clutch open.
+			lock = false
+			lockup_amount = 0.0
 	lockup_amount = move_toward(lockup_amount, 1.0 if lock else 0.0, delta * 2.0)
 	drivetrain.set_lockup(lockup_capacity * lockup_amount)
+
+
+## Automatic gear selection: the gear for the turbine speed the output shaft
+## would give, with shift points that rise with throttle (kickdown included).
+func _automatic_gear(output_rpm: float, throttle: float) -> int:
+	var up_rpm: float = lerpf(shift_up_rpm_light, shift_up_rpm, _shift_load)
+	var down_rpm: float = lerpf(shift_down_rpm_light, shift_down_rpm, throttle)
+	var index: int = _gear_index
+	# Require headroom above the target gear's downshift point so a
+	# wide ratio gap cannot immediately undo either shift.
+	if (
+		index < forward_gear_ratios.size() - 1
+		and output_rpm * forward_gear_ratios[index] > up_rpm
+		and output_rpm * forward_gear_ratios[index + 1] > maxf(down_rpm, engine_idle_rpm) + 200.0
+	):
+		return index + 1
+	if (
+		index > 0
+		and output_rpm * forward_gear_ratios[index] < down_rpm
+		and output_rpm * forward_gear_ratios[index - 1] < engine_redline_rpm * 0.95
+	):
+		return index - 1
+	return index
 
 
 ## Anti-lock brakes: while a wheel slips past ABS_SLIP_RATIO under braking,

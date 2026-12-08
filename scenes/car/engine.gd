@@ -6,7 +6,11 @@ extends RefCounted
 ## - indicated torque follows the cylinder air charge (manifold pressure),
 ## - friction (a + b w + c w^2) and pumping loss (p_amb - p_man) are subtracted,
 ## - an idle-air PI controller holds idle speed, the fuel is cut on overrun
-##   and at the rev limiter.
+##   and at the rev limiter,
+## - with `can_stall` set, a load that drags the crankshaft below STALL_SPEED
+##   stops the engine until the starter motor turns it again (start()).
+
+enum State { RUNNING, STALLED, CRANKING }
 
 const GAMMA := 1.4
 const GAS_CONSTANT := 287.05  # J/(kg*K), dry air
@@ -27,10 +31,24 @@ const THROTTLE_DISCHARGE_COEFFICIENT := 0.8
 const VOLUMETRIC_EFFICIENCY := 0.92
 ## Friction torque = x + y * w + z * w^2 (w in rad/s).
 const FRICTION_COEFFICIENTS := Vector3(12.0, 0.02, 0.00002)
+## Share of the idle speed below which the cylinders no longer fire evenly
+## enough to carry the crankshaft through the next compression: the engine
+## dies. A load holds it there when it asks for more torque than the engine
+## has at that speed.
+const STALL_SPEED := 0.4
+## Starter motor: torque at the crankshaft with the engine stopped (N*m),
+## falling to nothing at the speed it cranks at (rpm).
+const STARTER_TORQUE := 90.0
+const STARTER_RPM := 250.0
+## Seconds of cranking before the engine fires.
+const CRANK_SECONDS := 0.6
 
 ## Manifold absolute pressure (Pa) and the fuel cut state, for telemetry.
 var manifold_pressure: float = AMBIENT_PRESSURE * 0.4
 var fuel_cut: bool = false
+## Whether too much load can stop the engine (Car.engine_stall_enabled).
+var can_stall: bool = false
+var state: State = State.RUNNING
 
 var _curve: Curve
 var _idle_rpm: float
@@ -41,6 +59,7 @@ var _manifold_volume: float
 var _idle_air: float = 0.01
 var _limiter: bool = false
 var _throttle_area: float = 0.0
+var _crank_time: float = 0.0
 
 
 func _init(car: Car) -> void:
@@ -55,6 +74,18 @@ func _init(car: Car) -> void:
 ## True while the engine's rev limiter is cutting fuel.
 func is_limiting() -> bool:
 	return _limiter
+
+
+func is_running() -> bool:
+	return state == State.RUNNING
+
+
+## Turns the starter motor on a stalled engine. The caller takes the load off
+## the crankshaft (gearbox in neutral) until the engine runs again.
+func start() -> void:
+	if state == State.STALLED:
+		state = State.CRANKING
+		_crank_time = 0.0
 
 
 ## Once per physics tick: throttle plate area and idle air control.
@@ -84,18 +115,36 @@ func torque(h: float, omega: float, pedal: float) -> float:
 	elif rpm > _idle_rpm + FUEL_CUT_MARGIN_RPM:
 		fuel_cut = true
 
+	var starter: float = _update_state(h, rpm)
 	var friction: float = (
 		FRICTION_COEFFICIENTS.x + FRICTION_COEFFICIENTS.y * omega
 		+ FRICTION_COEFFICIENTS.z * omega * omega
 	)
 	var pumping_loss: float = (AMBIENT_PRESSURE - mean_pressure) * _displacement / (4.0 * PI)
 	var indicated: float = 0.0
-	if not (fuel_cut or _limiter):
+	var firing: bool = state == State.RUNNING or (state == State.CRANKING and _crank_time >= CRANK_SECONDS)
+	if firing and not (fuel_cut or _limiter):
 		# The curve is brake torque at wide-open throttle; indicated torque
 		# scales with the air charge, i.e. with manifold pressure.
 		var wide_open: float = maxf(_curve.sample(clampf(rpm / _redline_rpm, 0.0, 1.0)), 0.0)
 		indicated = (wide_open + friction) * mean_pressure / AMBIENT_PRESSURE
-	return indicated - friction - pumping_loss
+	return indicated + starter - friction - pumping_loss
+
+
+## Stalling and starting. Returns the starter motor's torque on the crankshaft.
+func _update_state(h: float, rpm: float) -> float:
+	var stall_rpm: float = _idle_rpm * STALL_SPEED
+	if not can_stall:
+		state = State.RUNNING
+	elif state == State.RUNNING and rpm < stall_rpm:
+		state = State.STALLED
+	if state != State.CRANKING:
+		return 0.0
+	_crank_time += h
+	# The starter lets go once the engine turns faster than it can stall at.
+	if _crank_time >= CRANK_SECONDS and rpm > stall_rpm:
+		state = State.RUNNING
+	return STARTER_TORQUE * maxf(1.0 - rpm / STARTER_RPM, 0.0)
 
 
 ## Isothermal ideal-gas mass balance: dp/dt = R*T/V * (inflow - outflow).

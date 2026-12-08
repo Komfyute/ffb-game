@@ -47,10 +47,10 @@ const TIMEOUT_MS := 2
 ## Raw pedal readings fully pressed (MIN) and at rest (MAX). The throttle
 ## sensor's travel crosses the top of the 10-bit ADC, so its low readings
 ## count as 1024 more.
-const THROTTLE_RAW_MIN := 999
+const THROTTLE_RAW_MIN := 1002
 const THROTTLE_RAW_MAX := 1100
-const BRAKE_RAW_MIN := 710
-const BRAKE_RAW_MAX := 800
+const BRAKE_RAW_MIN := 240
+const BRAKE_RAW_MAX := 335
 ## ADC counts per degree of steering wheel rotation (an AS5600 read on
 ## its analog OUT pin gives 1024 counts per sensor turn = 2.844 per degree;
 ## multiply by the gear ratio if the sensor turns faster than the wheel).
@@ -373,12 +373,13 @@ func feed(data: PackedByteArray) -> void:
 func apply_state(steering_counts: int, throttle_raw: int, brake_raw: int, up_held: bool = false, down_held: bool = false) -> void:
 	if throttle_raw < 512:
 		throttle_raw += 1024
+	#print(throttle_raw, " ", brake_raw)
 	# Steering counts grow clockwise (to the right); steering is +1 at full left.
 	handwheel_degrees = -steering_counts / COUNTS_PER_DEGREE
 	steering = clampf(handwheel_degrees / (steering_range_degrees * 0.5), -1.0, 1.0)
 	# Readings past the calibrated ends (sensor drift, a firmer press) stay 0..1.
 	throttle = 1.0 - _pedal(throttle_raw, THROTTLE_RAW_MIN, THROTTLE_RAW_MAX)
-	brake = 1.0 - _pedal(brake_raw, BRAKE_RAW_MIN, BRAKE_RAW_MAX)
+	brake = _pedal(brake_raw, BRAKE_RAW_MIN, BRAKE_RAW_MAX)
 	var up_pressed: bool = up_held and not paddle_up
 	var down_pressed: bool = down_held and not paddle_down
 	paddle_up = up_held

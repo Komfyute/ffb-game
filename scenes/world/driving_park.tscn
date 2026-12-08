@@ -1,171 +1,171 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dgdtigdb04sef"]
 
-[ext_resource type="Texture2D" path="res://assets/sky/sky_clear.hdr" id="1_35q0t"]
-[ext_resource type="Script" path="res://scripts/world/world_conditions.gd" id="2_dxfue"]
-[ext_resource type="Texture2D" path="res://assets/sky/sky_overcast.hdr" id="3_dkt5o"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_albedo.jpg" id="4_w0q1d"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow/snow_normal.jpg" id="5_o8dpy"]
-[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="6_3bvkn"]
-[ext_resource type="Terrain3DAssets" path="res://scenes/world/driving_park/terrain_assets.tres" id="7_2o1bl"]
-[ext_resource type="Script" path="res://scripts/surface/terrain_surfaces.gd" id="8_18gnk"]
-[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="9_4ych8"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/training_pad_slab_collider_shape.res" id="11_t803p"]
-[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_albedo.jpg" id="12_7xrak"]
-[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_normal.jpg" id="13_b53fc"]
-[ext_resource type="Texture2D" path="res://assets/textures/concrete/concrete_roughness.jpg" id="14_7hyju"]
-[ext_resource type="PackedScene" path="res://scenes/props/street/street_lamp.tscn" id="15_k55kr"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_ring_ne_curve.res" id="16_nstl3"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_ring_es_curve.res" id="17_tylqd"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_ring_sn_curve.res" id="18_4mpgc"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_country_curve.res" id="19_peh8n"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_pad_access_curve.res" id="20_3ijyf"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue__100_curve.res" id="21_0uon2"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue_20_curve.res" id="22_7u4wh"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue_140_curve.res" id="23_4gcrn"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue_260_curve.res" id="24_6wr3s"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue_380_curve.res" id="25_kxnwf"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_avenue_east_curve.res" id="26_0mhdx"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_0_curve.res" id="27_q5rj1"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_1_curve.res" id="28_oip4m"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_2_curve.res" id="29_v0m1m"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_3_curve.res" id="30_0bw28"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_0_curve.res" id="31_wvnaq"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_1_curve.res" id="32_j05uc"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_2_curve.res" id="33_n18gw"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_3_curve.res" id="34_jqdch"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_100_0_curve.res" id="35_ycuxl"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_100_1_curve.res" id="36_spujb"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_20_0_curve.res" id="37_gp4pm"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_20_1_curve.res" id="38_hoh5f"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_140_0_curve.res" id="39_kxvx3"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_140_1_curve.res" id="40_tfptw"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_0_curve.res" id="41_io3vt"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_1_curve.res" id="42_hghtm"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_380_0_curve.res" id="43_jwvva"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_380_1_curve.res" id="44_6mswt"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_south_curve.res" id="45_hfgyk"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_ring_curve.res" id="46_st2gn"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_country_curve.res" id="47_fj5qt"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_country_south_curve.res" id="48_67ykr"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_avenue_curve.res" id="49_dgb44"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_cross_curve.res" id="50_nuuvn"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_cross_west_curve.res" id="51_6hf15"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_pad_straight_curve.res" id="52_rjcwm"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/routes_route_pad_circle_curve.res" id="53_n7cm2"]
-[ext_resource type="Script" path="res://scripts/surface/surface_zone.gd" id="54_6xv5e"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_ne_0_visual_mesh.res" id="55_il5ch"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_bridge_ring_ne_1_visual_mesh.res" id="56_uevuk"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_es_0_visual_mesh.res" id="57_y4in1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_sn_0_visual_mesh.res" id="58_4ahnq"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_ring_sn_1_visual_mesh.res" id="59_mm501"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_shade_ring_sn_2_visual_mesh.res" id="60_ac2c2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_bridge_ring_sn_3_visual_mesh.res" id="61_ngyxr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_country_0_visual_mesh.res" id="62_xy1mg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_country_1_visual_mesh.res" id="63_ag0m7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_shade_country_2_visual_mesh.res" id="64_a6mw7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_bridge_country_3_visual_mesh.res" id="65_ywy7r"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_avenue_east_0_visual_mesh.res" id="66_h203i"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_puddle_street_x_260_0_0_visual_mesh.res" id="67_fxqee"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/spots_skidpan_circle_visual_mesh.res" id="68_h1req"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_0_pavement_mesh_mesh.res" id="69_ee7ni"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_0_pavement_collider_shape.res" id="70_3ptlq"]
+[ext_resource type="Texture2D" uid="uid://ccg6nthk4l3a8" path="res://assets/sky/sky_clear.hdr" id="1_35q0t"]
+[ext_resource type="Script" uid="uid://dnxrpeqbqp105" path="res://scripts/world/world_conditions.gd" id="2_dxfue"]
+[ext_resource type="Texture2D" uid="uid://b0vrh5al4gnvx" path="res://assets/sky/sky_overcast.hdr" id="3_dkt5o"]
+[ext_resource type="Texture2D" uid="uid://dco4itdhdrcm8" path="res://assets/textures/snow/snow_albedo.jpg" id="4_w0q1d"]
+[ext_resource type="Texture2D" uid="uid://d2tb5m2xb1d6i" path="res://assets/textures/snow/snow_normal.jpg" id="5_o8dpy"]
+[ext_resource type="Shader" uid="uid://hve3587gg45r" path="res://assets/shaders/terrain.gdshader" id="6_3bvkn"]
+[ext_resource type="Terrain3DAssets" uid="uid://dn2dq2r05skpb" path="res://scenes/world/driving_park/terrain_assets.tres" id="7_2o1bl"]
+[ext_resource type="Script" uid="uid://eot3nyxgde5j" path="res://scripts/surface/terrain_surfaces.gd" id="8_18gnk"]
+[ext_resource type="Shader" uid="uid://cthd7dhh6fqaa" path="res://assets/shaders/water.gdshader" id="9_4ych8"]
+[ext_resource type="Shape3D" uid="uid://bbayy0ocientt" path="res://scenes/world/driving_park/res/training_pad_slab_collider_shape.res" id="11_t803p"]
+[ext_resource type="Texture2D" uid="uid://c2nmp0b30qssa" path="res://assets/textures/concrete/concrete_albedo.jpg" id="12_7xrak"]
+[ext_resource type="Texture2D" uid="uid://cimmlv1dg1jtv" path="res://assets/textures/concrete/concrete_normal.jpg" id="13_b53fc"]
+[ext_resource type="Texture2D" uid="uid://csv8yfyrshgam" path="res://assets/textures/concrete/concrete_roughness.jpg" id="14_7hyju"]
+[ext_resource type="PackedScene" uid="uid://bu7367e0ww7k3" path="res://scenes/props/street/street_lamp.tscn" id="15_k55kr"]
+[ext_resource type="Curve3D" uid="uid://c6avif4hfdafp" path="res://scenes/world/driving_park/res/road_paths_road_ring_ne_curve.res" id="16_nstl3"]
+[ext_resource type="Curve3D" uid="uid://byqmrsqdjn43v" path="res://scenes/world/driving_park/res/road_paths_road_ring_es_curve.res" id="17_tylqd"]
+[ext_resource type="Curve3D" uid="uid://bw5kmrk3mctrl" path="res://scenes/world/driving_park/res/road_paths_road_ring_sn_curve.res" id="18_4mpgc"]
+[ext_resource type="Curve3D" uid="uid://ubomrcnuut4f" path="res://scenes/world/driving_park/res/road_paths_road_country_curve.res" id="19_peh8n"]
+[ext_resource type="Curve3D" uid="uid://b8cubu2ka84ew" path="res://scenes/world/driving_park/res/road_paths_road_pad_access_curve.res" id="20_3ijyf"]
+[ext_resource type="Curve3D" uid="uid://ci2vvdilqkon1" path="res://scenes/world/driving_park/res/road_paths_road_avenue__100_curve.res" id="21_0uon2"]
+[ext_resource type="Curve3D" uid="uid://c7rcc0dvkjt0r" path="res://scenes/world/driving_park/res/road_paths_road_avenue_20_curve.res" id="22_7u4wh"]
+[ext_resource type="Curve3D" uid="uid://df861opym5i1r" path="res://scenes/world/driving_park/res/road_paths_road_avenue_140_curve.res" id="23_4gcrn"]
+[ext_resource type="Curve3D" uid="uid://dqcl50e2vfg81" path="res://scenes/world/driving_park/res/road_paths_road_avenue_260_curve.res" id="24_6wr3s"]
+[ext_resource type="Curve3D" uid="uid://ce45q8tct755a" path="res://scenes/world/driving_park/res/road_paths_road_avenue_380_curve.res" id="25_kxnwf"]
+[ext_resource type="Curve3D" uid="uid://dk0ocep8f7wxn" path="res://scenes/world/driving_park/res/road_paths_road_avenue_east_curve.res" id="26_0mhdx"]
+[ext_resource type="Curve3D" uid="uid://b8sxjdqtja754" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_0_curve.res" id="27_q5rj1"]
+[ext_resource type="Curve3D" uid="uid://bxdicsxp7nlfk" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_1_curve.res" id="28_oip4m"]
+[ext_resource type="Curve3D" uid="uid://b86tc12amm2oa" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_2_curve.res" id="29_v0m1m"]
+[ext_resource type="Curve3D" uid="uid://b02b5dfpphy38" path="res://scenes/world/driving_park/res/road_paths_road_street_z_20_3_curve.res" id="30_0bw28"]
+[ext_resource type="Curve3D" uid="uid://8uo63ij8df8l" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_0_curve.res" id="31_wvnaq"]
+[ext_resource type="Curve3D" uid="uid://51a8dbpg7qfg" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_1_curve.res" id="32_j05uc"]
+[ext_resource type="Curve3D" uid="uid://yt1be521rx16" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_2_curve.res" id="33_n18gw"]
+[ext_resource type="Curve3D" uid="uid://cnc7h76c1jm4o" path="res://scenes/world/driving_park/res/road_paths_road_street_z_260_3_curve.res" id="34_jqdch"]
+[ext_resource type="Curve3D" uid="uid://dm0i16keb1x34" path="res://scenes/world/driving_park/res/road_paths_road_street_x_100_0_curve.res" id="35_ycuxl"]
+[ext_resource type="Curve3D" uid="uid://byambs42awxnn" path="res://scenes/world/driving_park/res/road_paths_road_street_x_100_1_curve.res" id="36_spujb"]
+[ext_resource type="Curve3D" uid="uid://bmjj1rhg0twa7" path="res://scenes/world/driving_park/res/road_paths_road_street_x_20_0_curve.res" id="37_gp4pm"]
+[ext_resource type="Curve3D" uid="uid://bpqr6krsvloj0" path="res://scenes/world/driving_park/res/road_paths_road_street_x_20_1_curve.res" id="38_hoh5f"]
+[ext_resource type="Curve3D" uid="uid://oa0xutoajsgc" path="res://scenes/world/driving_park/res/road_paths_road_street_x_140_0_curve.res" id="39_kxvx3"]
+[ext_resource type="Curve3D" uid="uid://nx2c1uomdaor" path="res://scenes/world/driving_park/res/road_paths_road_street_x_140_1_curve.res" id="40_tfptw"]
+[ext_resource type="Curve3D" uid="uid://b0rt4spj23k5g" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_0_curve.res" id="41_io3vt"]
+[ext_resource type="Curve3D" uid="uid://dnkvxsn6eyahf" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_1_curve.res" id="42_hghtm"]
+[ext_resource type="Curve3D" uid="uid://163lhyfgwos8" path="res://scenes/world/driving_park/res/road_paths_road_street_x_380_0_curve.res" id="43_jwvva"]
+[ext_resource type="Curve3D" uid="uid://dlfvthk0gbbhu" path="res://scenes/world/driving_park/res/road_paths_road_street_x_380_1_curve.res" id="44_6mswt"]
+[ext_resource type="Curve3D" uid="uid://c1piwssq6xqpm" path="res://scenes/world/driving_park/res/road_paths_road_street_x_260_south_curve.res" id="45_hfgyk"]
+[ext_resource type="Curve3D" uid="uid://bjch6ime2qdoo" path="res://scenes/world/driving_park/res/routes_route_ring_curve.res" id="46_st2gn"]
+[ext_resource type="Curve3D" uid="uid://dr7j1bf87jy8y" path="res://scenes/world/driving_park/res/routes_route_country_curve.res" id="47_fj5qt"]
+[ext_resource type="Curve3D" uid="uid://doeby6203fis3" path="res://scenes/world/driving_park/res/routes_route_country_south_curve.res" id="48_67ykr"]
+[ext_resource type="Curve3D" uid="uid://hp72hfxld56i" path="res://scenes/world/driving_park/res/routes_route_avenue_curve.res" id="49_dgb44"]
+[ext_resource type="Curve3D" uid="uid://bcnue3k1qbh8k" path="res://scenes/world/driving_park/res/routes_route_cross_curve.res" id="50_nuuvn"]
+[ext_resource type="Curve3D" uid="uid://dkdpluk0gasim" path="res://scenes/world/driving_park/res/routes_route_cross_west_curve.res" id="51_6hf15"]
+[ext_resource type="Curve3D" uid="uid://ngqo0r56dce3" path="res://scenes/world/driving_park/res/routes_route_pad_straight_curve.res" id="52_rjcwm"]
+[ext_resource type="Curve3D" uid="uid://gfpabqvgculp" path="res://scenes/world/driving_park/res/routes_route_pad_circle_curve.res" id="53_n7cm2"]
+[ext_resource type="Script" uid="uid://vqhmp8lkal8f" path="res://scripts/surface/surface_zone.gd" id="54_6xv5e"]
+[ext_resource type="ArrayMesh" uid="uid://b2rcg30b83c23" path="res://scenes/world/driving_park/res/spots_puddle_ring_ne_0_visual_mesh.res" id="55_il5ch"]
+[ext_resource type="ArrayMesh" uid="uid://c0uym882nimor" path="res://scenes/world/driving_park/res/spots_bridge_ring_ne_1_visual_mesh.res" id="56_uevuk"]
+[ext_resource type="ArrayMesh" uid="uid://x2b4mwkifqgm" path="res://scenes/world/driving_park/res/spots_puddle_ring_es_0_visual_mesh.res" id="57_y4in1"]
+[ext_resource type="ArrayMesh" uid="uid://7ur2bueerndh" path="res://scenes/world/driving_park/res/spots_puddle_ring_sn_0_visual_mesh.res" id="58_4ahnq"]
+[ext_resource type="ArrayMesh" uid="uid://byavwvqctu7db" path="res://scenes/world/driving_park/res/spots_puddle_ring_sn_1_visual_mesh.res" id="59_mm501"]
+[ext_resource type="ArrayMesh" uid="uid://bd8evj7vqs88v" path="res://scenes/world/driving_park/res/spots_shade_ring_sn_2_visual_mesh.res" id="60_ac2c2"]
+[ext_resource type="ArrayMesh" uid="uid://bt5d8mfud8fax" path="res://scenes/world/driving_park/res/spots_bridge_ring_sn_3_visual_mesh.res" id="61_ngyxr"]
+[ext_resource type="ArrayMesh" uid="uid://cmxn3h5bcfncp" path="res://scenes/world/driving_park/res/spots_puddle_country_0_visual_mesh.res" id="62_xy1mg"]
+[ext_resource type="ArrayMesh" uid="uid://ckcruyhv0oyjp" path="res://scenes/world/driving_park/res/spots_puddle_country_1_visual_mesh.res" id="63_ag0m7"]
+[ext_resource type="ArrayMesh" uid="uid://bjpymy5rkqnk7" path="res://scenes/world/driving_park/res/spots_shade_country_2_visual_mesh.res" id="64_a6mw7"]
+[ext_resource type="ArrayMesh" uid="uid://kvlq0mr60j6p" path="res://scenes/world/driving_park/res/spots_bridge_country_3_visual_mesh.res" id="65_ywy7r"]
+[ext_resource type="ArrayMesh" uid="uid://crjlcgj7p2itu" path="res://scenes/world/driving_park/res/spots_puddle_avenue_east_0_visual_mesh.res" id="66_h203i"]
+[ext_resource type="ArrayMesh" uid="uid://bpb578rfpet2t" path="res://scenes/world/driving_park/res/spots_puddle_street_x_260_0_0_visual_mesh.res" id="67_fxqee"]
+[ext_resource type="ArrayMesh" uid="uid://c53oyx3151dyt" path="res://scenes/world/driving_park/res/spots_skidpan_circle_visual_mesh.res" id="68_h1req"]
+[ext_resource type="ArrayMesh" uid="uid://dyjgvm0ban8ro" path="res://scenes/world/driving_park/res/city_block_0_pavement_mesh_mesh.res" id="69_ee7ni"]
+[ext_resource type="Shape3D" uid="uid://dhhqwgwrtwfut" path="res://scenes/world/driving_park/res/city_block_0_pavement_collider_shape.res" id="70_3ptlq"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_white.tscn" id="71_wc32x"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_dark.tscn" id="72_aykho"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/apartment_tall.tscn" id="73_b2kt3"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_low.tscn" id="74_ousp4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_1_pavement_mesh_mesh.res" id="75_hsuep"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_1_pavement_collider_shape.res" id="76_sw0yo"]
+[ext_resource type="ArrayMesh" uid="uid://bbpq07j5glc5c" path="res://scenes/world/driving_park/res/city_block_1_pavement_mesh_mesh.res" id="75_hsuep"]
+[ext_resource type="Shape3D" uid="uid://duu51fqe6pdhw" path="res://scenes/world/driving_park/res/city_block_1_pavement_collider_shape.res" id="76_sw0yo"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_concrete.tscn" id="77_7mdhb"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_modern.tscn" id="78_orvaw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_2_pavement_mesh_mesh.res" id="79_ihb7d"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_2_pavement_collider_shape.res" id="80_p2n5e"]
+[ext_resource type="ArrayMesh" uid="uid://b2ysx07j8omuy" path="res://scenes/world/driving_park/res/city_block_2_pavement_mesh_mesh.res" id="79_ihb7d"]
+[ext_resource type="Shape3D" uid="uid://by8gohlecsdm0" path="res://scenes/world/driving_park/res/city_block_2_pavement_collider_shape.res" id="80_p2n5e"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_flat.tscn" id="81_v7jne"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_3_pavement_mesh_mesh.res" id="82_lq4yv"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_3_pavement_collider_shape.res" id="83_kdf1f"]
+[ext_resource type="ArrayMesh" uid="uid://bq2a2vxae8jca" path="res://scenes/world/driving_park/res/city_block_3_pavement_mesh_mesh.res" id="82_lq4yv"]
+[ext_resource type="Shape3D" uid="uid://dcc2or2vsjyuq" path="res://scenes/world/driving_park/res/city_block_3_pavement_collider_shape.res" id="83_kdf1f"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/office_glass.tscn" id="84_e4dke"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_4_pavement_mesh_mesh.res" id="85_yl138"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_4_pavement_collider_shape.res" id="86_tsh04"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_5_pavement_mesh_mesh.res" id="87_r4djs"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_5_pavement_collider_shape.res" id="88_ok3x3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_6_pavement_mesh_mesh.res" id="89_2g7q7"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_6_pavement_collider_shape.res" id="90_28ooa"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/city_block_7_pavement_mesh_mesh.res" id="91_61qd0"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/city_block_7_pavement_collider_shape.res" id="92_63vkl"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_ring_ne_l_0_curve.res" id="93_jpd7s"]
-[ext_resource type="Script" path="res://scripts/world/guardrail_run.gd" id="94_wm8a5"]
-[ext_resource type="ArrayMesh" path="res://assets/models/guardrail/guardrail.res" id="95_8xugk"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_ring_ne_r_0_curve.res" id="96_0yphc"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_ring_sn_l_0_curve.res" id="97_oyfbj"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_ring_sn_r_0_curve.res" id="98_m82x8"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_country_l_0_curve.res" id="99_n5vx2"]
-[ext_resource type="Curve3D" path="res://scenes/world/driving_park/res/guardrails_country_r_0_curve.res" id="100_qx2hf"]
-[ext_resource type="PackedScene" path="res://scenes/props/street/traffic_light.tscn" id="101_1g2lh"]
+[ext_resource type="ArrayMesh" uid="uid://d0nueaqjv54qd" path="res://scenes/world/driving_park/res/city_block_4_pavement_mesh_mesh.res" id="85_yl138"]
+[ext_resource type="Shape3D" uid="uid://ctujopfqe65f7" path="res://scenes/world/driving_park/res/city_block_4_pavement_collider_shape.res" id="86_tsh04"]
+[ext_resource type="ArrayMesh" uid="uid://dbd2o1ny4gh2q" path="res://scenes/world/driving_park/res/city_block_5_pavement_mesh_mesh.res" id="87_r4djs"]
+[ext_resource type="Shape3D" uid="uid://gopa6538nj3q" path="res://scenes/world/driving_park/res/city_block_5_pavement_collider_shape.res" id="88_ok3x3"]
+[ext_resource type="ArrayMesh" uid="uid://bgnr5t65d5th1" path="res://scenes/world/driving_park/res/city_block_6_pavement_mesh_mesh.res" id="89_2g7q7"]
+[ext_resource type="Shape3D" uid="uid://dglqlyn0gydex" path="res://scenes/world/driving_park/res/city_block_6_pavement_collider_shape.res" id="90_28ooa"]
+[ext_resource type="ArrayMesh" uid="uid://deb43xoprf7m4" path="res://scenes/world/driving_park/res/city_block_7_pavement_mesh_mesh.res" id="91_61qd0"]
+[ext_resource type="Shape3D" uid="uid://b8n1rydyylc4c" path="res://scenes/world/driving_park/res/city_block_7_pavement_collider_shape.res" id="92_63vkl"]
+[ext_resource type="Curve3D" uid="uid://dgxb74u6ywyfk" path="res://scenes/world/driving_park/res/guardrails_ring_ne_l_0_curve.res" id="93_jpd7s"]
+[ext_resource type="Script" uid="uid://cn00tkii1x2a3" path="res://scripts/world/guardrail_run.gd" id="94_wm8a5"]
+[ext_resource type="ArrayMesh" uid="uid://d23s8hhgqpr23" path="res://assets/models/guardrail/guardrail.res" id="95_8xugk"]
+[ext_resource type="Curve3D" uid="uid://b7p3q7fckj82t" path="res://scenes/world/driving_park/res/guardrails_ring_ne_r_0_curve.res" id="96_0yphc"]
+[ext_resource type="Curve3D" uid="uid://comddmtivmmky" path="res://scenes/world/driving_park/res/guardrails_ring_sn_l_0_curve.res" id="97_oyfbj"]
+[ext_resource type="Curve3D" uid="uid://c0iqh5fu22mqy" path="res://scenes/world/driving_park/res/guardrails_ring_sn_r_0_curve.res" id="98_m82x8"]
+[ext_resource type="Curve3D" uid="uid://bki81l4qyjj7f" path="res://scenes/world/driving_park/res/guardrails_country_l_0_curve.res" id="99_n5vx2"]
+[ext_resource type="Curve3D" uid="uid://qo0rai27pvik" path="res://scenes/world/driving_park/res/guardrails_country_r_0_curve.res" id="100_qx2hf"]
+[ext_resource type="PackedScene" uid="uid://cynjh1yaulrky" path="res://scenes/props/street/traffic_light.tscn" id="101_1g2lh"]
 [ext_resource type="PackedScene" path="res://scenes/props/street/sign_warning.tscn" id="102_ieuct"]
 [ext_resource type="PackedScene" path="res://scenes/props/street/sign_speed.tscn" id="103_f4tce"]
 [ext_resource type="PackedScene" path="res://scenes/props/street/sign_gantry.tscn" id="104_cf86h"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_0_legs_leg_left_shape.res" id="105_olpvi"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_0_legs_leg_right_shape.res" id="106_e4k0l"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_1_legs_leg_left_shape.res" id="107_fknox"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_1_legs_leg_right_shape.res" id="108_l6i1n"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_2_legs_leg_left_shape.res" id="109_hwnod"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_2_legs_leg_right_shape.res" id="110_5to1a"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/countryside_power_line_mesh.res" id="111_du8vo"]
+[ext_resource type="Shape3D" uid="uid://dt0x1yrx73qk5" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_0_legs_leg_left_shape.res" id="105_olpvi"]
+[ext_resource type="Shape3D" uid="uid://c66q06jf38gn1" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_0_legs_leg_right_shape.res" id="106_e4k0l"]
+[ext_resource type="Shape3D" uid="uid://ba2f5hmyqxwtk" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_1_legs_leg_left_shape.res" id="107_fknox"]
+[ext_resource type="Shape3D" uid="uid://c7n46jg81spt1" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_1_legs_leg_right_shape.res" id="108_l6i1n"]
+[ext_resource type="Shape3D" uid="uid://xy4w7axoduje" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_2_legs_leg_left_shape.res" id="109_hwnod"]
+[ext_resource type="Shape3D" uid="uid://dgi75mhafh3kc" path="res://scenes/world/driving_park/res/road_furniture_signs_gantry_2_legs_leg_right_shape.res" id="110_5to1a"]
+[ext_resource type="ArrayMesh" uid="uid://b8eoxj4p5qn5d" path="res://scenes/world/driving_park/res/countryside_power_line_mesh.res" id="111_du8vo"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/house_small.tscn" id="112_488gi"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/house_onestory.tscn" id="113_ttoav"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/house_modern.tscn" id="114_wmnb3"]
 [ext_resource type="PackedScene" path="res://scenes/props/buildings/house_wood.tscn" id="115_mqs3q"]
-[ext_resource type="PackedScene" path="res://scenes/props/street/billboard.tscn" id="116_hedfh"]
-[ext_resource type="Script" path="res://scripts/world/prop_colliders.gd" id="117_ehb5m"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__3__3_mesh_mesh.res" id="118_fbk5x"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__3__3_body_shape_shape.res" id="119_hjpla"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__3__2_mesh_mesh.res" id="120_anegf"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__3__2_body_shape_shape.res" id="121_vxc5p"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__3__1_mesh_mesh.res" id="122_i40jq"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__3__1_body_shape_shape.res" id="123_24fj0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__3_0_mesh_mesh.res" id="124_clvdt"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__3_0_body_shape_shape.res" id="125_of5bn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__3_1_mesh_mesh.res" id="126_utlfe"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__3_1_body_shape_shape.res" id="127_swo2g"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__2__3_mesh_mesh.res" id="128_h3qeg"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__2__3_body_shape_shape.res" id="129_u37rs"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__2__2_mesh_mesh.res" id="130_4d0rx"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__2__2_body_shape_shape.res" id="131_8fb1l"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__2__1_mesh_mesh.res" id="132_8wulc"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__2__1_body_shape_shape.res" id="133_adhxb"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__2_0_mesh_mesh.res" id="134_fe3k7"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__2_0_body_shape_shape.res" id="135_80ruu"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__2_1_mesh_mesh.res" id="136_1fsbd"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__2_1_body_shape_shape.res" id="137_elpam"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__1__3_mesh_mesh.res" id="138_sknuw"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__1__3_body_shape_shape.res" id="139_jokvt"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__1__2_mesh_mesh.res" id="140_pitbe"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__1__2_body_shape_shape.res" id="141_2pdrn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__1_0_mesh_mesh.res" id="142_jmis7"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__1_0_body_shape_shape.res" id="143_40t5k"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk__1_1_mesh_mesh.res" id="144_bgcuf"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk__1_1_body_shape_shape.res" id="145_qyctp"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_0__3_mesh_mesh.res" id="146_sdqbk"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_0__3_body_shape_shape.res" id="147_m6vbr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_0_0_mesh_mesh.res" id="148_yauhh"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_0_0_body_shape_shape.res" id="149_cysdi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_0_1_mesh_mesh.res" id="150_0mjbj"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_0_1_body_shape_shape.res" id="151_3ajm5"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_1__3_mesh_mesh.res" id="152_wo6ax"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_1__3_body_shape_shape.res" id="153_7wk1i"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_1_0_mesh_mesh.res" id="154_d0aj8"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_1_0_body_shape_shape.res" id="155_gi4sl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_1_1_mesh_mesh.res" id="156_v2pm1"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_1_1_body_shape_shape.res" id="157_hmltr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_2__3_mesh_mesh.res" id="158_w84hq"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_2__3_body_shape_shape.res" id="159_8mimx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_2__2_mesh_mesh.res" id="160_ganu5"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_2__2_body_shape_shape.res" id="161_vs010"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_2__1_mesh_mesh.res" id="162_typx5"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_2__1_body_shape_shape.res" id="163_6k87i"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_2_0_mesh_mesh.res" id="164_oeqtl"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_2_0_body_shape_shape.res" id="165_anjg4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/driving_park/res/roads_chunk_2_1_mesh_mesh.res" id="166_pe87u"]
-[ext_resource type="Shape3D" path="res://scenes/world/driving_park/res/roads_chunk_2_1_body_shape_shape.res" id="167_6m2vo"]
+[ext_resource type="PackedScene" uid="uid://ddu0whmu4v7dl" path="res://scenes/props/street/billboard.tscn" id="116_hedfh"]
+[ext_resource type="Script" uid="uid://cdljlkna5xsm6" path="res://scripts/world/prop_colliders.gd" id="117_ehb5m"]
+[ext_resource type="ArrayMesh" uid="uid://dxogjwrxigcad" path="res://scenes/world/driving_park/res/roads_chunk__3__3_mesh_mesh.res" id="118_fbk5x"]
+[ext_resource type="Shape3D" uid="uid://ds141rc6bdcko" path="res://scenes/world/driving_park/res/roads_chunk__3__3_body_shape_shape.res" id="119_hjpla"]
+[ext_resource type="ArrayMesh" uid="uid://cbywmv5lfdebj" path="res://scenes/world/driving_park/res/roads_chunk__3__2_mesh_mesh.res" id="120_anegf"]
+[ext_resource type="Shape3D" uid="uid://kxnxi6kgo3fx" path="res://scenes/world/driving_park/res/roads_chunk__3__2_body_shape_shape.res" id="121_vxc5p"]
+[ext_resource type="ArrayMesh" uid="uid://bcgww3mb3ra3c" path="res://scenes/world/driving_park/res/roads_chunk__3__1_mesh_mesh.res" id="122_i40jq"]
+[ext_resource type="Shape3D" uid="uid://0ku8pv566o4r" path="res://scenes/world/driving_park/res/roads_chunk__3__1_body_shape_shape.res" id="123_24fj0"]
+[ext_resource type="ArrayMesh" uid="uid://cul1fghyi3noy" path="res://scenes/world/driving_park/res/roads_chunk__3_0_mesh_mesh.res" id="124_clvdt"]
+[ext_resource type="Shape3D" uid="uid://3wxx2gqd37wu" path="res://scenes/world/driving_park/res/roads_chunk__3_0_body_shape_shape.res" id="125_of5bn"]
+[ext_resource type="ArrayMesh" uid="uid://b08n4rw2xr4yt" path="res://scenes/world/driving_park/res/roads_chunk__3_1_mesh_mesh.res" id="126_utlfe"]
+[ext_resource type="Shape3D" uid="uid://5doq2rygxs6f" path="res://scenes/world/driving_park/res/roads_chunk__3_1_body_shape_shape.res" id="127_swo2g"]
+[ext_resource type="ArrayMesh" uid="uid://cjdqgivwykg6i" path="res://scenes/world/driving_park/res/roads_chunk__2__3_mesh_mesh.res" id="128_h3qeg"]
+[ext_resource type="Shape3D" uid="uid://cqgkm7r1mj6pb" path="res://scenes/world/driving_park/res/roads_chunk__2__3_body_shape_shape.res" id="129_u37rs"]
+[ext_resource type="ArrayMesh" uid="uid://qghqan3g73rm" path="res://scenes/world/driving_park/res/roads_chunk__2__2_mesh_mesh.res" id="130_4d0rx"]
+[ext_resource type="Shape3D" uid="uid://don78x4moo4b1" path="res://scenes/world/driving_park/res/roads_chunk__2__2_body_shape_shape.res" id="131_8fb1l"]
+[ext_resource type="ArrayMesh" uid="uid://bjov041w688mk" path="res://scenes/world/driving_park/res/roads_chunk__2__1_mesh_mesh.res" id="132_8wulc"]
+[ext_resource type="Shape3D" uid="uid://qewwtimwym2o" path="res://scenes/world/driving_park/res/roads_chunk__2__1_body_shape_shape.res" id="133_adhxb"]
+[ext_resource type="ArrayMesh" uid="uid://xjh5ryk3sbq1" path="res://scenes/world/driving_park/res/roads_chunk__2_0_mesh_mesh.res" id="134_fe3k7"]
+[ext_resource type="Shape3D" uid="uid://3qtr74rgqouo" path="res://scenes/world/driving_park/res/roads_chunk__2_0_body_shape_shape.res" id="135_80ruu"]
+[ext_resource type="ArrayMesh" uid="uid://cli4erxtlaf5m" path="res://scenes/world/driving_park/res/roads_chunk__2_1_mesh_mesh.res" id="136_1fsbd"]
+[ext_resource type="Shape3D" uid="uid://cpextc4jhvik" path="res://scenes/world/driving_park/res/roads_chunk__2_1_body_shape_shape.res" id="137_elpam"]
+[ext_resource type="ArrayMesh" uid="uid://bmjpd7tgj1w6c" path="res://scenes/world/driving_park/res/roads_chunk__1__3_mesh_mesh.res" id="138_sknuw"]
+[ext_resource type="Shape3D" uid="uid://dynsu3julh5d6" path="res://scenes/world/driving_park/res/roads_chunk__1__3_body_shape_shape.res" id="139_jokvt"]
+[ext_resource type="ArrayMesh" uid="uid://bxu0wxu2scy0r" path="res://scenes/world/driving_park/res/roads_chunk__1__2_mesh_mesh.res" id="140_pitbe"]
+[ext_resource type="Shape3D" uid="uid://caacdqs8p0h4q" path="res://scenes/world/driving_park/res/roads_chunk__1__2_body_shape_shape.res" id="141_2pdrn"]
+[ext_resource type="ArrayMesh" uid="uid://dpvj5va7k2nak" path="res://scenes/world/driving_park/res/roads_chunk__1_0_mesh_mesh.res" id="142_jmis7"]
+[ext_resource type="Shape3D" uid="uid://dll60ja8ci7ej" path="res://scenes/world/driving_park/res/roads_chunk__1_0_body_shape_shape.res" id="143_40t5k"]
+[ext_resource type="ArrayMesh" uid="uid://cd211b8daatmn" path="res://scenes/world/driving_park/res/roads_chunk__1_1_mesh_mesh.res" id="144_bgcuf"]
+[ext_resource type="Shape3D" uid="uid://dc8yiuqo7qfev" path="res://scenes/world/driving_park/res/roads_chunk__1_1_body_shape_shape.res" id="145_qyctp"]
+[ext_resource type="ArrayMesh" uid="uid://b8qftcwmyxf27" path="res://scenes/world/driving_park/res/roads_chunk_0__3_mesh_mesh.res" id="146_sdqbk"]
+[ext_resource type="Shape3D" uid="uid://co2ox7fninbte" path="res://scenes/world/driving_park/res/roads_chunk_0__3_body_shape_shape.res" id="147_m6vbr"]
+[ext_resource type="ArrayMesh" uid="uid://b7i1msdsyslgq" path="res://scenes/world/driving_park/res/roads_chunk_0_0_mesh_mesh.res" id="148_yauhh"]
+[ext_resource type="Shape3D" uid="uid://dn1bjrvgw0gtk" path="res://scenes/world/driving_park/res/roads_chunk_0_0_body_shape_shape.res" id="149_cysdi"]
+[ext_resource type="ArrayMesh" uid="uid://dmspjcfhd2kj" path="res://scenes/world/driving_park/res/roads_chunk_0_1_mesh_mesh.res" id="150_0mjbj"]
+[ext_resource type="Shape3D" uid="uid://dbf4fkb4shbdu" path="res://scenes/world/driving_park/res/roads_chunk_0_1_body_shape_shape.res" id="151_3ajm5"]
+[ext_resource type="ArrayMesh" uid="uid://cj7uevu5gg2h8" path="res://scenes/world/driving_park/res/roads_chunk_1__3_mesh_mesh.res" id="152_wo6ax"]
+[ext_resource type="Shape3D" uid="uid://b20214h30dkml" path="res://scenes/world/driving_park/res/roads_chunk_1__3_body_shape_shape.res" id="153_7wk1i"]
+[ext_resource type="ArrayMesh" uid="uid://d4c5nlm368nxt" path="res://scenes/world/driving_park/res/roads_chunk_1_0_mesh_mesh.res" id="154_d0aj8"]
+[ext_resource type="Shape3D" uid="uid://c1n8so8wkmtuj" path="res://scenes/world/driving_park/res/roads_chunk_1_0_body_shape_shape.res" id="155_gi4sl"]
+[ext_resource type="ArrayMesh" uid="uid://bs3ocqm0prnlm" path="res://scenes/world/driving_park/res/roads_chunk_1_1_mesh_mesh.res" id="156_v2pm1"]
+[ext_resource type="Shape3D" uid="uid://dv8qoljgjsop4" path="res://scenes/world/driving_park/res/roads_chunk_1_1_body_shape_shape.res" id="157_hmltr"]
+[ext_resource type="ArrayMesh" uid="uid://dgjsmw3nmmy5f" path="res://scenes/world/driving_park/res/roads_chunk_2__3_mesh_mesh.res" id="158_w84hq"]
+[ext_resource type="Shape3D" uid="uid://uxb32sfy3o8e" path="res://scenes/world/driving_park/res/roads_chunk_2__3_body_shape_shape.res" id="159_8mimx"]
+[ext_resource type="ArrayMesh" uid="uid://c52oe2mhi1276" path="res://scenes/world/driving_park/res/roads_chunk_2__2_mesh_mesh.res" id="160_ganu5"]
+[ext_resource type="Shape3D" uid="uid://dqrkgep151b6c" path="res://scenes/world/driving_park/res/roads_chunk_2__2_body_shape_shape.res" id="161_vs010"]
+[ext_resource type="ArrayMesh" uid="uid://ctq0isav5l0am" path="res://scenes/world/driving_park/res/roads_chunk_2__1_mesh_mesh.res" id="162_typx5"]
+[ext_resource type="Shape3D" uid="uid://2lv1i2bwiqgn" path="res://scenes/world/driving_park/res/roads_chunk_2__1_body_shape_shape.res" id="163_6k87i"]
+[ext_resource type="ArrayMesh" uid="uid://dumig0sm1mp8m" path="res://scenes/world/driving_park/res/roads_chunk_2_0_mesh_mesh.res" id="164_oeqtl"]
+[ext_resource type="Shape3D" uid="uid://cws8626f5wh0g" path="res://scenes/world/driving_park/res/roads_chunk_2_0_body_shape_shape.res" id="165_anjg4"]
+[ext_resource type="ArrayMesh" uid="uid://c0y1lktyxus8f" path="res://scenes/world/driving_park/res/roads_chunk_2_1_mesh_mesh.res" id="166_pe87u"]
+[ext_resource type="Shape3D" uid="uid://cvgk3ghf3ktva" path="res://scenes/world/driving_park/res/roads_chunk_2_1_body_shape_shape.res" id="167_6m2vo"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_alxkw"]
 panorama = ExtResource("1_35q0t")
@@ -206,27 +206,6 @@ fog_depth_end = 2200.0
 adjustment_enabled = true
 adjustment_contrast = 1.08
 
-[sub_resource type="Gradient" id="Gradient_d8vrs"]
-offsets = PackedFloat32Array(0.2, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_2v7bo"]
-noise_type = 2
-frequency = 0.03
-cellular_jitter = 3.0
-cellular_return_type = 0
-domain_warp_enabled = true
-domain_warp_type = 1
-domain_warp_amplitude = 50.0
-domain_warp_fractal_type = 2
-domain_warp_fractal_lacunarity = 1.5
-domain_warp_fractal_gain = 1.0
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_pqw2f"]
-noise = SubResource("FastNoiseLite_2v7bo")
-color_ramp = SubResource("Gradient_d8vrs")
-seamless = true
-
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_5i4xa"]
 _shader_parameters = {
 &"bias_distance": null,
@@ -236,17 +215,8 @@ _shader_parameters = {
 &"flat_terrain_normals": null,
 &"general_uniforms": null,
 &"ground_level": null,
-&"macro_variation": null,
-&"macro_variation1": null,
-&"macro_variation2": null,
-&"macro_variation_slope": null,
 &"mipmap_bias": null,
 &"mipmaps": null,
-&"noise1_angle": null,
-&"noise1_offset": null,
-&"noise1_scale": null,
-&"noise2_scale": null,
-&"noise_texture": SubResource("NoiseTexture2D_pqw2f"),
 &"private": null,
 &"region_blend": null,
 &"snow_albedo": ExtResource("4_w0q1d"),
@@ -261,11 +231,11 @@ shader_override = ExtResource("6_3bvkn")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qrg45"]
 render_priority = 0
 shader = ExtResource("9_4ych8")
-shader_parameter/water_color = null
-shader_parameter/wave_height = null
-shader_parameter/wave_length = null
-shader_parameter/wave_speed = null
-shader_parameter/calm_edge = null
+shader_parameter/water_color = Color(0.07, 0.17, 0.17, 1)
+shader_parameter/wave_height = 0.12
+shader_parameter/wave_length = 22.0
+shader_parameter/wave_speed = 1.0
+shader_parameter/calm_edge = Vector2(0, 0)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_y63oa"]
 size = Vector2(2240, 60)
@@ -284,7 +254,7 @@ uv1_world_triplanar = true
 [sub_resource type="BoxMesh" id="BoxMesh_i7877"]
 size = Vector3(240, 1, 150)
 
-[sub_resource type="Image" id="Image_0owl3"]
+[sub_resource type="Image" id="Image_gkeja"]
 data = {
 "data": PackedByteArray("/////////////////////////////////////////////////////////////////////////////////////w=="),
 "format": "RGBA8",
@@ -294,7 +264,7 @@ data = {
 }
 
 [sub_resource type="ImageTexture" id="ImageTexture_wjlh1"]
-image = SubResource("Image_0owl3")
+image = SubResource("Image_gkeja")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lewr6"]
 albedo_color = Color(0.92, 0.92, 0.9, 1)
@@ -558,19 +528,19 @@ transform = Transform3D(1, 0, 0, 0, 0.04, 0, 0, 0, 1, -410, 0.062, 230)
 cast_shadow = 0
 mesh = SubResource("TorusMesh_ytmc1")
 
-[node name="Floodlight0" type="StaticBody3D" parent="TrainingPad" unique_id=176306470 instance=ExtResource("15_k55kr")]
+[node name="Floodlight0" parent="TrainingPad" unique_id=176306470 instance=ExtResource("15_k55kr")]
 transform = Transform3D(0.84799826, 0, -0.52999896, 0, 1, 0, 0.52999896, 0, 0.84799826, -596.60803, 0.062, 172.12)
 metadata/kind = "wall"
 
-[node name="Floodlight1" type="StaticBody3D" parent="TrainingPad" unique_id=1235913644 instance=ExtResource("15_k55kr")]
+[node name="Floodlight1" parent="TrainingPad" unique_id=1235913644 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-0.84799826, 0, -0.529999, 0, 1, 0, 0.529999, 0, -0.84799826, -363.392, 0.062, 172.12)
 metadata/kind = "wall"
 
-[node name="Floodlight2" type="StaticBody3D" parent="TrainingPad" unique_id=154235560 instance=ExtResource("15_k55kr")]
+[node name="Floodlight2" parent="TrainingPad" unique_id=154235560 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-0.8479983, 0, 0.52999896, 0, 1, 0, -0.52999896, 0, -0.8479983, -363.392, 0.062, 317.88)
 metadata/kind = "wall"
 
-[node name="Floodlight3" type="StaticBody3D" parent="TrainingPad" unique_id=789894780 instance=ExtResource("15_k55kr")]
+[node name="Floodlight3" parent="TrainingPad" unique_id=789894780 instance=ExtResource("15_k55kr")]
 transform = Transform3D(0.84799826, 0, 0.52999896, 0, 1, 0, -0.52999896, 0, 0.84799826, -596.60803, 0.062, 317.88)
 metadata/kind = "wall"
 
@@ -696,13 +666,13 @@ curve = ExtResource("53_n7cm2")
 
 [node name="puddle_ring_ne_0" type="Node3D" parent="Spots" unique_id=2021789481 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_ring_ne")
 from_m = 247.96953
 to_m = 282.40973
 half_width = 1.9
 lateral_offset = 5.25
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_ring_ne_0" unique_id=2096770735]
 top_level = true
@@ -713,12 +683,12 @@ mesh = ExtResource("55_il5ch")
 
 [node name="bridge_ring_ne_1" type="Node3D" parent="Spots" unique_id=550690388 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"bridge"
+feather = 2.0
 path = NodePath("../../RoadPaths/road_ring_ne")
 from_m = 964.72205
 to_m = 1090.6907
 half_width = 9.5
-spot_tag = &"bridge"
-feather = 2.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/bridge_ring_ne_1" unique_id=492073956]
 top_level = true
@@ -729,13 +699,13 @@ mesh = ExtResource("56_uevuk")
 
 [node name="puddle_ring_es_0" type="Node3D" parent="Spots" unique_id=1259068983 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_ring_es")
 from_m = 370.1612
 to_m = 388.0722
 half_width = 1.9
 lateral_offset = 5.25
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_ring_es_0" unique_id=1781946895]
 top_level = true
@@ -746,13 +716,13 @@ mesh = ExtResource("57_y4in1")
 
 [node name="puddle_ring_sn_0" type="Node3D" parent="Spots" unique_id=1214775687 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_ring_sn")
 from_m = 351.1428
 to_m = 395.03568
 half_width = 1.9
 lateral_offset = 5.25
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_ring_sn_0" unique_id=1744514346]
 top_level = true
@@ -763,13 +733,13 @@ mesh = ExtResource("58_4ahnq")
 
 [node name="puddle_ring_sn_1" type="Node3D" parent="Spots" unique_id=1333519391 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_ring_sn")
 from_m = 526.71423
 to_m = 559.63385
 half_width = 1.9
 lateral_offset = 1.75
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_ring_sn_1" unique_id=1421508583]
 top_level = true
@@ -780,12 +750,12 @@ mesh = ExtResource("59_mm501")
 
 [node name="shade_ring_sn_2" type="Node3D" parent="Spots" unique_id=653306140 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"shade"
+feather = 2.0
 path = NodePath("../../RoadPaths/road_ring_sn")
 from_m = 1821.5533
 to_m = 1975.1782
 half_width = 7.5
-spot_tag = &"shade"
-feather = 2.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/shade_ring_sn_2" unique_id=321349450]
 top_level = true
@@ -796,12 +766,12 @@ mesh = ExtResource("60_ac2c2")
 
 [node name="bridge_ring_sn_3" type="Node3D" parent="Spots" unique_id=1958796795 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"bridge"
+feather = 2.0
 path = NodePath("../../RoadPaths/road_ring_sn")
 from_m = 1404.762
 to_m = 1530.7434
 half_width = 9.5
-spot_tag = &"bridge"
-feather = 2.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/bridge_ring_sn_3" unique_id=713225215]
 top_level = true
@@ -812,13 +782,13 @@ mesh = ExtResource("61_ngyxr")
 
 [node name="puddle_country_0" type="Node3D" parent="Spots" unique_id=244566065 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_country")
 from_m = 314.66696
 to_m = 333.45303
 half_width = 1.9
 lateral_offset = 1.75
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_country_0" unique_id=422914463]
 top_level = true
@@ -829,13 +799,13 @@ mesh = ExtResource("62_xy1mg")
 
 [node name="puddle_country_1" type="Node3D" parent="Spots" unique_id=1115899969 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_country")
 from_m = 338.14957
 to_m = 352.23914
 half_width = 1.9
 lateral_offset = -1.75
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_country_1" unique_id=1704471168]
 top_level = true
@@ -846,12 +816,12 @@ mesh = ExtResource("63_ag0m7")
 
 [node name="shade_country_2" type="Node3D" parent="Spots" unique_id=1478309014 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"shade"
+feather = 2.0
 path = NodePath("../../RoadPaths/road_country")
 from_m = 751.4435
 to_m = 873.55304
 half_width = 4.5
-spot_tag = &"shade"
-feather = 2.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/shade_country_2" unique_id=1392920944]
 top_level = true
@@ -862,12 +832,12 @@ mesh = ExtResource("64_a6mw7")
 
 [node name="bridge_country_3" type="Node3D" parent="Spots" unique_id=485568341 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"bridge"
+feather = 2.0
 path = NodePath("../../RoadPaths/road_country")
 from_m = 381.12436
 to_m = 487.1537
 half_width = 4.7
-spot_tag = &"bridge"
-feather = 2.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/bridge_country_3" unique_id=2093870160]
 top_level = true
@@ -878,13 +848,13 @@ mesh = ExtResource("65_ywy7r")
 
 [node name="puddle_avenue_east_0" type="Node3D" parent="Spots" unique_id=690097343 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_avenue_east")
 from_m = 104.0
 to_m = 111.8
 half_width = 1.9
 lateral_offset = 1.75
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_avenue_east_0" unique_id=2147136070]
 top_level = true
@@ -895,13 +865,13 @@ mesh = ExtResource("66_h203i")
 
 [node name="puddle_street_x260_0_0" type="Node3D" parent="Spots" unique_id=885707694 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"puddle"
+feather = 0.8
 path = NodePath("../../RoadPaths/road_street_x260_0")
 from_m = 66.0
 to_m = 72.0
 half_width = 1.9
 lateral_offset = 1.75
-spot_tag = &"puddle"
-feather = 0.8
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/puddle_street_x260_0_0" unique_id=512264452]
 top_level = true
@@ -912,11 +882,11 @@ mesh = ExtResource("67_fxqee")
 
 [node name="skidpan_circle" type="Node3D" parent="Spots" unique_id=980470912 node_paths=PackedStringArray("path")]
 script = ExtResource("54_6xv5e")
+spot_tag = &"skidpan"
+feather = 1.0
 path = NodePath("../../Routes/route_pad_circle")
 to_m = 190.49555921538757
 half_width = 9.0
-spot_tag = &"skidpan"
-feather = 1.0
 
 [node name="Visual" type="MeshInstance3D" parent="Spots/skidpan_circle" unique_id=1336092204]
 top_level = true
@@ -966,91 +936,91 @@ mesh = ExtResource("69_ee7ni")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_0/Pavement" unique_id=1356524276]
 shape = ExtResource("70_3ptlq")
 
-[node name="OfficeWhite_0" type="StaticBody3D" parent="City/Block_0" unique_id=1882513674 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_0" parent="City/Block_0" unique_id=1882513674 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -68.80501, 0.18, 40.576874)
 metadata/kind = "wall"
 
-[node name="OfficeDark_1" type="StaticBody3D" parent="City/Block_0" unique_id=1085061305 instance=ExtResource("72_aykho")]
+[node name="OfficeDark_1" parent="City/Block_0" unique_id=1085061305 instance=ExtResource("72_aykho")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25.056553, 0.18, 44.59526)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_0" unique_id=1594950515 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_0" unique_id=1594950515 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.9178991, 0.18, 39.874073)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_3" type="StaticBody3D" parent="City/Block_0" unique_id=1200584728 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_3" parent="City/Block_0" unique_id=1200584728 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.9178991, 0.18, 64.59883)
 metadata/kind = "wall"
 
-[node name="OfficeLow_4" type="StaticBody3D" parent="City/Block_0" unique_id=628083767 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_4" parent="City/Block_0" unique_id=628083767 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12.755497, 0.18, 94.42607)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_5" type="StaticBody3D" parent="City/Block_0" unique_id=1146144870 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_5" parent="City/Block_0" unique_id=1146144870 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12592602, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_6" type="StaticBody3D" parent="City/Block_0" unique_id=1537394762 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_6" parent="City/Block_0" unique_id=1537394762 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.722313, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_7" type="StaticBody3D" parent="City/Block_0" unique_id=1924222400 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_7" parent="City/Block_0" unique_id=1924222400 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.329502, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="OfficeLow_8" type="StaticBody3D" parent="City/Block_0" unique_id=1186561750 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_8" parent="City/Block_0" unique_id=1186561750 instance=ExtResource("74_ousp4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.743835, 0.18, 107.24451)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_9" type="StaticBody3D" parent="City/Block_0" unique_id=1736252380 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_9" parent="City/Block_0" unique_id=1736252380 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -82.9179, 0.18, 72.12593)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_0" unique_id=1949648737 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_0" unique_id=1949648737 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -80, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_0" unique_id=1987889918 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_0" unique_id=1987889918 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -46, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_0" unique_id=443555290 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_0" unique_id=443555290 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_0" unique_id=1367018024 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_0" unique_id=1367018024 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 40)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_0" unique_id=1148414718 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_0" unique_id=1148414718 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 74)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_0" unique_id=345620299 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_0" unique_id=345620299 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 108)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_0" unique_id=1686469692 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_0" unique_id=1686469692 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_0" unique_id=753545008 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_0" unique_id=753545008 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -34, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_0" unique_id=1814121915 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_0" unique_id=1814121915 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -68, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_0" unique_id=1784850344 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_0" unique_id=1784850344 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 120)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_0" unique_id=225790596 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_0" unique_id=225790596 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 86)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_0" unique_id=928720613 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_0" unique_id=928720613 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 52)
 metadata/kind = "wall"
 
@@ -1066,83 +1036,83 @@ mesh = ExtResource("75_hsuep")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_1/Pavement" unique_id=1135785034]
 shape = ExtResource("76_sw0yo")
 
-[node name="OfficeConcrete_0" type="StaticBody3D" parent="City/Block_1" unique_id=1166811720 instance=ExtResource("77_7mdhb")]
+[node name="OfficeConcrete_0" parent="City/Block_1" unique_id=1166811720 instance=ExtResource("77_7mdhb")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -58.75, 0.18, 169.14975)
 metadata/kind = "wall"
 
-[node name="OfficeLow_1" type="StaticBody3D" parent="City/Block_1" unique_id=612677706 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_1" parent="City/Block_1" unique_id=612677706 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -7.151512, 0.18, 172.7555)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_1" unique_id=780424456 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_1" unique_id=780424456 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.9178991, 0.18, 207.87407)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_3" type="StaticBody3D" parent="City/Block_1" unique_id=2074542734 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_3" parent="City/Block_1" unique_id=2074542734 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.9178991, 0.18, 229.13156)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_4" type="StaticBody3D" parent="City/Block_1" unique_id=1665060877 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_4" parent="City/Block_1" unique_id=1665060877 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.874073, 0.18, 242.9179)
 metadata/kind = "wall"
 
-[node name="OfficeModern_5" type="StaticBody3D" parent="City/Block_1" unique_id=844295648 instance=ExtResource("78_orvaw")]
+[node name="OfficeModern_5" parent="City/Block_1" unique_id=844295648 instance=ExtResource("78_orvaw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.55153, 0.18, 235.58235)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_6" type="StaticBody3D" parent="City/Block_1" unique_id=1592666131 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_6" parent="City/Block_1" unique_id=1592666131 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78.59414, 0.18, 242.9179)
 metadata/kind = "wall"
 
-[node name="OfficeWhite_7" type="StaticBody3D" parent="City/Block_1" unique_id=299526823 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_7" parent="City/Block_1" unique_id=299526823 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -79.42313, 0.18, 212.80501)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_1" unique_id=1704410884 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_1" unique_id=1704410884 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -80, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_1" unique_id=1530113141 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_1" unique_id=1530113141 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -46, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_1" unique_id=1175648636 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_1" unique_id=1175648636 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -12, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_1" unique_id=1813132760 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_1" unique_id=1813132760 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 160)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_1" unique_id=254740890 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_1" unique_id=254740890 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 194)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_1" unique_id=999592911 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_1" unique_id=999592911 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 0.21, 228)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_1" unique_id=993312565 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_1" unique_id=993312565 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_1" unique_id=1071457682 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_1" unique_id=1071457682 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -34, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_1" unique_id=1812311948 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_1" unique_id=1812311948 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -68, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_1" unique_id=1212035295 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_1" unique_id=1212035295 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 240)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_1" unique_id=273047940 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_1" unique_id=273047940 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 206)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_1" unique_id=1561615694 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_1" unique_id=1561615694 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95.1, 0.21, 172)
 metadata/kind = "wall"
 
@@ -1158,91 +1128,91 @@ mesh = ExtResource("79_ihb7d")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_2/Pavement" unique_id=1703620301]
 shape = ExtResource("80_p2n5e")
 
-[node name="OfficeFlat_0" type="StaticBody3D" parent="City/Block_2" unique_id=296260607 instance=ExtResource("81_v7jne")]
+[node name="OfficeFlat_0" parent="City/Block_2" unique_id=296260607 instance=ExtResource("81_v7jne")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 49.350006, 0.18, 43.595257)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_1" type="StaticBody3D" parent="City/Block_2" unique_id=2094327760 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_1" parent="City/Block_2" unique_id=2094327760 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 81.18678, 0.18, 37.0821)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_2" unique_id=772103214 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_2" unique_id=772103214 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 102.19714, 0.18, 37.0821)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_3" type="StaticBody3D" parent="City/Block_2" unique_id=995249592 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_3" parent="City/Block_2" unique_id=995249592 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 122.9179, 0.18, 39.874073)
 metadata/kind = "wall"
 
-[node name="OfficeFlat_4" type="StaticBody3D" parent="City/Block_2" unique_id=1371410028 instance=ExtResource("81_v7jne")]
+[node name="OfficeFlat_4" parent="City/Block_2" unique_id=1371410028 instance=ExtResource("81_v7jne")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.40474, 0.18, 71.57263)
 metadata/kind = "wall"
 
-[node name="OfficeLow_5" type="StaticBody3D" parent="City/Block_2" unique_id=2103252044 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_5" parent="City/Block_2" unique_id=2103252044 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 107.24451, 0.18, 110.09698)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_6" type="StaticBody3D" parent="City/Block_2" unique_id=335908735 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_6" parent="City/Block_2" unique_id=335908735 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.12593, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_7" type="StaticBody3D" parent="City/Block_2" unique_id=1704496025 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_7" parent="City/Block_2" unique_id=1704496025 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.33204, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_8" type="StaticBody3D" parent="City/Block_2" unique_id=586186507 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_8" parent="City/Block_2" unique_id=586186507 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 37.0821, 0.18, 104.12593)
 metadata/kind = "wall"
 
-[node name="OfficeLow_9" type="StaticBody3D" parent="City/Block_2" unique_id=915218871 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_9" parent="City/Block_2" unique_id=915218871 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 52.755497, 0.18, 77.04493)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_2" unique_id=1706740422 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_2" unique_id=1706740422 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 40, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_2" unique_id=1775394060 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_2" unique_id=1775394060 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 74, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_2" unique_id=425996510 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_2" unique_id=425996510 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 108, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_2" unique_id=30403699 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_2" unique_id=30403699 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 40)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_2" unique_id=1126799876 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_2" unique_id=1126799876 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 74)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_2" unique_id=420065740 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_2" unique_id=420065740 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 108)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_2" unique_id=1195160920 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_2" unique_id=1195160920 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 120, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_2" unique_id=1023372720 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_2" unique_id=1023372720 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 86, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_2" unique_id=416812647 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_2" unique_id=416812647 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 52, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_2" unique_id=1329391082 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_2" unique_id=1329391082 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 120)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_2" unique_id=464477403 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_2" unique_id=464477403 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 86)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_2" unique_id=1903676550 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_2" unique_id=1903676550 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 52)
 metadata/kind = "wall"
 
@@ -1258,83 +1228,83 @@ mesh = ExtResource("82_lq4yv")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_3/Pavement" unique_id=1364081769]
 shape = ExtResource("83_kdf1f")
 
-[node name="OfficeWhite_0" type="StaticBody3D" parent="City/Block_3" unique_id=910248731 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_0" parent="City/Block_3" unique_id=910248731 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 51.194996, 0.18, 160.57687)
 metadata/kind = "wall"
 
-[node name="OfficeDark_1" type="StaticBody3D" parent="City/Block_3" unique_id=153482422 instance=ExtResource("72_aykho")]
+[node name="OfficeDark_1" parent="City/Block_3" unique_id=153482422 instance=ExtResource("72_aykho")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 94.31206, 0.18, 164.59526)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_3" unique_id=1949936585 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_3" unique_id=1949936585 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 122.9179, 0.18, 159.87407)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_3" type="StaticBody3D" parent="City/Block_3" unique_id=1752862711 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_3" parent="City/Block_3" unique_id=1752862711 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 122.9179, 0.18, 185.00168)
 metadata/kind = "wall"
 
-[node name="OfficeGlass_4" type="StaticBody3D" parent="City/Block_3" unique_id=1401700699 instance=ExtResource("84_e4dke")]
+[node name="OfficeGlass_4" parent="City/Block_3" unique_id=1401700699 instance=ExtResource("84_e4dke")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 116.609665, 0.18, 223.41183)
 metadata/kind = "wall"
 
-[node name="OfficeModern_5" type="StaticBody3D" parent="City/Block_3" unique_id=2077763395 instance=ExtResource("78_orvaw")]
+[node name="OfficeModern_5" parent="City/Block_3" unique_id=2077763395 instance=ExtResource("78_orvaw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.720055, 0.18, 235.58235)
 metadata/kind = "wall"
 
-[node name="OfficeModern_6" type="StaticBody3D" parent="City/Block_3" unique_id=1893203198 instance=ExtResource("78_orvaw")]
+[node name="OfficeModern_6" parent="City/Block_3" unique_id=1893203198 instance=ExtResource("78_orvaw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.813446, 0.18, 235.58235)
 metadata/kind = "wall"
 
-[node name="OfficeLow_7" type="StaticBody3D" parent="City/Block_3" unique_id=57165421 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_7" parent="City/Block_3" unique_id=57165421 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 52.755497, 0.18, 202.51709)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_3" unique_id=1828125743 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_3" unique_id=1828125743 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 40, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_3" unique_id=418884688 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_3" unique_id=418884688 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 74, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_3" unique_id=1116339135 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_3" unique_id=1116339135 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 108, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_3" unique_id=1207123141 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_3" unique_id=1207123141 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 160)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_3" unique_id=1560387200 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_3" unique_id=1560387200 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 194)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_3" unique_id=347785571 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_3" unique_id=347785571 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.1, 0.21, 228)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_3" unique_id=503410642 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_3" unique_id=503410642 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 120, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_3" unique_id=2125661238 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_3" unique_id=2125661238 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 86, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_3" unique_id=38607906 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_3" unique_id=38607906 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 52, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_3" unique_id=1446411052 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_3" unique_id=1446411052 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 240)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_3" unique_id=126615761 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_3" unique_id=126615761 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 206)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_3" unique_id=424484780 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_3" unique_id=424484780 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 24.9, 0.21, 172)
 metadata/kind = "wall"
 
@@ -1350,75 +1320,75 @@ mesh = ExtResource("85_yl138")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_4/Pavement" unique_id=1773388317]
 shape = ExtResource("86_tsh04")
 
-[node name="OfficeDark_0" type="StaticBody3D" parent="City/Block_4" unique_id=554146658 instance=ExtResource("72_aykho")]
+[node name="OfficeDark_0" parent="City/Block_4" unique_id=554146658 instance=ExtResource("72_aykho")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 169.15001, 0.18, 44.59526)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_1" type="StaticBody3D" parent="City/Block_4" unique_id=25094983 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_1" parent="City/Block_4" unique_id=25094983 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 203.02605, 0.18, 37.0821)
 metadata/kind = "wall"
 
-[node name="OfficeLow_2" type="StaticBody3D" parent="City/Block_4" unique_id=1117953926 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_2" parent="City/Block_4" unique_id=1117953926 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 232.99083, 0.18, 52.755497)
 metadata/kind = "wall"
 
-[node name="OfficeGlass_3" type="StaticBody3D" parent="City/Block_4" unique_id=935719769 instance=ExtResource("84_e4dke")]
+[node name="OfficeGlass_3" parent="City/Block_4" unique_id=935719769 instance=ExtResource("84_e4dke")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 236.60966, 0.18, 101.1044)
 metadata/kind = "wall"
 
-[node name="OfficeConcrete_4" type="StaticBody3D" parent="City/Block_4" unique_id=423099088 instance=ExtResource("77_7mdhb")]
+[node name="OfficeConcrete_4" parent="City/Block_4" unique_id=423099088 instance=ExtResource("77_7mdhb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190.75, 0.18, 110.85025)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_5" type="StaticBody3D" parent="City/Block_4" unique_id=802407871 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_5" parent="City/Block_4" unique_id=802407871 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 157.0821, 0.18, 80.12593)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_4" unique_id=314354493 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_4" unique_id=314354493 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 160, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_4" unique_id=111692207 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_4" unique_id=111692207 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 194, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_4" unique_id=1589590929 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_4" unique_id=1589590929 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 228, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_4" unique_id=2080888912 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_4" unique_id=2080888912 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 40)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_4" unique_id=216329513 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_4" unique_id=216329513 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 74)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_4" unique_id=673957369 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_4" unique_id=673957369 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 108)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_4" unique_id=508406869 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_4" unique_id=508406869 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 240, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_4" unique_id=1584176908 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_4" unique_id=1584176908 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 206, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_4" unique_id=237153488 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_4" unique_id=237153488 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 172, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_4" unique_id=474867562 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_4" unique_id=474867562 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 120)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_4" unique_id=1815487637 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_4" unique_id=1815487637 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 86)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_4" unique_id=1490521291 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_4" unique_id=1490521291 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 52)
 metadata/kind = "wall"
 
@@ -1434,83 +1404,83 @@ mesh = ExtResource("87_r4djs")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_5/Pavement" unique_id=1371107727]
 shape = ExtResource("88_ok3x3")
 
-[node name="OfficeFlat_0" type="StaticBody3D" parent="City/Block_5" unique_id=2041816321 instance=ExtResource("81_v7jne")]
+[node name="OfficeFlat_0" parent="City/Block_5" unique_id=2041816321 instance=ExtResource("81_v7jne")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 169.35, 0.18, 163.59526)
 metadata/kind = "wall"
 
-[node name="OfficeLow_1" type="StaticBody3D" parent="City/Block_5" unique_id=1371765908 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_1" parent="City/Block_5" unique_id=1371765908 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 206.1463, 0.18, 172.7555)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_5" unique_id=702926933 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_5" unique_id=702926933 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 234.99884, 0.18, 157.0821)
 metadata/kind = "wall"
 
-[node name="OfficeGlass_3" type="StaticBody3D" parent="City/Block_5" unique_id=490739763 instance=ExtResource("84_e4dke")]
+[node name="OfficeGlass_3" parent="City/Block_5" unique_id=490739763 instance=ExtResource("84_e4dke")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 236.60966, 0.18, 189.1044)
 metadata/kind = "wall"
 
-[node name="OfficeLow_4" type="StaticBody3D" parent="City/Block_5" unique_id=640498896 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_4" parent="City/Block_5" unique_id=640498896 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 227.2445, 0.18, 232.97415)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_5" type="StaticBody3D" parent="City/Block_5" unique_id=363891320 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_5" parent="City/Block_5" unique_id=363891320 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 192.12593, 0.18, 242.9179)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_6" type="StaticBody3D" parent="City/Block_5" unique_id=1104316589 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_6" parent="City/Block_5" unique_id=1104316589 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168.87497, 0.18, 242.9179)
 metadata/kind = "wall"
 
-[node name="OfficeGlass_7" type="StaticBody3D" parent="City/Block_5" unique_id=1120027957 instance=ExtResource("84_e4dke")]
+[node name="OfficeGlass_7" parent="City/Block_5" unique_id=1120027957 instance=ExtResource("84_e4dke")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 163.39034, 0.18, 210.8956)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_5" unique_id=1110278884 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_5" unique_id=1110278884 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 160, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_5" unique_id=1440155869 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_5" unique_id=1440155869 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 194, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_5" unique_id=1445341782 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_5" unique_id=1445341782 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 228, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_5" unique_id=1662342069 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_5" unique_id=1662342069 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 160)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_5" unique_id=1911713222 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_5" unique_id=1911713222 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 194)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_5" unique_id=310030396 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_5" unique_id=310030396 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255.1, 0.21, 228)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_5" unique_id=1176185332 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_5" unique_id=1176185332 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 240, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_5" unique_id=937656332 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_5" unique_id=937656332 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 206, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_5" unique_id=1149719413 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_5" unique_id=1149719413 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 172, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_5" unique_id=1353924755 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_5" unique_id=1353924755 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 240)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_5" unique_id=870059868 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_5" unique_id=870059868 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 206)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_5" unique_id=483787688 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_5" unique_id=483787688 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 144.9, 0.21, 172)
 metadata/kind = "wall"
 
@@ -1526,87 +1496,87 @@ mesh = ExtResource("89_2g7q7")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_6/Pavement" unique_id=935933629]
 shape = ExtResource("90_28ooa")
 
-[node name="OfficeDark_0" type="StaticBody3D" parent="City/Block_6" unique_id=823906884 instance=ExtResource("72_aykho")]
+[node name="OfficeDark_0" parent="City/Block_6" unique_id=823906884 instance=ExtResource("72_aykho")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 289.15, 0.18, 44.59526)
 metadata/kind = "wall"
 
-[node name="OfficeWhite_1" type="StaticBody3D" parent="City/Block_6" unique_id=1827532951 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_1" parent="City/Block_6" unique_id=1827532951 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 334.5189, 0.18, 40.576874)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_6" unique_id=1725627279 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_6" unique_id=1725627279 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 362.9179, 0.18, 39.874073)
 metadata/kind = "wall"
 
-[node name="OfficeGlass_3" type="StaticBody3D" parent="City/Block_6" unique_id=1647203279 instance=ExtResource("84_e4dke")]
+[node name="OfficeGlass_3" parent="City/Block_6" unique_id=1647203279 instance=ExtResource("84_e4dke")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 356.60968, 0.18, 78.84027)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_4" type="StaticBody3D" parent="City/Block_6" unique_id=1040053564 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_4" parent="City/Block_6" unique_id=1040053564 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 362.9179, 0.18, 116.13268)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_5" type="StaticBody3D" parent="City/Block_6" unique_id=1628770602 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_5" parent="City/Block_6" unique_id=1628770602 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 344.12592, 0.18, 122.9179)
 metadata/kind = "wall"
 
-[node name="OfficeFlat_6" type="StaticBody3D" parent="City/Block_6" unique_id=931467722 instance=ExtResource("81_v7jne")]
+[node name="OfficeFlat_6" parent="City/Block_6" unique_id=931467722 instance=ExtResource("81_v7jne")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 313.61285, 0.18, 116.40474)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_7" type="StaticBody3D" parent="City/Block_6" unique_id=1408206430 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_7" parent="City/Block_6" unique_id=1408206430 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 277.0821, 0.18, 120.12592)
 metadata/kind = "wall"
 
-[node name="OfficeWhite_8" type="StaticBody3D" parent="City/Block_6" unique_id=2123716404 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_8" parent="City/Block_6" unique_id=2123716404 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 280.57687, 0.18, 86.14299)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_6" unique_id=1569476488 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_6" unique_id=1569476488 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 280, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_6" unique_id=560236054 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_6" unique_id=560236054 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 314, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_6" unique_id=774530394 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_6" unique_id=774530394 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 348, 0.21, 24.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_6" unique_id=1114474318 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_6" unique_id=1114474318 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 40)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_6" unique_id=1480292137 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_6" unique_id=1480292137 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 74)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_6" unique_id=785615745 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_6" unique_id=785615745 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 108)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_6" unique_id=2094211377 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_6" unique_id=2094211377 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 360, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_6" unique_id=547359376 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_6" unique_id=547359376 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 326, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_6" unique_id=1387755748 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_6" unique_id=1387755748 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 292, 0.21, 135.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_6" unique_id=409215581 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_6" unique_id=409215581 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 120)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_6" unique_id=1853773504 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_6" unique_id=1853773504 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 86)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_6" unique_id=1858632820 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_6" unique_id=1858632820 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 52)
 metadata/kind = "wall"
 
@@ -1622,83 +1592,83 @@ mesh = ExtResource("91_61qd0")
 [node name="Collider" type="CollisionShape3D" parent="City/Block_7/Pavement" unique_id=82444255]
 shape = ExtResource("92_63vkl")
 
-[node name="OfficeLow_0" type="StaticBody3D" parent="City/Block_7" unique_id=44627131 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_0" parent="City/Block_7" unique_id=44627131 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 285.4829, 0.18, 172.7555)
 metadata/kind = "wall"
 
-[node name="OfficeDark_1" type="StaticBody3D" parent="City/Block_7" unique_id=1892051458 instance=ExtResource("72_aykho")]
+[node name="OfficeDark_1" parent="City/Block_7" unique_id=1892051458 instance=ExtResource("72_aykho")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 322.84686, 0.18, 164.59526)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_2" type="StaticBody3D" parent="City/Block_7" unique_id=1001672977 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_2" parent="City/Block_7" unique_id=1001672977 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 354.663, 0.18, 157.0821)
 metadata/kind = "wall"
 
-[node name="OfficeWhite_3" type="StaticBody3D" parent="City/Block_7" unique_id=469416443 instance=ExtResource("71_wc32x")]
+[node name="OfficeWhite_3" parent="City/Block_7" unique_id=469416443 instance=ExtResource("71_wc32x")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 359.42313, 0.18, 187.19499)
 metadata/kind = "wall"
 
-[node name="OfficeLow_4" type="StaticBody3D" parent="City/Block_7" unique_id=606347612 instance=ExtResource("74_ousp4")]
+[node name="OfficeLow_4" parent="City/Block_7" unique_id=606347612 instance=ExtResource("74_ousp4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 347.2445, 0.18, 224.95761)
 metadata/kind = "wall"
 
-[node name="OfficeModern_5" type="StaticBody3D" parent="City/Block_7" unique_id=704624305 instance=ExtResource("78_orvaw")]
+[node name="OfficeModern_5" parent="City/Block_7" unique_id=704624305 instance=ExtResource("78_orvaw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.72006, 0.18, 235.58235)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_6" type="StaticBody3D" parent="City/Block_7" unique_id=2111964513 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_6" parent="City/Block_7" unique_id=2111964513 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 277.0821, 0.18, 240.12593)
 metadata/kind = "wall"
 
-[node name="ApartmentTall_7" type="StaticBody3D" parent="City/Block_7" unique_id=1358384623 instance=ExtResource("73_b2kt3")]
+[node name="ApartmentTall_7" parent="City/Block_7" unique_id=1358384623 instance=ExtResource("73_b2kt3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 277.0821, 0.18, 215.85991)
 metadata/kind = "wall"
 
-[node name="Lamp0" type="StaticBody3D" parent="City/Block_7" unique_id=491323668 instance=ExtResource("15_k55kr")]
+[node name="Lamp0" parent="City/Block_7" unique_id=491323668 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 280, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp1" type="StaticBody3D" parent="City/Block_7" unique_id=1130807097 instance=ExtResource("15_k55kr")]
+[node name="Lamp1" parent="City/Block_7" unique_id=1130807097 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 314, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp2" type="StaticBody3D" parent="City/Block_7" unique_id=2036319237 instance=ExtResource("15_k55kr")]
+[node name="Lamp2" parent="City/Block_7" unique_id=2036319237 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 348, 0.21, 144.9)
 metadata/kind = "wall"
 
-[node name="Lamp3" type="StaticBody3D" parent="City/Block_7" unique_id=1027637381 instance=ExtResource("15_k55kr")]
+[node name="Lamp3" parent="City/Block_7" unique_id=1027637381 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 160)
 metadata/kind = "wall"
 
-[node name="Lamp4" type="StaticBody3D" parent="City/Block_7" unique_id=31462960 instance=ExtResource("15_k55kr")]
+[node name="Lamp4" parent="City/Block_7" unique_id=31462960 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 194)
 metadata/kind = "wall"
 
-[node name="Lamp5" type="StaticBody3D" parent="City/Block_7" unique_id=1610055010 instance=ExtResource("15_k55kr")]
+[node name="Lamp5" parent="City/Block_7" unique_id=1610055010 instance=ExtResource("15_k55kr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.1, 0.21, 228)
 metadata/kind = "wall"
 
-[node name="Lamp6" type="StaticBody3D" parent="City/Block_7" unique_id=2068579126 instance=ExtResource("15_k55kr")]
+[node name="Lamp6" parent="City/Block_7" unique_id=2068579126 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 360, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp7" type="StaticBody3D" parent="City/Block_7" unique_id=1518801468 instance=ExtResource("15_k55kr")]
+[node name="Lamp7" parent="City/Block_7" unique_id=1518801468 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 326, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp8" type="StaticBody3D" parent="City/Block_7" unique_id=1311065690 instance=ExtResource("15_k55kr")]
+[node name="Lamp8" parent="City/Block_7" unique_id=1311065690 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 292, 0.21, 255.1)
 metadata/kind = "wall"
 
-[node name="Lamp9" type="StaticBody3D" parent="City/Block_7" unique_id=1321691413 instance=ExtResource("15_k55kr")]
+[node name="Lamp9" parent="City/Block_7" unique_id=1321691413 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 240)
 metadata/kind = "wall"
 
-[node name="Lamp10" type="StaticBody3D" parent="City/Block_7" unique_id=1255666388 instance=ExtResource("15_k55kr")]
+[node name="Lamp10" parent="City/Block_7" unique_id=1255666388 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 206)
 metadata/kind = "wall"
 
-[node name="Lamp11" type="StaticBody3D" parent="City/Block_7" unique_id=719760153 instance=ExtResource("15_k55kr")]
+[node name="Lamp11" parent="City/Block_7" unique_id=719760153 instance=ExtResource("15_k55kr")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 264.9, 0.21, 172)
 metadata/kind = "wall"
 
@@ -1738,204 +1708,204 @@ section_mesh = ExtResource("95_8xugk")
 
 [node name="Signals" type="Node3D" parent="RoadFurniture" unique_id=1630499295]
 
-[node name="Signal_c_-100_140_avenue_-100" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=888555384 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_-100_140_avenue_-100" parent="RoadFurniture/Signals" unique_id=888555384 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, -108, 0.21, 145)
 metadata/kind = "wall"
 
-[node name="Signal_c_-100_140_avenue_20" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=16486139 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_-100_140_avenue_20" parent="RoadFurniture/Signals" unique_id=16486139 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -91, 0.21, 135)
 metadata/kind = "wall"
 
-[node name="Signal_c_-100_140_street_x-100_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=127990397 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_-100_140_street_x-100_0" parent="RoadFurniture/Signals" unique_id=127990397 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -105, 0.21, 132)
 metadata/kind = "wall"
 
-[node name="Signal_c_-100_140_street_x-100_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1127205627 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_-100_140_street_x-100_1" parent="RoadFurniture/Signals" unique_id=1127205627 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -95, 0.21, 149)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_140_avenue_20" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1321759378 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_140_avenue_20" parent="RoadFurniture/Signals" unique_id=1321759378 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 12, 0.21, 145)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_140_avenue_140" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1368373423 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_140_avenue_140" parent="RoadFurniture/Signals" unique_id=1368373423 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29, 0.21, 135)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_140_street_x20_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=511292274 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_140_street_x20_0" parent="RoadFurniture/Signals" unique_id=511292274 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.21, 132)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_140_street_x20_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=2006654514 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_140_street_x20_1" parent="RoadFurniture/Signals" unique_id=2006654514 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 25, 0.21, 149)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_140_avenue_140" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=745111625 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_140_avenue_140" parent="RoadFurniture/Signals" unique_id=745111625 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 132, 0.21, 145)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_140_avenue_260" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=140217202 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_140_avenue_260" parent="RoadFurniture/Signals" unique_id=140217202 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 149, 0.21, 135)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_140_street_x140_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=452775066 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_140_street_x140_0" parent="RoadFurniture/Signals" unique_id=452775066 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 0.21, 132)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_140_street_x140_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1909217956 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_140_street_x140_1" parent="RoadFurniture/Signals" unique_id=1909217956 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 145, 0.21, 149)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_140_avenue_260" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=2121463691 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_140_avenue_260" parent="RoadFurniture/Signals" unique_id=2121463691 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 252, 0.21, 145)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_140_avenue_380" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=74701306 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_140_avenue_380" parent="RoadFurniture/Signals" unique_id=74701306 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 269, 0.21, 135)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_140_street_x260_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1913677218 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_140_street_x260_0" parent="RoadFurniture/Signals" unique_id=1913677218 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255, 0.21, 132)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_140_street_x260_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=767953703 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_140_street_x260_1" parent="RoadFurniture/Signals" unique_id=767953703 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 265, 0.21, 149)
 metadata/kind = "wall"
 
-[node name="Signal_c_380_140_avenue_380" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=184708147 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_380_140_avenue_380" parent="RoadFurniture/Signals" unique_id=184708147 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 372, 0.21, 145)
 metadata/kind = "wall"
 
-[node name="Signal_c_380_140_avenue_east" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=2006780451 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_380_140_avenue_east" parent="RoadFurniture/Signals" unique_id=2006780451 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 389, 0.21, 135)
 metadata/kind = "wall"
 
-[node name="Signal_c_380_140_street_x380_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=299344769 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_380_140_street_x380_0" parent="RoadFurniture/Signals" unique_id=299344769 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375, 0.21, 132)
 metadata/kind = "wall"
 
-[node name="Signal_c_380_140_street_x380_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=902984615 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_380_140_street_x380_1" parent="RoadFurniture/Signals" unique_id=902984615 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 385, 0.21, 149)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_20_street_z20_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=2033849866 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_20_street_z20_0" parent="RoadFurniture/Signals" unique_id=2033849866 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 12, 0.21, 25)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_20_street_z20_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1385048063 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_20_street_z20_1" parent="RoadFurniture/Signals" unique_id=1385048063 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29, 0.21, 15)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_20_street_x20_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1428444793 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_20_street_x20_0" parent="RoadFurniture/Signals" unique_id=1428444793 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 25, 0.21, 29)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_20_street_z20_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=2024450425 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_20_street_z20_1" parent="RoadFurniture/Signals" unique_id=2024450425 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 132, 0.21, 25)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_20_street_z20_2" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1630607779 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_20_street_z20_2" parent="RoadFurniture/Signals" unique_id=1630607779 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 149, 0.21, 15)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_20_street_x140_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=239125554 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_20_street_x140_0" parent="RoadFurniture/Signals" unique_id=239125554 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 145, 0.21, 29)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_20_street_z20_2" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=265561437 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_20_street_z20_2" parent="RoadFurniture/Signals" unique_id=265561437 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 252, 0.21, 25)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_20_street_z20_3" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=271835079 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_20_street_z20_3" parent="RoadFurniture/Signals" unique_id=271835079 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 269, 0.21, 15)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_20_street_x260_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=722966734 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_20_street_x260_0" parent="RoadFurniture/Signals" unique_id=722966734 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 265, 0.21, 29)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_260_street_z260_0" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1687453047 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_260_street_z260_0" parent="RoadFurniture/Signals" unique_id=1687453047 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 12, 0.21, 265)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_260_street_z260_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=146280271 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_260_street_z260_1" parent="RoadFurniture/Signals" unique_id=146280271 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29, 0.21, 255)
 metadata/kind = "wall"
 
-[node name="Signal_c_20_260_street_x20_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1443058390 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_20_260_street_x20_1" parent="RoadFurniture/Signals" unique_id=1443058390 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.21, 252)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_260_street_z260_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1038987505 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_260_street_z260_1" parent="RoadFurniture/Signals" unique_id=1038987505 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 132, 0.21, 265)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_260_street_z260_2" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=944155315 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_260_street_z260_2" parent="RoadFurniture/Signals" unique_id=944155315 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 149, 0.21, 255)
 metadata/kind = "wall"
 
-[node name="Signal_c_140_260_street_x140_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1471913158 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_140_260_street_x140_1" parent="RoadFurniture/Signals" unique_id=1471913158 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 0.21, 252)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_260_street_z260_2" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1263262858 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_260_street_z260_2" parent="RoadFurniture/Signals" unique_id=1263262858 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 252, 0.21, 265)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_260_street_z260_3" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=1924852403 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_260_street_z260_3" parent="RoadFurniture/Signals" unique_id=1924852403 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 269, 0.21, 255)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_260_street_x260_1" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=369162782 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_260_street_x260_1" parent="RoadFurniture/Signals" unique_id=369162782 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255, 0.21, 252)
 metadata/kind = "wall"
 
-[node name="Signal_c_260_260_street_x260_south" type="StaticBody3D" parent="RoadFurniture/Signals" unique_id=419452930 instance=ExtResource("101_1g2lh")]
+[node name="Signal_c_260_260_street_x260_south" parent="RoadFurniture/Signals" unique_id=419452930 instance=ExtResource("101_1g2lh")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 265, 0.21, 269)
 metadata/kind = "wall"
 
 [node name="Signs" type="Node3D" parent="RoadFurniture" unique_id=712162388]
 
-[node name="IceWarning_ring_ne_0" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=631565836 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_ring_ne_0" parent="RoadFurniture/Signs" unique_id=631565836 instance=ExtResource("102_ieuct")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 629.2, -0.15806745, -334.29382)
 metadata/kind = "wall"
 
-[node name="IceWarning_ring_ne_1" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=1172162908 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_ring_ne_1" parent="RoadFurniture/Signs" unique_id=1172162908 instance=ExtResource("102_ieuct")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 650.8, -0.21031176, -83.93591)
 metadata/kind = "wall"
 
-[node name="IceWarning_ring_sn_0" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=1879169167 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_ring_sn_0" parent="RoadFurniture/Signs" unique_id=1879169167 instance=ExtResource("102_ieuct")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -629.2, -0.15713444, -85.7371)
 metadata/kind = "wall"
 
-[node name="IceWarning_ring_sn_1" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=1598390773 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_ring_sn_1" parent="RoadFurniture/Signs" unique_id=1598390773 instance=ExtResource("102_ieuct")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -650.8, -0.2113281, -336.125)
 metadata/kind = "wall"
 
-[node name="IceWarning_country_0" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=1503462314 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_country_0" parent="RoadFurniture/Signs" unique_id=1503462314 instance=ExtResource("102_ieuct")]
 transform = Transform3D(0.9005974, 0, 0.43465433, 0, 1, 0, -0.43465433, 0, 0.9005974, -456.55203, 3.748911, -100.03664)
 metadata/kind = "wall"
 
-[node name="IceWarning_country_1" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=2079093145 instance=ExtResource("102_ieuct")]
+[node name="IceWarning_country_1" parent="RoadFurniture/Signs" unique_id=2079093145 instance=ExtResource("102_ieuct")]
 transform = Transform3D(-0.7926064, 0, 0.6097336, 0, 1, 0, -0.6097336, 0, -0.7926064, -462.3878, 5.2031984, -326.1442)
 metadata/kind = "wall"
 
-[node name="Speed_0" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=759875748 instance=ExtResource("103_f4tce")]
+[node name="Speed_0" parent="RoadFurniture/Signs" unique_id=759875748 instance=ExtResource("103_f4tce")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -79.02022, -0.25866657, -509.2)
 metadata/kind = "wall"
 
-[node name="Speed_1" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=541859900 instance=ExtResource("103_f4tce")]
+[node name="Speed_1" parent="RoadFurniture/Signs" unique_id=541859900 instance=ExtResource("103_f4tce")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 629.2, -0.25866657, 210.00409)
 metadata/kind = "wall"
 
-[node name="Speed_2" type="StaticBody3D" parent="RoadFurniture/Signs" unique_id=1070973640 instance=ExtResource("103_f4tce")]
+[node name="Speed_2" parent="RoadFurniture/Signs" unique_id=1070973640 instance=ExtResource("103_f4tce")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 189.012, -0.25866657, 419.2)
 metadata/kind = "wall"
 
 [node name="Gantry_0" type="Node3D" parent="RoadFurniture/Signs" unique_id=1215383669]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 640, -0.24, -347.289)
 
-[node name="SignGantry" type="Node3D" parent="RoadFurniture/Signs/Gantry_0" unique_id=568297041 instance=ExtResource("104_cf86h")]
+[node name="SignGantry" parent="RoadFurniture/Signs/Gantry_0" unique_id=568297041 instance=ExtResource("104_cf86h")]
 transform = Transform3D(1.0967742, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Legs" type="StaticBody3D" parent="RoadFurniture/Signs/Gantry_0" unique_id=515722467]
@@ -1952,7 +1922,7 @@ shape = ExtResource("106_e4k0l")
 [node name="Gantry_1" type="Node3D" parent="RoadFurniture/Signs" unique_id=1774979159]
 transform = Transform3D(-0.047132354, 0, 0.9988887, 0, 1, 0, -0.9988887, 0, -0.047132354, 478.00974, -0.24, 429.8111)
 
-[node name="SignGantry" type="Node3D" parent="RoadFurniture/Signs/Gantry_1" unique_id=658903216 instance=ExtResource("104_cf86h")]
+[node name="SignGantry" parent="RoadFurniture/Signs/Gantry_1" unique_id=658903216 instance=ExtResource("104_cf86h")]
 transform = Transform3D(1.0967742, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Legs" type="StaticBody3D" parent="RoadFurniture/Signs/Gantry_1" unique_id=50541314]
@@ -1969,7 +1939,7 @@ shape = ExtResource("108_l6i1n")
 [node name="Gantry_2" type="Node3D" parent="RoadFurniture/Signs" unique_id=931709105]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -640, -0.24, 159.2207)
 
-[node name="SignGantry" type="Node3D" parent="RoadFurniture/Signs/Gantry_2" unique_id=1747118670 instance=ExtResource("104_cf86h")]
+[node name="SignGantry" parent="RoadFurniture/Signs/Gantry_2" unique_id=1747118670 instance=ExtResource("104_cf86h")]
 transform = Transform3D(1.0967742, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Legs" type="StaticBody3D" parent="RoadFurniture/Signs/Gantry_2" unique_id=1950218102]
@@ -1990,59 +1960,59 @@ cast_shadow = 0
 visibility_range_end = 400.0
 mesh = ExtResource("111_du8vo")
 
-[node name="Farm_0" type="StaticBody3D" parent="Countryside" unique_id=1626923658 instance=ExtResource("112_488gi")]
+[node name="Farm_0" parent="Countryside" unique_id=1626923658 instance=ExtResource("112_488gi")]
 transform = Transform3D(-0.35111752, 0, 0.9363314, 0, 1, 0, -0.9363314, 0, -0.35111752, -327.2339, 1.1499114, 40.103592)
 metadata/kind = "wall"
 
-[node name="Farm_1" type="StaticBody3D" parent="Countryside" unique_id=1576131208 instance=ExtResource("113_ttoav")]
+[node name="Farm_1" parent="Countryside" unique_id=1576131208 instance=ExtResource("113_ttoav")]
 transform = Transform3D(-0.63384056, 0, 0.7734637, 0, 1, 0, -0.7734637, 0, -0.63384056, -465.51495, 6.8443003, -60.325954)
 metadata/kind = "wall"
 
-[node name="Farm_2" type="StaticBody3D" parent="Countryside" unique_id=487800993 instance=ExtResource("114_wmnb3")]
+[node name="Farm_2" parent="Countryside" unique_id=487800993 instance=ExtResource("114_wmnb3")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -493.5868, 2.0324166, -279.19345)
 metadata/kind = "wall"
 
-[node name="Farm_3" type="StaticBody3D" parent="Countryside" unique_id=400105055 instance=ExtResource("115_mqs3q")]
+[node name="Farm_3" parent="Countryside" unique_id=400105055 instance=ExtResource("115_mqs3q")]
 transform = Transform3D(0.98994917, 0, 0.1414235, 0, 1, 0, -0.1414235, 0, 0.98994917, -338.67255, 12.886377, -400.49957)
 metadata/kind = "wall"
 
-[node name="Farm_4" type="StaticBody3D" parent="Countryside" unique_id=740524721 instance=ExtResource("112_488gi")]
+[node name="Farm_4" parent="Countryside" unique_id=740524721 instance=ExtResource("112_488gi")]
 transform = Transform3D(0.6762387, 0, -0.7366826, 0, 1, 0, 0.7366826, 0, 0.6762387, 612.3351, 3.5554056, -480.66003)
 metadata/kind = "wall"
 
-[node name="Farm_5" type="StaticBody3D" parent="Countryside" unique_id=1375783566 instance=ExtResource("113_ttoav")]
+[node name="Farm_5" parent="Countryside" unique_id=1375783566 instance=ExtResource("113_ttoav")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 612.4928, 3.2296708, -291.5224)
 metadata/kind = "wall"
 
-[node name="Farm_6" type="StaticBody3D" parent="Countryside" unique_id=1782172088 instance=ExtResource("114_wmnb3")]
+[node name="Farm_6" parent="Countryside" unique_id=1782172088 instance=ExtResource("114_wmnb3")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 668.2868, -0.1587654, -106.85903)
 metadata/kind = "wall"
 
-[node name="Farm_7" type="StaticBody3D" parent="Countryside" unique_id=1813614554 instance=ExtResource("115_mqs3q")]
+[node name="Farm_7" parent="Countryside" unique_id=1813614554 instance=ExtResource("115_mqs3q")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 613.77997, 1.5152665, 78.0177)
 metadata/kind = "wall"
 
-[node name="Billboard_0" type="StaticBody3D" parent="Countryside" unique_id=347798291 instance=ExtResource("116_hedfh")]
+[node name="Billboard_0" parent="Countryside" unique_id=347798291 instance=ExtResource("116_hedfh")]
 transform = Transform3D(-0.6000001, 0, -0.79999995, 0, 1, 0, 0.79999995, 0, -0.6000001, 263.88187, 1.88052, -502)
 metadata/kind = "wall"
 
-[node name="Billboard_1" type="StaticBody3D" parent="Countryside" unique_id=1467063505 instance=ExtResource("116_hedfh")]
+[node name="Billboard_1" parent="Countryside" unique_id=1467063505 instance=ExtResource("116_hedfh")]
 transform = Transform3D(-0.79999995, 0, -0.6000001, 0, 1, 0, 0.6000001, 0, -0.79999995, 658, 2.938849, -272.5945)
 metadata/kind = "wall"
 
-[node name="Billboard_2" type="StaticBody3D" parent="Countryside" unique_id=975740801 instance=ExtResource("116_hedfh")]
+[node name="Billboard_2" parent="Countryside" unique_id=975740801 instance=ExtResource("116_hedfh")]
 transform = Transform3D(-0.5432172, 0, 0.8395922, 0, 1, 0, -0.8395922, 0, -0.5432172, 612.6271, 1.8677139, 312.54852)
 metadata/kind = "wall"
 
-[node name="Billboard_3" type="StaticBody3D" parent="Countryside" unique_id=1132008316 instance=ExtResource("116_hedfh")]
+[node name="Billboard_3" parent="Countryside" unique_id=1132008316 instance=ExtResource("116_hedfh")]
 transform = Transform3D(0.6, 0, 0.8, 0, 1, 0, -0.8, 0, 0.6, 439.01044, 0.95310724, 412)
 metadata/kind = "wall"
 
-[node name="Billboard_4" type="StaticBody3D" parent="Countryside" unique_id=1296171147 instance=ExtResource("116_hedfh")]
+[node name="Billboard_4" parent="Countryside" unique_id=1296171147 instance=ExtResource("116_hedfh")]
 transform = Transform3D(0.6, 0, 0.8, 0, 1, 0, -0.8, 0, 0.6, -398.88873, 0.28112358, 412)
 metadata/kind = "wall"
 
-[node name="Billboard_5" type="StaticBody3D" parent="Countryside" unique_id=775877557 instance=ExtResource("116_hedfh")]
+[node name="Billboard_5" parent="Countryside" unique_id=775877557 instance=ExtResource("116_hedfh")]
 transform = Transform3D(0.8, 0, -0.6, 0, 1, 0, 0.6, 0, 0.8, -622, 2.5401034, -279.40543)
 metadata/kind = "wall"
 

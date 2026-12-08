@@ -71,7 +71,7 @@ func _wheel_input(throttle: float, brake: float, up: bool = false, down: bool = 
 	wheel.apply_state(
 		0,
 		roundi(lerpf(ArduinoLink.THROTTLE_RAW_MAX, ArduinoLink.THROTTLE_RAW_MIN, throttle)),
-		roundi(lerpf(ArduinoLink.BRAKE_RAW_MAX, ArduinoLink.BRAKE_RAW_MIN, brake)),
+		roundi(lerpf(ArduinoLink.BRAKE_RAW_MIN, ArduinoLink.BRAKE_RAW_MAX, brake)),
 		up, down
 	)
 

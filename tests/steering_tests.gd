@@ -47,7 +47,7 @@ func _test_center_calibration() -> void:
 	var frame := func(raw: int) -> PackedByteArray:
 		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0, 0, 0])
 		bytes.encode_u16(1, raw)
-		bytes.encode_u16(3, 1050)
+		bytes.encode_u16(3, 1050 & ArduinoLink.ADC_MAX) # as sent: the 10 bits the ADC reads
 		bytes.encode_u16(5, 750)
 		return bytes
 	_check(not link.calibrate_center(), "calibration without a wheel reading should fail")
@@ -61,7 +61,9 @@ func _test_center_calibration() -> void:
 	link.free()
 
 
-## The two paddle bytes of a report: held state, and one signal per press.
+## The two paddle bytes of a report: held state, one signal per press, and
+## no press from what is not one (a paddle read pressed for a moment, a report
+## with a byte lost on the way).
 func _test_paddle_report() -> void:
 	var link := ArduinoLink.new()
 	var presses: Array[String] = []
@@ -70,21 +72,46 @@ func _test_paddle_report() -> void:
 	var frame := func(up: int, down: int) -> PackedByteArray:
 		var bytes := PackedByteArray([ArduinoLink.SYNC, 0, 0, 0, 0, 0, 0, up, down])
 		bytes.encode_u16(1, link.steering_raw_center)
-		bytes.encode_u16(3, ArduinoLink.THROTTLE_RAW_MAX)
-		bytes.encode_u16(5, ArduinoLink.BRAKE_RAW_MAX)
+		bytes.encode_u16(3, ArduinoLink.THROTTLE_RAW_MAX & ArduinoLink.ADC_MAX) # as sent: the 10 bits the ADC reads
+		bytes.encode_u16(5, ArduinoLink.BRAKE_RAW_MIN)
 		return bytes
-	link.feed(frame.call(0, 0))
+	# The paddles as they are for `count` reports, by default long enough to count.
+	var hold := func(up: int, down: int, count: int = ArduinoLink.PADDLE_DEBOUNCE_REPORTS) -> PackedByteArray:
+		var bytes := PackedByteArray()
+		for i in count:
+			bytes.append_array(frame.call(up, down))
+		return bytes
+	link.feed(hold.call(0, 0))
 	_check(not link.paddle_up and not link.paddle_down and presses.is_empty(), "released paddles should report nothing")
-	# Two reports in one read, the second cut in half: a held paddle is one press.
-	var held: PackedByteArray = frame.call(1, 0)
-	link.feed(held + held.slice(0, 4))
-	link.feed(held.slice(4))
+	# Reads that end in the middle of a report: a held paddle is one press.
+	var held: PackedByteArray = hold.call(1, 0)
+	link.feed(held.slice(0, 13))
+	link.feed(held.slice(13) + held)
 	_check(link.paddle_up and not link.paddle_down and presses == ["up"], "a held right paddle should be one shift up, got %s" % [presses])
 	_check(is_zero_approx(link.throttle) and is_zero_approx(link.brake), "paddle bytes must not reach the pedals")
-	link.feed(frame.call(0, 1))
-	link.feed(frame.call(0, 0))
-	link.feed(frame.call(0, 1))
+	link.feed(hold.call(0, 1))
+	link.feed(hold.call(0, 0))
+	link.feed(hold.call(0, 1))
 	_check(not link.paddle_up and link.paddle_down and presses == ["up", "down", "down"], "two presses of the left paddle should be two shifts down, got %s" % [presses])
+
+	# Noise on the paddle wires: pressed for less time than any finger.
+	link.feed(hold.call(0, 0))
+	presses.clear()
+	link.feed(frame.call(1, 1) + hold.call(0, 0))
+	link.feed(hold.call(1, 1, ArduinoLink.PADDLE_DEBOUNCE_REPORTS - 1) + hold.call(0, 0))
+	_check(presses.is_empty() and not link.paddle_up and not link.paddle_down, "a paddle read pressed for a moment should not shift, got %s" % [presses])
+
+	# A byte lost on the way: the next report's sync byte lands in the left
+	# paddle's place. Those nine bytes are not a report; the report they ran
+	# into (the wheel 30 degrees to the right) is read as usual.
+	var short_report: PackedByteArray = frame.call(0, 0)
+	short_report.remove_at(4)
+	var turned: PackedByteArray = frame.call(0, 0)
+	turned.encode_u16(1, link.steering_raw_center + roundi(ArduinoLink.COUNTS_PER_DEGREE * 30.0))
+	link.feed(short_report + turned)
+	_check(absf(link.steering_degrees() + 30.0) < 0.5, "the report after one with a byte missing should be read, steering is at %.1f" % link.steering_degrees())
+	link.feed(hold.call(0, 0))
+	_check(presses.is_empty(), "a report with a byte missing should not shift, got %s" % [presses])
 	link.free()
 
 
